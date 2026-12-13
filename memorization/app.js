@@ -719,7 +719,69 @@ function loadState() {
   } catch (e) {}
   return blankState();
 }
-function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
+function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false); }
+/* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 안드로이드) ================= */
+var CLOUD_SYNC_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a26fbd408e1adc';
+var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
+var _cloudTimer = 0;
+
+function getCloudTs() {
+  try { return Number(localStorage.getItem(CLOUD_TS_LS) || 0); } catch (e) { return 0; }
+}
+function setCloudTs(ts) {
+  try { localStorage.setItem(CLOUD_TS_LS, String(ts || 0)); } catch (e) {}
+}
+
+function pushCloudSync(immediate) {
+  clearTimeout(_cloudTimer);
+  var run = function () {
+    var now = Date.now();
+    setCloudTs(now);
+    var payload = {
+      name: 'memo_sync_dh',
+      data: {
+        ts: now,
+        state: localStorage.getItem(LS_KEY) || '',
+        tipq: localStorage.getItem(TIPQ_LS) || '',
+        fc: localStorage.getItem(FC_LS) || ''
+      }
+    };
+    fetch(CLOUD_SYNC_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(function () {});
+  };
+  if (immediate) run();
+  else _cloudTimer = setTimeout(run, 1500);
+}
+
+function pullCloudSync(cb) {
+  fetch(CLOUD_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var d = res && res.data;
+      if (!d || !d.ts) { if (cb) cb(false); return; }
+      var localTs = getCloudTs();
+      if (d.ts > localTs) {
+        if (d.state) {
+          localStorage.setItem(LS_KEY, d.state);
+          try { state = JSON.parse(d.state); } catch (e) {}
+        }
+        if (d.tipq) {
+          localStorage.setItem(TIPQ_LS, d.tipq);
+          try { if (TIPQ) TIPQ.state = JSON.parse(d.tipq); } catch (e) {}
+        }
+        if (d.fc) localStorage.setItem(FC_LS, d.fc);
+        setCloudTs(d.ts);
+        if (cb) cb(true);
+      } else {
+        if (cb) cb(false);
+      }
+    })
+    .catch(function () { if (cb) cb(false); });
+}
+
 
 /* ---------- '완전 외움 · 제외' (다시 내지 않을 단어) ---------- */
 function isKnown(key) { return !!(state.known && state.known[key]); }
@@ -7173,7 +7235,7 @@ function tqSave() {
 }
 function tqSaveNow() {
   if (!TIPQ) return;
-  try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {}
+  try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false);
 }
 
 /* ---- 구간 ---- */
@@ -7392,7 +7454,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
     + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
-    + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문</button>'
+    + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>2+3</kbd></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
@@ -8191,3 +8253,32 @@ function sendAiQuestion(q, wObj) {
       paintAiMsgs();
     });
 }
+
+/* ================= 2 + 3 동시/연속 키로 AI 튜터 즉시 열기 ================= */
+var _k23 = { '2': 0, '3': 0 };
+document.addEventListener('keydown', function (ev) {
+  if (ev.key === '2' || ev.key === '3') {
+    var now = Date.now();
+    _k23[ev.key] = now;
+    if (Math.abs(_k23['2'] - _k23['3']) <= 500) {
+      ev.preventDefault();
+      _k23['2'] = 0; _k23['3'] = 0;
+      if (document.getElementById('ai-sheet-bg')) return;
+      var curW = null;
+      if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
+        var en = tqEntry(TIPQ.cur);
+        curW = { w: TIPQ.cur.w, pos: en.pos || TIPQ.cur.pos, mean: en.mean || TIPQ.cur.x, assoc: en.assoc || TIPQ.cur.raw };
+      }
+      openAiTutor(curW);
+    }
+  }
+}, true);
+
+/* 앱 시작 시 클라우드에서 최신 진도 자동 불러오기 */
+setTimeout(function () {
+  if (typeof pullCloudSync === 'function') {
+    pullCloudSync(function (updated) {
+      if (updated && UI.screen === 'home') renderHome();
+    });
+  }
+}, 800);
