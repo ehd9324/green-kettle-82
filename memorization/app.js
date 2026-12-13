@@ -4062,7 +4062,7 @@ function studyMode() {
   return (state.studyMode === 'newOnly' || state.studyMode === 'newFirst') ? state.studyMode : 'mix';
 }
 /* 답하는 방식: write = 뜻 직접 쓰기 · mc = 4지선다 고르기 · mix = 섞어서 */
-var ANSWER_MODES = [['write', '뜻 직접 쓰기'], ['mc', '4지선다 고르기'], ['mix', '섞어서']];
+var ANSWER_MODES = [['write', '뜻 직접 쓰기'], ['mc', '👆 4지선다 (키보드 X)'], ['mix', '섞어서']];
 function answerMode() {
   var m = state.answerMode;
   return (m === 'mc' || m === 'mix') ? m : 'write';
@@ -7434,15 +7434,54 @@ function tqPaint(focusNow) {
   else if (td > 0) motiv = '🔥 오늘 ' + td + '단어째 · 기출 빈출 단어부터 정복해 봐요!';
   else motiv = '🎯 기출 빈출 단어 우선 정렬 · 첫 단어부터 가볍게 시작해요!';
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
+function isTqTouch() {
+  try { return localStorage.getItem('memapp.tqTouch') === '1'; } catch (e) { return false; }
+}
+function setTqTouch(on) {
+  try { localStorage.setItem('memapp.tqTouch', on ? '1' : '0'); } catch (e) {}
+}
+function tqBuildChoices(it) {
+  var ans = String(it.x || '').trim();
+  var out = [{ text: ans, ok: true }];
+  var seen = {};
+  seen[ans.replace(/\s+/g, '')] = true;
+  var pool = (TIPQ && TIPQ.items && TIPQ.items.length > 20) ? TIPQ.items : (WORDS || []);
+  var samePos = [], anyPos = [];
+  for (var k = 0; k < 220 && (samePos.length < 18 || anyPos.length < 18); k++) {
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    if (!pick) continue;
+    var cand = String(pick.x || pick.mean || '').split(',')[0].trim();
+    if (!cand || cand.length > 18) continue;
+    var norm = cand.replace(/\s+/g, '');
+    if (seen[norm]) continue;
+    if (it.pos && pick.pos && pick.pos === it.pos) samePos.push(cand);
+    else anyPos.push(cand);
+  }
+  var src = samePos.concat(anyPos);
+  for (var i = 0; i < src.length && out.length < 4; i++) {
+    var n2 = src[i].replace(/\s+/g, '');
+    if (seen[n2]) continue;
+    seen[n2] = true;
+    out.push({ text: src[i], ok: false });
+  }
+  for (var j = out.length - 1; j > 0; j--) {
+    var r = Math.floor(Math.random() * (j + 1));
+    var tmp = out[j]; out[j] = out[r]; out[r] = tmp;
+  }
+  return out;
+}
+  var touchOn = isTqTouch();
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
     + '<button class="kind" type="button" id="tq-deck">' + esc(def.short) + ' ▾</button>'
+    + '<button class="kind' + (touchOn ? ' blue' : '') + '" type="button" id="tq-touch-toggle" aria-pressed="' + (touchOn ? 'true' : 'false') + '">' + (touchOn ? '👆 터치 모드 ON' : '⌨️ 터치로 풀기') + '</button>'
     + (it.t === 'f' ? '<span class="kind">어원 카드</span>' : '') + '</div>';
   html += '<div class="word-row"><span class="word' + tqWordSizeClass(it.w) + '" id="tq-word">' + esc(it.w) + '</span>'
     + speakBtn(it.w) + '</div>';
   html += '<p class="pos center">' + esc(entry.pos || it.pos || '')
     + (it.pr ? '<span class="tq-pron">' + esc(it.pr) + '</span>' : '') + '</p>';
   html += '<p class="tq-tip" id="tq-tip"></p>';
+  if (touchOn) html += '<div id="tq-choices" class="opts" style="margin:10px 0 12px"></div>';
   html += '<div id="tq-fb" class="tq-fb" hidden></div>';
   html += '<div class="row-mini">'
     + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
@@ -7456,91 +7495,136 @@ function tqPaint(focusNow) {
   el('app').innerHTML = html;
   bindSpeak();
 
-  /* 문장 + 인라인 입력창 — 카드가 바뀔 때만 새로 만들어요 (지우다 글자가 되살아나지 않게) */
+  /* 문장 + 인라인 입력창(또는 터치 모드 빈칸) */
   var tip = el('tq-tip');
   if (it.b) tip.appendChild(document.createTextNode(it.b));
-  var inp = document.createElement('input');
-  inp.type = 'text';
-  inp.id = 'tq-input';
-  inp.className = 'tq-blank';
-  /* iOS 자동 수정·자동 대문자·맞춤법 검사를 꺼요 — 지운 글자가 되살아나는 걸 막아요 */
-  inp.name = 'tq_b_' + Math.random().toString(36).slice(2, 8);
-  inp.setAttribute('autocomplete', 'one-time-code');
-  inp.setAttribute('autocapitalize', 'off');
-  inp.setAttribute('autocorrect', 'off');
-  inp.setAttribute('spellcheck', 'false');
-  inp.setAttribute('data-lpignore', 'true');
-  inp.setAttribute('data-form-type', 'other');
-  inp.setAttribute('inputmode', 'text');
-  inp.setAttribute('enterkeyhint', 'done');
-  inp.setAttribute('aria-label', '빈칸에 뜻을 적어요');
-  inp.maxLength = 32;
-  inp.placeholder = '뜻';
-  var w = Math.max(4, Math.min(10, String(it.x || '').length + 1));
-  inp.style.width = w + 'em';
-  tip.appendChild(inp);
-  if (it.a) tip.appendChild(document.createTextNode(it.a));
+  var inp = null;
+  if (touchOn) {
+    var bsp = document.createElement('span');
+    bsp.id = 'tq-blank-span';
+    bsp.className = 'tq-blank tq-blank-touch';
+    bsp.style.display = 'inline-block';
+    bsp.style.minWidth = '4em';
+    bsp.style.textAlign = 'center';
+    bsp.textContent = '_____';
+    tip.appendChild(bsp);
+    if (it.a) tip.appendChild(document.createTextNode(it.a));
+    var chBox = el('tq-choices');
+    if (chBox) {
+      var choices = tqBuildChoices(it);
+      choices.forEach(function (c, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'opt';
+        btn.innerHTML = '<span class="num">' + (idx + 1) + '</span><span class="t">' + esc(c.text) + '</span>';
+        btn.addEventListener('click', function () {
+          if (!TIPQ || TIPQ.phase !== 'ask') return;
+          if (c.ok) {
+            btn.classList.add('ok');
+            tqRight(c.text);
+          } else {
+            btn.classList.add('bad');
+            btn.disabled = true;
+            tqWrong(c.text);
+          }
+        });
+        chBox.appendChild(btn);
+      });
+    }
+  } else {
+    var frm = document.createElement('form');
+    frm.setAttribute('autocomplete', 'off');
+    frm.style.display = 'inline';
+    frm.addEventListener('submit', function (ev) { ev.preventDefault(); });
+    inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = 'tq-input';
+    inp.className = 'tq-blank';
+    /* iOS Safari 연락처·주소 자동완성 바 및 자동 수정 차단 */
+    inp.name = 'q_blank_' + Math.random().toString(36).slice(2, 8);
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('aria-autocomplete', 'none');
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    inp.setAttribute('data-lpignore', 'true');
+    inp.setAttribute('data-1p-ignore', 'true');
+    inp.setAttribute('data-form-type', 'other');
+    inp.setAttribute('inputmode', 'text');
+    inp.setAttribute('enterkeyhint', 'done');
+    inp.maxLength = 32;
+    inp.placeholder = '...';
+    var w = Math.max(4, Math.min(10, String(it.x || '').length + 1));
+    inp.style.width = w + 'em';
+    frm.appendChild(inp);
+    tip.appendChild(frm);
+    if (it.a) tip.appendChild(document.createTextNode(it.a));
+  }
 
-  /* 입력: 폭만 조정 (값은 절대 다시 쓰지 않아요)
-   * + 아이패드에서는 이전 카드의 한글 조합 잔여가 늦게 들어올 수 있어요 —
-   *   이 카드에서 아직 키를 누른 적이 없는데 글자가 들어오면 그건 잔여물이라 지워요. */
-  var rafId = 0;
-  inp._t0 = Date.now();
-  inp._keyed = false;
-  /* 이 카드로 넘어오기 직전 Enter가 한글 조합 중이었으면, 그 잔여가 이 빈칸에 늦게 들어올 수 있어요 */
-  inp._imeStale = TQ_IME_STALE;
-  TQ_IME_STALE = false;
-  inp.addEventListener('compositionstart', function () {
-    inp._composing = true;
-    /* 넘어온 직후, 아직 이 카드에서 친 적 없는데 조합이 시작되면 직전 카드 잔여예요 */
-    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) inp._staleComp = true;
-  }, true);
-  inp.addEventListener('compositionend', function () {
-    inp._composing = false;
-    if (inp._staleComp && !inp._keyed) {
-      inp._staleComp = false;
-      inp._imeStale = false;
-      inp.value = '';
-    }
-  }, true);
-  inp.addEventListener('keydown', function (ev) {
-    /* 조합 중 keydown은 잔여 확정일 수 있어 '이 카드에서 쳤다'로 세지 않아요 */
-    if (!ev.isComposing && ev.keyCode !== 229) {
-      inp._keyed = true;
-      inp._imeStale = false;
-    }
-    /* 정답을 본 뒤 입력창을 잠가 두었는데 다시 쳐 보려고 하면 잠금을 풀고 새로 받아요 */
-    if (inp.readOnly && !ev.isComposing) {
-      var kk = ev.key || '';
-      if (kk === 'Backspace' || kk.length === 1) {
-        tqUnfreezeInput(inp);
-        if (TIPQ && TIPQ.phase !== 'ask' && inp.value !== '') {
-          inp.value = '';
-          inp.classList.remove('tq-blank-fill', 'ok', 'shown', 'dont');
+  if (inp) {
+    /* 입력: 폭만 조정 (값은 절대 다시 쓰지 않아요)
+     * + 아이패드에서는 이전 카드의 한글 조합 잔여가 늦게 들어올 수 있어요 —
+     *   이 카드에서 아직 키를 누른 적이 없는데 글자가 들어오면 그건 잔여물이라 지워요. */
+    var rafId = 0;
+    inp._t0 = Date.now();
+    inp._keyed = false;
+    inp._imeStale = TQ_IME_STALE;
+    TQ_IME_STALE = false;
+    inp.addEventListener('compositionstart', function () {
+      inp._composing = true;
+      if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) inp._staleComp = true;
+    }, true);
+    inp.addEventListener('compositionend', function () {
+      inp._composing = false;
+      if (inp._staleComp && !inp._keyed) {
+        inp._staleComp = false;
+        inp._imeStale = false;
+        inp.value = '';
+      }
+    }, true);
+    inp.addEventListener('keydown', function (ev) {
+      if (!ev.isComposing && ev.keyCode !== 229) {
+        inp._keyed = true;
+        inp._imeStale = false;
+      }
+      if (inp.readOnly && !ev.isComposing) {
+        var kk = ev.key || '';
+        if (kk === 'Backspace' || kk.length === 1) {
+          tqUnfreezeInput(inp);
+          if (TIPQ && TIPQ.phase !== 'ask' && inp.value !== '') {
+            inp.value = '';
+            inp.classList.remove('tq-blank-fill', 'ok', 'shown', 'dont');
+          }
         }
       }
-    }
-  }, true);
-  inp.addEventListener('input', function () {
-    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) {
-      /* 조합이 끝나기 전이면 가드를 유지해요 — compositionend에서 한 번 더 지워요 */
-      if (!inp._composing) inp._imeStale = false;
-      inp.value = '';
-      return;
-    }
-    if (rafId) return;
-    rafId = requestAnimationFrame(function () {
-      rafId = 0;
-      var n = Math.max(4, Math.min(13, String(inp.value || '').length + 1));
-      inp.style.width = n + 'em';
+    }, true);
+    inp.addEventListener('input', function () {
+      if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) {
+        if (!inp._composing) inp._imeStale = false;
+        inp.value = '';
+        return;
+      }
+      if (rafId) return;
+      rafId = requestAnimationFrame(function () {
+        rafId = 0;
+        var n = Math.max(4, Math.min(13, String(inp.value || '').length + 1));
+        inp.style.width = n + 'em';
+      });
     });
-  });
-  tip.addEventListener('click', function (ev) {
-    if (ev.target === inp) return;
-    if (TIPQ.phase !== 'ask') return;
-    try { inp.focus(); } catch (e) {}
-  });
+    tip.addEventListener('click', function (ev) {
+      if (ev.target === inp) return;
+      if (TIPQ.phase !== 'ask') return;
+      try { inp.focus(); } catch (e) {}
+    });
+  }
 
+  var tToggle = el('tq-touch-toggle');
+  if (tToggle) tToggle.addEventListener('click', function () {
+    var next = !isTqTouch();
+    setTqTouch(next);
+    toast(next ? '👆 터치 모드 ON — 키보드 없이 보기를 눌러 풀어요' : '⌨️ 직접 입력 모드로 바꿨어요');
+    renderTipQuiz(false);
+  });
   var quit = el('app').querySelector('[data-act="tipquit"]');
   if (quit) quit.addEventListener('click', renderHome);
   var deck = el('tq-deck');
@@ -7561,12 +7645,13 @@ function tqPaint(focusNow) {
   tqBar();
   tqShowExtra(entry, it);
   autoSpeakOnce('tq|' + it.i, it.w);
-  /* 다음 카드로 넘어온 그 순간(키·버튼을 누른 사용자 제스처 안)에 바로 포커스를 넣어요.
-   * setTimeout 안에서 부르면 iOS Safari·PWA에서는 가상 키보드가 올라오지 않아요. */
-  if (focusNow) {
-    setTimeout(function () { tqFocusInput(); }, 45);
-  } else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
-    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  /* 터치 모드일 때는 가상 키보드를 올리지 않아요 */
+  if (!touchOn && inp) {
+    if (focusNow) {
+      setTimeout(function () { tqFocusInput(); }, 45);
+    } else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    }
   }
 }
 
@@ -7723,17 +7808,24 @@ function tqInputEmpty() {
  * 입력창을 DOM에서 없애면 그 순간 포커스가 풀리며 iOS 가상 키보드가 내려가요. */
 function tqFillBlank(kind, text) {
   var inp = tqInput();
-  if (!inp) return;
-  inp.value = String(text == null ? '' : text);
-  inp.classList.add('tq-blank-fill', kind);
-  inp.setAttribute('aria-label', String(text == null ? '' : text));
-  var w = Math.max(4, Math.min(13, inp.value.length + 1));
-  inp.style.width = w + 'em';
+  if (inp) {
+    inp.value = String(text == null ? '' : text);
+    inp.classList.add('tq-blank-fill', kind);
+    inp.setAttribute('aria-label', String(text == null ? '' : text));
+    var w = Math.max(4, Math.min(13, inp.value.length + 1));
+    inp.style.width = w + 'em';
+  } else {
+    var bsp = el('tq-blank-span');
+    if (bsp) {
+      bsp.textContent = String(text == null ? '' : text);
+      bsp.classList.add('tq-blank-fill', kind);
+    }
+  }
 
   /* 정답을 맞히거나 정답을 봤을 때: 앞 문장의 ___ 스포일러 가림을 원래 암기팁 문장으로 채워줘요! */
   if (TIPQ && TIPQ.cur && TIPQ.cur.raw) {
     var tip = el('tq-tip');
-    if (tip && tip.firstChild && tip.firstChild !== inp) {
+    if (tip && tip.firstChild && tip.firstChild.nodeType === 3) {
       tip.firstChild.nodeValue = TIPQ.cur.raw.replace(/\s*→\s*$/, '') + ' → ';
     }
   }
@@ -8425,16 +8517,16 @@ window.grPick = function (idx, btn) {
 };
 
 
-/* ===== 지원 대학별 실전 정보 (단어장 내부 SPA 통합) ===== */
+/* ===== 지원 대학별 실전 정보 (김영편입 출제경향·경쟁률·시험장 팁 통합) ===== */
 var UNI_LIST = [
   {
     name: "1. 국민대 (경영학부 · 지원완료)",
     badge: "12/20 (일) · D-6",
     items: [
-      ["2027 경쟁률", "학사 경영 4명 모집 / 130명 지원 → 32.50:1 (작년 38.75:1 대비 하락!)"],
+      ["2027 경쟁률", "학사 경영 4명 모집 / 130명 지원 → 32.50:1 (김영 모의지원 5.50:1 · 작년 38.75:1 대비 하락)"],
       ["고사장 발표", "12월 16일(수) 14:00 입학처 홈페이지"],
       ["전형 & 배수", "1단계 영어 100%(학사 무려 15배수!) → 2단계 1단계 70% + 전적대 30%(기본 200점+백분위 100점 → 감점 극소)"],
-      ["시험 시간", "40문항 60분 (객관식 4지선다)"],
+      ["시험 구성", "40문항 60분 (객관식 4지선다) · 어휘·문법·논리·독해 균형 출제"],
       ["작년 공식 추합", "학사 경영 4명 모집 → 충원예비 29번까지 합격! (공식 PDF)"],
       ["시험장 팁", "파본검사 없음 · 시험 시작 후 OMR 인적사항 작성 · 컴싸 배부 + 수정테이프 사용 가능 · 아날로그 시계만 가능"]
     ]
@@ -8443,9 +8535,8 @@ var UNI_LIST = [
     name: "2. 건국대 (경영학과 · 지원완료)",
     badge: "12/24 (목) · D-10",
     items: [
-      ["2027 경쟁률", "학사 경영 5명 모집 / 183명 지원 → 36.60:1 (작년 49.67:1 대비 대폭 하락!)"],
-      ["전형 & 난이도", "C1·C2 어휘 18.8% · 3점 어법 3문항 & 역접(+/-) 반전 문항이 당락 가름"],
-      ["작년 체감 컷", "인문 최상위 90대 / 중위 80중반 / 추합 70후반~80초반 선 (비공식 후기)"],
+      ["2027 경쟁률", "학사 경영 5명 모집 / 183명 지원 → 36.60:1 (김영 모의지원 6.33:1 · 작년 49.67:1 대비 대폭 하락)"],
+      ["2026 출제경향", "40문항 60분 · C1·C2 어휘 18.8% · 3점 고배점 어법 3문항 & 역접(but/although/부정) 반전 문항이 당락 가름"],
       ["시험장 팁", "파본검사 없음 · 수정테이프 사용 가능 · 시험지는 끝나고 회수해 감"]
     ]
   },
@@ -8453,17 +8544,18 @@ var UNI_LIST = [
     name: "3. 경희대 (Hospitality경영 · 지원완료)",
     badge: "12/25 (금) · D-11",
     items: [
-      ["전형 비율", "1단계 없이 한 번에 최종 선발 (필답 90% + 토익 10%) · 2027 경쟁률 13.67:1 (3명/41명)"],
-      ["어휘 & 목표", "동의어 7문항대 고비중 · C1·C2 어휘 21.8% · 85~90점대 고득점 승부"],
-      ["시험장 팁", "수정테이프 사용 불가! (실수 시 OMR 전체 교체해야 함) · 파본검사 있음 · 회기역 교통체증 심해 1시간 전 도착 권장"]
+      ["전형 & 경쟁률", "1단계 없이 최종 선발 (필답 90% + 토익 10%) · 2027 경쟁률 13.67:1 (3명/41명, 김영 모의지원 2.33:1)"],
+      ["2026 출제경향", "40문항 90분 · 어휘 7문항(18%)·빈칸/논리 7문항·독해 26문항 · 동의어 고비중 + C1·C2 어휘 21.8%"],
+      ["시험장 팁", "수정테이프 사용 불가! (실수 시 OMR 전체 교체) · 파본검사 있음 · 회기역 교통체증 심해 1시간 전 도착 권장"]
     ]
   },
   {
     name: "4. 숭실대 (사학과 · 지원완료)",
     badge: "1/5 (화)",
     items: [
-      ["2027 경쟁률", "학사 사학과 1명 모집 / 34명 지원 → 34.00:1 · C1·C2 어휘 18.3% (상대적으로 평이)"],
-      ["작년 공식 추합", "학사 전체 충원 415%이나 사학과(1명)는 작년 예비 0명(공란) → 최초합 70중후반 이상 목표"],
+      ["2027 경쟁률", "학사 사학과 1명 모집 / 34명 지원 → 34.00:1 (김영 모의지원 2.00:1)"],
+      ["출제 경향", "40문항 60분 · C1·C2 어휘 18.3%로 상대적으로 평이 · 앞 1~10번 어휘·문법 만점 확보 후 중반 2~3점 독해 싸움"],
+      ["작년 공식 추합", "학사 전체 충원 415%이나 사학과(1명)는 작년 예비 0명(공란) → 최초합 목표"],
       ["시험장 팁", "수정테이프 사용 가능 · A/B형 구분 없고 책상 간격 좁은 편 (집중력 유지 필수)"]
     ]
   },
@@ -8471,8 +8563,8 @@ var UNI_LIST = [
     name: "5. 인하대 (영미유럽인문융합 · 지원완료)",
     badge: "1/8 (금) 15:00",
     items: [
-      ["2027 전형 & 경쟁률", "1단계 필기 100%(올해 10배수로 확대!) → 2단계 필기 70% + 전적대 30%(최고30~최저27점, 3점 차) · 마감 전날 학사 전체 7.24:1(작년 23.33:1)"],
-      ["시험 구성", "인문 영어 40문항 70점 · 80분 진행 · 공식 커트라인 비공개"],
+      ["2027 전형 & 경쟁률", "1단계 필기 100%(올해 10배수 확대!) → 2단계 필기 70% + 전적대 30%(최고30~최저27점, 3점 차) · 김영 모의지원 0.67:1 · 마감 전날 학사 전체 7.24:1"],
+      ["시험 구성", "인문 영어 40문항 70점 · 80분 진행 · 어휘·논리·장문 독해 중심"],
       ["전략 포인트", "1단계 10배수 통과 후 2단계 동점자 처리도 영어 필기 성적 > 고배점 문항 다득점 순이라 영어가 절대적"]
     ]
   },
@@ -8480,8 +8572,8 @@ var UNI_LIST = [
     name: "6. 중앙대 (경영학부 경영 · 지원완료)",
     badge: "1/10 (일)",
     items: [
-      ["경쟁률", "2027 학사 경영 15명 모집/252명 지원 (16.80:1)"],
-      ["난이도", "지원 대학 중 C1·C2 고급 어휘 비중 최고(23.7%) · 동의어 6.5문항 + 논리·장문 독해"],
+      ["2027 경쟁률", "학사 경영 15명 모집 / 252명 지원 → 16.80:1 (김영 모의지원 1.67:1)"],
+      ["2026 출제경향", "40문항 60분 · 지원 대학 중 C1·C2 고급 어휘 비중 최고(23.7%) · 동의어 6~7문항 + 고난도 논리·장문 독해"],
       ["시험장 팁", "310관(100주년기념관) 등 대형 강의실 · 수정테이프 사용 가능 · 시험 후 수험표 회수 & 전자기기 보안봉투 밀봉(개봉 검사)"],
       ["전략 포인트", "11,508단어장의 고난도 어휘와 회화/관용표현 집중 복습"]
     ]
@@ -8490,7 +8582,7 @@ var UNI_LIST = [
     name: "⏳ 세종대 (접수 고민 중)",
     badge: "12/14 10시 ~ 12/17 17시",
     items: [
-      ["시험일 & 전형", "1월 4일(일) · 학사편입은 서류 없이 필답 100%"],
+      ["시험일 & 전형", "1월 4일(일) · 학사편입은 서류 없이 필답 100% · 40~50문항 60분"],
       ["경쟁률 참고", "작년 학사 경상계열 28.25:1 / 호텔관광 27.00:1 · C1·C2 어휘 23.3% (고난도)"],
       ["결정 기준", "12/17(목) 14:00 실시간 경쟁률 확인 후 숭실대(1/5) 전날 보험으로 넣을지 결정"]
     ]
@@ -8499,7 +8591,7 @@ var UNI_LIST = [
     name: "⏳ 동국대 (접수 예정)",
     badge: "12/21 ~ 12/23 접수 · 1/10 시험",
     items: [
-      ["경쟁률 참고", "작년 서울 학사 인문 평균 26.86:1 · C1·C2 어휘 20.5%"],
+      ["경쟁률 참고", "작년 서울 학사 인문 평균 26.86:1 · 2025 학사 충원율 경영 100%·경제 66.7% · C1·C2 어휘 20.5%"],
       ["주의사항", "중앙대와 시험일(1/10)이 같으므로 오전/오후 시험 시간대 겹침 여부 확인 필수"]
     ]
   }
