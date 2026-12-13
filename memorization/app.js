@@ -7246,16 +7246,22 @@ function tqActiveIds() {
   var def = tqDefOf(TIPQ.state.deck);
   var key = tqPosKey();
   var ids = tqDeckIds(def);
-  if (TIPQ.state.order === 'rand') {
+  var ord = TIPQ.state.order || "exam";
+  if (ord === "rand") {
     if (!TIPQ.state.seed[key]) { TIPQ.state.seed[key] = Math.floor(Math.random() * 1e9); tqSave(); }
     ids = tqShuffled(ids, TIPQ.state.seed[key]);
-  } else if (!def.wrong) {
-    ids.sort(function (a, b) {
-      var sa = tqExamPriorityScore(a), sb = tqExamPriorityScore(b);
-      if (sb[0] !== sa[0]) return sb[0] - sa[0];
-      if (sa[1] !== sb[1]) return sa[1] - sb[1];
-      return sa[2] - sb[2];
-    });
+  } else if (ord === "num") {
+    ids.sort(function (a, b) { return a - b; });
+  } else {
+    /* 기출 빈출 우선: 겹친 기출 학교 많은 순 -> 랭크 높은 순 */
+    if (!def.wrong) {
+      ids.sort(function (a, b) {
+        var sa = tqExamPriorityScore(a), sb = tqExamPriorityScore(b);
+        if (sb[0] !== sa[0]) return sb[0] - sa[0];
+        if (sa[1] !== sb[1]) return sa[1] - sb[1];
+        return sa[2] - sb[2];
+      });
+    }
   }
   return ids;
 }
@@ -7845,8 +7851,9 @@ function tqOpenSheet() {
   });
   html += '</div><div class="divider"></div><p class="sheet-h">순서</p>'
     + '<div class="seg" role="group" aria-label="순서">'
-    + '<button type="button" data-tqorder="seq" aria-pressed="' + (s.order === 'seq' ? 'true' : 'false') + '">순서대로</button>'
-    + '<button type="button" data-tqorder="rand" aria-pressed="' + (s.order === 'rand' ? 'true' : 'false') + '">랜덤</button>'
+    + '<button type="button" data-tqorder="exam" aria-pressed="' + ((s.order === "exam" || !s.order || s.order === "seq") ? "true" : "false") + '">기출 우선</button>'
+    + '<button type="button" data-tqorder="num" aria-pressed="' + (s.order === "num" ? "true" : "false") + '">번호순</button>'
+    + '<button type="button" data-tqorder="rand" aria-pressed="' + (s.order === "rand" ? "true" : "false") + '">랜덤</button>'
     + '</div><div class="divider"></div>'
     + '<button class="btn-quiet" type="button" data-tqreset="1">진도·기록 지우기</button>'
     + '</div>';
