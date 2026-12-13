@@ -8693,3 +8693,71 @@ window.renderUniInfo = function () {
     updateBtn();
   };
 })();
+
+
+/* ---------- ⏱️ 집중 타이머 (15분 → 25분 → 50분 → 끄기 + 이탈 감지) ---------- */
+(function () {
+  var presets = [0, 15, 25, 50];
+  var pIdx = 0;
+  var leftSec = 0;
+  var iv = null;
+  var awayCount = 0;
+  var hiddenAt = 0;
+  function fmtT(sec) {
+    var m = Math.floor(sec / 60), sc = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sc < 10 ? '0' : '') + sc;
+  }
+  function paintTimer() {
+    var b = document.getElementById('btn-focus-timer');
+    if (!b) return;
+    if (leftSec > 0) {
+      b.textContent = '⏱️ ' + fmtT(leftSec);
+      b.style.background = 'rgba(49,130,246,0.12)';
+      b.style.color = '#3182f6';
+    } else {
+      b.textContent = '⏱️';
+      b.style.background = '';
+      b.style.color = '';
+    }
+  }
+  function stopTimer() {
+    if (iv) { clearInterval(iv); iv = null; }
+    leftSec = 0;
+    paintTimer();
+  }
+  window.cycleFocusTimer = function () {
+    pIdx = (pIdx + 1) % presets.length;
+    var mins = presets[pIdx];
+    if (iv) { clearInterval(iv); iv = null; }
+    if (mins === 0) {
+      leftSec = 0; awayCount = 0;
+      paintTimer();
+      toast('⏱️ 집중 타이머 OFF');
+      return;
+    }
+    leftSec = mins * 60;
+    awayCount = 0;
+    paintTimer();
+    toast('⏱️ ' + mins + '분 집중 타이머 시작! 딴 창 가면 알려드릴게요');
+    iv = setInterval(function () {
+      if (document.hidden) return;
+      leftSec--;
+      if (leftSec <= 0) {
+        stopTimer(); pIdx = 0;
+        toast('🎉 ' + mins + '분 집중 완주! 고생했어요!');
+      } else {
+        paintTimer();
+      }
+    }, 1000);
+  };
+  document.addEventListener('visibilitychange', function () {
+    if (leftSec <= 0) return;
+    if (document.hidden) {
+      hiddenAt = Date.now();
+    } else if (hiddenAt && Date.now() - hiddenAt >= 2000) {
+      awayCount++;
+      toast('👀 딴짓 감지 (' + awayCount + '회)! 다시 단어로 돌아와요 💪');
+      hiddenAt = 0;
+    }
+  });
+})();
