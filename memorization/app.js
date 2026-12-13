@@ -1880,6 +1880,7 @@ function renderHome() {
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
     html += menuRow('tipquiz', ICON.pen, '암기팁 빈칸 채우기', fmt(WORDS.length) + '개 · 암기팁 문장의 뜻 자리를 직접 채워요');
+    html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
     html += '</div>';
   }
 
@@ -1946,6 +1947,7 @@ function bindHome() {
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'tipquiz') renderTipQuiz();
+      else if (act === 'grammar') location.href = '../grammar/';
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
