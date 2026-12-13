@@ -8629,10 +8629,10 @@ window.renderUniInfo = function () {
 };
 
 
-/* ---------- 🎧 집중 브금 (가사 없는 오프라인 Web Audio: 끄기 → 빗소리 → 로파이) ---------- */
+/* ---------- 🎧 집중 브금 (오프라인 MP3 공부곡 + 빗소리: 끄기 → 공부곡 → 빗소리) ---------- */
 (function () {
-  var mode = 0; // 0: off, 1: rain, 2: lofi
-  var ctx = null, master = null, timer = null, noiseSrc = null;
+  var mode = 0; // 0: off, 1: focus_bgm.mp3, 2: rain
+  var ctx = null, master = null, noiseSrc = null, bgmAudio = null;
   function getCtx() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -8646,8 +8646,16 @@ window.renderUniInfo = function () {
     return ctx;
   }
   function stopAll() {
-    if (timer) { clearInterval(timer); timer = null; }
+    if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (e) {} }
     if (noiseSrc) { try { noiseSrc.stop(); noiseSrc.disconnect(); } catch (e) {} noiseSrc = null; }
+  }
+  function startTrack() {
+    if (!bgmAudio) {
+      bgmAudio = new Audio('focus_bgm.mp3');
+      bgmAudio.loop = true;
+      bgmAudio.volume = 0.35;
+    }
+    bgmAudio.play().catch(function () { toast('한 번 더 눌러 주세요'); });
   }
   function startRain() {
     var c = getCtx(); if (!c) return;
@@ -8670,47 +8678,17 @@ window.renderUniInfo = function () {
     src.start();
     noiseSrc = src;
   }
-  function startLofi() {
-    var c = getCtx(); if (!c) return;
-    var chords = [
-      [261.63, 329.63, 392.00, 493.88], // Cmaj7
-      [220.00, 261.63, 329.63, 392.00], // Am7
-      [174.61, 220.00, 261.63, 329.63], // Fmaj7
-      [196.00, 246.94, 293.66, 349.23]  // G7
-    ];
-    var step = 0;
-    function playChord() {
-      if (mode !== 2 || !ctx) return;
-      var ch = chords[step % chords.length];
-      step++;
-      var now = ctx.currentTime;
-      ch.forEach(function (freq, idx) {
-        var osc = ctx.createOscillator();
-        var g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-        g.gain.setValueAtTime(0.0001, now + idx * 0.06);
-        g.gain.linearRampToValueAtTime(0.06, now + idx * 0.06 + 0.25);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
-        osc.connect(g); g.connect(master);
-        osc.start(now + idx * 0.06);
-        osc.stop(now + 2.7);
-      });
-    }
-    playChord();
-    timer = setInterval(playChord, 2600);
-  }
   function updateBtn() {
     var b = document.getElementById('btn-bgm');
     if (!b) return;
-    b.textContent = mode === 0 ? '🎧' : (mode === 1 ? '🌧️' : '🎹');
+    b.textContent = mode === 0 ? '🎧' : (mode === 1 ? '🎵' : '🌧️');
     b.style.background = mode === 0 ? '' : 'rgba(49,130,246,0.12)';
   }
   window.toggleFocusBgm = function () {
     mode = (mode + 1) % 3;
     stopAll();
-    if (mode === 1) { startRain(); toast('🌧️ 집중 빗소리 ON'); }
-    else if (mode === 2) { startLofi(); toast('🎹 집중 로파이 멜로디 ON (가사 없음)'); }
+    if (mode === 1) { startTrack(); toast('🎵 집중 공부곡 ON (가사 없음 · 반복 재생)'); }
+    else if (mode === 2) { startRain(); toast('🌧️ 집중 빗소리 ON'); }
     else { toast('🎧 집중 브금 OFF'); }
     updateBtn();
   };
