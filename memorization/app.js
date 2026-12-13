@@ -1794,7 +1794,7 @@ function renderHome() {
     + '<span class="sc-n"><span id="unknown-count">' + unkHomeN + '</span><small>개</small></span></span>'
     + '<span class="sc-sub">' + (unkHomeN
       ? '‘모른다’로 담아둔 ' + fmt(unkHomeN) + '개예요. 일반 복습·퀴즈에 섞이지 않고 여기서만 공부해요.'
-      : '먼저 외우기에서 <kbd>1</kbd> 모른다를 누르면 여기 담겨요.') + '</span>'
+      : '먼저 외우기에서 <kbd>0</kbd> 모른다를 누르면 여기 담겨요.') + '</span>'
     + '<span class="sc-go">모르는 단어 공부하기 ›</span></button>';
 
   /* ✅ 아는 단어 — 안다(2)·완전 외움(9)으로 뺀 단어 */
@@ -5322,7 +5322,7 @@ function onKeyDown(e) {
   /* 🃏 심플 암기카드: Space/Enter/→ 뒤집기 · 1 모른다 · 2 안다 · 0 보관함 · 9 제외 */
   if (UI.screen === 'flashcard' && FC && FC.cur) {
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('known'); return; }
-    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('star'); return; }
+    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('unknown'); return; }
     if (isSpaceKey(e) || k === 'Enter' || k === 'ArrowRight' || k === 'ArrowDown') {
       e.preventDefault();
       if (e.repeat) return;
@@ -5330,13 +5330,11 @@ function onKeyDown(e) {
       return;
     }
     if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) fcMove(-1); return; }
-    if (k === '1') { e.preventDefault(); if (!e.repeat) fcRate('unknown'); return; }
-    if (k === '2') { e.preventDefault(); if (!e.repeat) fcRate('known'); return; }
     return;
   }
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
-  if (document.getElementById('ai-sheet-bg')) { closeAiTutor(); if (UI.screen === 'tipQuiz') setTimeout(tqFocusInput, 30); return; }
+  if (document.getElementById('ai-sheet-bg')) return;
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
      * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
@@ -5365,6 +5363,7 @@ function onKeyDown(e) {
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
+    if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
     /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
@@ -5393,20 +5392,13 @@ function onKeyDown(e) {
   if (UI.screen === 'pre' && pre) {
     var pc = pre.cards[pre.idx];
     if (!pc) return;
-    /* 9 = 완전 외움 · 제외 — 메인 카드·퀴즈와 똑같이 뒤집기 전/후 모두, 누르면 바로 다음 카드로 */
-    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) preExclude(); return; }
-    /* 0 = ★ 안 외워짐 담기 — 담으면 보관함으로 빠지고 바로 다음 카드로 */
-    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) preStarNext(); return; }
+    /* 9 = 안다 · ✅ 아는 단어로, 0 = 모른다 · 📕 모르는 단어로 통일 */
+    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) { if (pc.flip) preRate(2); else preExclude(); } return; }
+    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) { if (pc.flip) preRate(0); else preStarNext(); } return; }
     if (isSpaceKey(e) || k === 'Enter' || k === 'ArrowRight' || k === 'ArrowDown') {
       e.preventDefault();
       if (e.repeat) return;
-      if (!pc.flip) preToggle();     /* 뒤집힌 카드에서 또 누르면 아무것도 안 해요 (평가는 1·2·3) */
-      return;
-    }
-    if (pc.flip && k.length === 1 && k >= '1' && k <= '2') {
-      e.preventDefault();
-      if (e.repeat) return;
-      preRate(k === '1' ? 0 : 2);
+      if (!pc.flip) preToggle();
       return;
     }
     return;
@@ -5857,7 +5849,7 @@ function showPreBar(flipped) {
   } else {
     /* 뒷면: 헷갈리는 단어·회화·접두사 암기카드와 똑같은 평가 바 — 1 모른다 · 2 안다 */
     bar.innerHTML = '<div class="inner">' + subRateHtml()
-      + '<p class="kbd-hint bar-hint"><kbd>1</kbd> 모른다 · <kbd>2</kbd> 안다</p></div>';
+      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
@@ -6545,8 +6537,8 @@ function subBackHtml(c) {
 
 function subRateHtml() {
   return '<div class="rate">'
-    + '<button class="r-no" type="button" data-rate="0"><span>모른다</span><span class="rk">1</span></button>'
-    + '<button class="r-yes" type="button" data-rate="2"><span>안다</span><span class="rk">2</span></button>'
+    + '<button class="r-no" type="button" data-rate="0"><span>모른다</span><span class="rk">0</span></button>'
+    + '<button class="r-yes" type="button" data-rate="2"><span>안다</span><span class="rk">9</span></button>'
     + '</div>';
 }
 
@@ -6592,7 +6584,7 @@ function renderSubCard() {
   } else {
     html += '<div class="divider"></div>';
     html += subBackHtml(c);
-    html += '<p class="kbd-hint" style="margin-top:10px"><kbd>1</kbd> 모른다 · <kbd>2</kbd> 안다</p>';
+    html += '<p class="kbd-hint" style="margin-top:10px"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p>';
   }
   html += '</section>';
   el('app').innerHTML = html;
@@ -6629,7 +6621,7 @@ function showSubBar() {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner">' + subRateHtml()
-    + '<p class="kbd-hint bar-hint"><kbd>1</kbd> 모른다 · <kbd>2</kbd> 안다</p></div>';
+    + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   bar.querySelectorAll('[data-rate]').forEach(function (b) {
@@ -7455,6 +7447,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
+    + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
@@ -7557,6 +7550,8 @@ function tqPaint(focusNow) {
   var tt = el('tq-tiptoggle');
   if (tt) tt.addEventListener('click', tqToggleTip);
   var aiBtn = el('tq-ai-ask');
+  var undoBtn = el('tq-undo');
+  if (undoBtn) undoBtn.addEventListener('click', tqUndo);
   if (aiBtn) aiBtn.addEventListener('click', function () {
     openAiTutor({ w: it.w, pos: entry.pos || it.pos, mean: entry.mean || it.x, assoc: entry.assoc || it.raw });
   });
@@ -7840,13 +7835,50 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
 }
 function tqDontKnow() {
   if (!TIPQ || !TIPQ.cur) return;
+  tqSnapshotUndo();
   if (TIPQ.phase !== 'ask') { tqNext(true); return; }
   var entry = tqEntry(TIPQ.cur);
   tqReveal(true);
   toast('★ 안 외워지는 단어에 담았어요 · ' + (entry ? entry.w : ''));
 }
+var TIPQ_UNDO = null;
+function tqSnapshotUndo() {
+  if (!TIPQ || !TIPQ.cur) return;
+  var it = TIPQ.cur, w = it.w.toLowerCase();
+  TIPQ_UNDO = {
+    id: it.i,
+    w: w,
+    prevKnown: !!(state.known && state.known[w]),
+    prevStar: !!(state.star && state.star[w]),
+    prevHist: TIPQ.state.hist[it.i],
+    prevPos: TIPQ.state.pos[tqPosKey()] || 0,
+    posKey: tqPosKey()
+  };
+}
+function tqUndo() {
+  if (!TIPQ || !TIPQ_UNDO) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = TIPQ_UNDO;
+  TIPQ_UNDO = null;
+  if (state.known) {
+    if (u.prevKnown) state.known[u.w] = true;
+    else delete state.known[u.w];
+  }
+  if (state.star) {
+    if (u.prevStar) state.star[u.w] = true;
+    else delete state.star[u.w];
+  }
+  saveState(state);
+  if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
+  else TIPQ.state.hist[u.id] = u.prevHist;
+  TIPQ.state.pos[u.posKey] = u.prevPos;
+  tqSaveNow();
+  toast('↩ ' + u.w + ' 단어로 되돌렸어요');
+  tqLoadCard(true);
+}
+
 function tqKnow() {
   if (!TIPQ || !TIPQ.cur) return;
+  tqSnapshotUndo();
   var it = TIPQ.cur, entry = tqEntry(it);
   markKnown(it.w.toLowerCase());
   TIPQ.state.hist[it.i] = 1;
@@ -8273,6 +8305,7 @@ document.addEventListener('keydown', function (ev) {
     if (Math.abs(_ka2.a - _ka2.n2) <= 500) {
       ev.preventDefault();
       _ka2.a = 0; _ka2.n2 = 0;
+      if (document.getElementById('ai-sheet-bg')) { closeAiTutor(); if (UI.screen === 'tipQuiz') setTimeout(tqFocusInput, 30); return; }
       if (document.getElementById('ai-sheet-bg')) return;
       var curW = null;
       if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
