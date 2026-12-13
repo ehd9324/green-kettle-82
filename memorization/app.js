@@ -8475,14 +8475,14 @@ window.renderGrammar = function () {
     html += '<p style="font-size:17.5px;font-weight:600;line-height:1.6;margin:0 0 16px;font-family:Georgia,serif;">' + esc(item.q) + '</p>';
     html += '<div id="gr-opts" style="display:flex;flex-direction:column;gap:10px;">';
     item.opts.forEach(function (o, idx) {
-      html += '<button type="button" class="btn sec" style="text-align:left;justify-content:flex-start;padding:14px 16px;font-size:15.5px;" onclick="grPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(o) + '</button>';
+      html += '<button type="button" style="width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);cursor:pointer;" onclick="grPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(o) + '</button>';
     });
     html += '</div>';
     html += '<div id="gr-exp" style="display:none;margin-top:14px;padding:13px;border-radius:12px;background:var(--bg2,#f8f9fa);border-left:4px solid var(--blue,#3182f6);font-size:13.5px;line-height:1.55;"></div>';
     html += '<div style="display:flex;gap:8px;margin-top:14px;">';
-    html += '<button type="button" class="btn sec" style="flex:1;" onclick="grPrev()">← 이전</button>';
-    html += '<button type="button" class="btn sec" style="flex:1;" onclick="grShuffle()">🔀 랜덤</button>';
-    html += '<button type="button" class="btn pri" style="flex:1;" onclick="grNext()">다음 →</button>';
+    html += '<button type="button" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);font-weight:600;font-size:14px;cursor:pointer;" onclick="grPrev()">← 이전</button>';
+    html += '<button type="button" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);font-weight:600;font-size:14px;cursor:pointer;" onclick="grShuffle()">🔀 랜덤</button>';
+    html += '<button type="button" style="flex:1;padding:12px;border-radius:12px;border:none;background:var(--blue,#3182f6);color:#fff;font-weight:700;font-size:14px;cursor:pointer;" onclick="grNext()">다음 →</button>';
     html += '</div>';
     html += '</div>';
   }
