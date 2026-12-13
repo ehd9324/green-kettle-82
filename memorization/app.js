@@ -7454,7 +7454,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
     + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
-    + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>2+3</kbd></button>'
+    + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
@@ -8255,14 +8255,16 @@ function sendAiQuestion(q, wObj) {
 }
 
 /* ================= 2 + 3 동시/연속 키로 AI 튜터 즉시 열기 ================= */
-var _k23 = { '2': 0, '3': 0 };
+var _ka2 = { a: 0, n2: 0 };
 document.addEventListener('keydown', function (ev) {
-  if (ev.key === '2' || ev.key === '3') {
+  var kk = String(ev.key || '').toLowerCase();
+  if (kk === 'a' || kk === 'ㅁ' || kk === '2') {
     var now = Date.now();
-    _k23[ev.key] = now;
-    if (Math.abs(_k23['2'] - _k23['3']) <= 500) {
+    if (kk === '2') _ka2.n2 = now;
+    else _ka2.a = now;
+    if (Math.abs(_ka2.a - _ka2.n2) <= 500) {
       ev.preventDefault();
-      _k23['2'] = 0; _k23['3'] = 0;
+      _ka2.a = 0; _ka2.n2 = 0;
       if (document.getElementById('ai-sheet-bg')) return;
       var curW = null;
       if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
