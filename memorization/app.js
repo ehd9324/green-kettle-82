@@ -5438,7 +5438,10 @@ function onKeyDown(e) {
     if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
-    if (k === 'x' || k === 'X') { e.preventDefault(); if (!e.repeat) { var _fb = el('tq-flag'); if (_fb) _fb.click(); } return; }
+    /* 한글 자판에서 x는 'ㅌ'이라 빈칸에 치는 글자와 겹쳐요.
+     * 그래서 [ ] 는 언제나, x는 빈칸에 커서가 없을 때만 오류 표시로 써요. */
+    if (k === '[' || k === ']') { e.preventDefault(); if (!e.repeat) { var _fb1 = el('tq-flag'); if (_fb1) _fb1.click(); } return; }
+    if ((k === 'x' || k === 'X') && !typing) { e.preventDefault(); if (!e.repeat) { var _fb2 = el('tq-flag'); if (_fb2) _fb2.click(); } return; }
     /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
      * 그 사이 남은 글자가 다음 카드 빈칸에 찍히는 일이 있어요. 그 Enter를 표시해 두고
      * 새 카드에서 한 번 걸러요. */
@@ -7586,7 +7589,7 @@ function tqBuildChoices(it) {
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
-    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>X</kbd></button>'
+    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd></button>'
     + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 복사 <b id="tq-flagcount">0</b></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
@@ -8080,7 +8083,7 @@ function tqBindFlag() {
     if (cp) cp.style.display = n ? '' : 'none';
     if (btn && cur) {
       var on = !!tqFlagList()[cur.w];
-      btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>X</kbd>';
+      btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>[</kbd>';
       btn.style.color = on ? '#f04452' : '';
     }
   }
