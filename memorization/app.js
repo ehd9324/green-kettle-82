@@ -5911,7 +5911,9 @@ function renderPreCard() {
   var preKey = String(e.w || '').toLowerCase();
   if (BY_WORD[preKey]) html += starToggleHtml(preKey);
   html += '<div class="word-row"><span class="word' + (idio || String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
-    + esc(e.w) + '</span>' + speakBtn(e.w) + '</div>';
+    + esc(e.w) + '</span>' + speakBtn(e.w)
+    + '<button class="pre-ai-btn" type="button" id="pre-ai-ask" title="AI 튜터에게 질문" style="margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;">🤖 AI</button>'
+    + '</div>';
   html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
   if (!c.flip) {
     html += '<button class="pre-hint-btn" type="button" data-act="prehint">'
@@ -5952,6 +5954,27 @@ function renderPreCard() {
   if (qb) qb.addEventListener('click', preQuit);
   var xb = el('app').querySelector('[data-act="preexclude"]');
   if (xb) xb.addEventListener('click', function (ev) { ev.stopPropagation(); preExclude(); });
+  var aib = el('pre-ai-ask');
+  if (aib) aib.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    openAiTutor({ w: e.w, pos: e.pos || '', mean: e.mean || '', assoc: e.assoc || '' });
+  });
+  if (cardEl && !cardEl.dataset.swipeBound) {
+    cardEl.dataset.swipeBound = '1';
+    var sx = 0, sy = 0;
+    cardEl.addEventListener('touchstart', function (ev) {
+      if (ev.touches && ev.touches[0]) { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }
+    }, { passive: true });
+    cardEl.addEventListener('touchend', function (ev) {
+      if (!ev.changedTouches || !ev.changedTouches[0]) return;
+      var dx = ev.changedTouches[0].clientX - sx;
+      var dy = ev.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) preRate(0);
+        else preRate(2);
+      }
+    }, { passive: true });
+  }
   showPreBar(!!c.flip);
 }
 
