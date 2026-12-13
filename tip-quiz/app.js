@@ -242,7 +242,7 @@
 
   function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
 
-  function paint() {
+  function paint(focusNow) {
     var item = cur.item, ids = cur.ids, p = cur.p;
 
     el.word.textContent = item.w;
@@ -305,20 +305,27 @@
     phase = 'ask';
     wrongTries = 0;
 
-    if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+    if (focusNow) {
+      /* 다음 카드로 넘어온 그 순간(사용자 제스처 안)에 바로 포커스 — iOS 키보드가 계속 열려 있어요 */
+      try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} }
+      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e3) {}
+      focusNow = false;
+    } else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
       setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 40);
     }
   }
 
   function currentInput() { return document.getElementById('blankInput'); }
 
+  /* 정답을 보여 줄 때도 입력창을 그대로 두고 색만 바꿔요.
+     DOM에서 없애면 포커스가 풀리며 iOS 가상 키보드가 내려가요. */
   function fillBlank(kind, text) {
     var inp = currentInput();
     if (!inp) return;
-    var span = document.createElement('span');
-    span.className = 'blank ' + kind;
-    span.textContent = text;
-    inp.parentNode.replaceChild(span, inp);
+    inp.value = String(text == null ? '' : text);
+    inp.classList.add(kind);
+    var w = Math.max(4, Math.min(13, inp.value.length + 1));
+    inp.style.width = 'calc(' + w + 'em + 14px)';
   }
 
   function showFeedback(html, cls) {
@@ -329,7 +336,7 @@
   /* ------------------------------------------------------------- actions */
 
   function submit() {
-    if (phase !== 'ask') { next(); return; }
+    if (phase !== 'ask') { next(true); return; }
     var inp = currentInput();
     if (!inp) return;
     var v = inp.value;
@@ -376,8 +383,8 @@
   }
 
   function reveal() {
-    if (phase === 'shown') { next(); return; }
-    if (phase === 'right') { next(); return; }
+    if (phase === 'shown') { next(true); return; }
+    if (phase === 'right') { next(true); return; }
     phase = 'shown';
     fillBlank('shown', cur.item.x);
     S.hist[cur.item.i] = 0;
@@ -389,9 +396,16 @@
     el.revealBtn.disabled = true;
     el.unknownBtn.classList.add('hide');
     el.checkBtn.textContent = '다음';
+    /* 정답을 본 뒤에도 키보드를 닫지 않아요 — Enter(또는 다음) 한 번이면 다음 빈칸으로 이어져요 */
+    var rin = currentInput();
+    if (rin) {
+      try { rin.focus({ preventScroll: true }); } catch (e) { try { rin.focus(); } catch (e2) {} }
+      try { rin.select(); } catch (e3) {}
+    }
   }
 
-  function next() {
+  /* focusNow=true → 다음 카드를 그리자마자 빈칸에 포커스 (Enter·버튼을 누른 제스처 안에서 동기 실행) */
+  function next(focusNow) {
     var key = posKey();
     var p = (S.pos[key] || 0) + 1;
     if (p >= cur.ids.length) {
@@ -402,10 +416,10 @@
     }
     S.pos[key] = p;
     save();
-    loadCard();
+    loadCard(!!focusNow);
   }
 
-  function loadCard() {
+  function loadCard(focusNow) {
     var def = defOf(S.deck);
     var ids = activeIds();
     var key = posKey();
@@ -416,7 +430,7 @@
     if (!item) { p = 0; item = BYID.get(ids[0]); }
     cur = { item: item, ids: ids, p: p };
     hideDone();
-    paint();
+    paint(focusNow);
   }
 
   function esc(s) {
@@ -567,7 +581,7 @@
   function wire() {
     el.checkBtn.addEventListener('click', function () { submit(); });
     el.unknownBtn.addEventListener('click', function () {
-      if (phase === 'ask') reveal(); else next();
+      if (phase === 'ask') reveal(); else next(true);
     });
     el.hintBtn.addEventListener('click', showHint);
     el.revealBtn.addEventListener('click', reveal);
@@ -633,7 +647,7 @@
       if (!el.sheet.hidden) return;
       if (!el.done.hidden) return;
       e.preventDefault();
-      if (phase === 'ask') submit(); else next();
+      if (phase === 'ask') submit(); else next(true);
     });
   }
 

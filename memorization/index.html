@@ -1048,6 +1048,10 @@
   }
   .tq-blank-fill.ok { color: var(--green); background: var(--green-weak); border-bottom: 2px solid var(--green); }
   .tq-blank-fill.shown, .tq-blank-fill.dont { color: var(--red); background: var(--red-weak); border-bottom: 2px solid var(--red); }
+  /* 정답을 맞힌 뒤에도 입력창을 그대로 두고 색만 바꿔요 (포커스·iOS 키보드 유지) */
+  input.tq-blank.tq-blank-fill { font-family: var(--sans); text-align: center; }
+  input.tq-blank.tq-blank-fill.ok { color: var(--green); background: var(--green-weak); border-bottom-color: var(--green); }
+  input.tq-blank.tq-blank-fill.shown, input.tq-blank.tq-blank-fill.dont { color: var(--red); background: var(--red-weak); border-bottom-color: var(--red); }
   .tq-fb { display: block; }
   .tq-fb[hidden] { display: none; }
   .tq-fb .fb-note { font-size: 13px; color: var(--text-2); margin-top: 3px; line-height: 1.55; }

@@ -5257,13 +5257,15 @@ function onKeyDown(e) {
     if (k === 'Enter') {
       e.preventDefault();
       if (e.repeat) return;
-      if (TIPQ.phase === 'ask') tqSubmit(); else tqNext();
+      /* 정답을 본 뒤 Enter 한 번이면 다음 카드로 넘어가고, 그 자리에서 바로 다음 빈칸에
+       * 타이핑할 수 있게 해요 (focus는 이 키 이벤트 안에서 동기적으로 — iOS 키보드 유지) */
+      if (TIPQ.phase === 'ask') tqSubmit(); else tqNext(true);
       return;
     }
     if (space) {
       if (typing && TIPQ.phase === 'ask') return;   /* 입력창에서는 띄어쓰기 그대로 */
       e.preventDefault();
-      if (!e.repeat && TIPQ.phase !== 'ask') tqNext();
+      if (!e.repeat && TIPQ.phase !== 'ask') tqNext(true);
       return;
     }
     return;
@@ -6912,7 +6914,7 @@ function renderTipQuiz() {
   tqLoadCard();
 }
 
-function tqLoadCard() {
+function tqLoadCard(focusNow) {
   var def = tqDefOf(TIPQ.state.deck);
   var ids = tqActiveIds();
   var key = tqPosKey();
@@ -6925,7 +6927,7 @@ function tqLoadCard() {
   TIPQ.cur = TIPQ.byId[ids[p]] || TIPQ.byId[ids[0]];
   TIPQ.phase = 'ask';
   TIPQ.tries = 0;
-  tqPaint();
+  tqPaint(focusNow);
 }
 
 function tqEntry(item) {
@@ -6953,7 +6955,7 @@ function tqWordSizeClass(word) {
   return cls;
 }
 
-function tqPaint() {
+function tqPaint(focusNow) {
   var it = TIPQ.cur;
   var entry = tqEntry(it);
   var def = tqDefOf(TIPQ.state.deck);
@@ -7032,9 +7034,28 @@ function tqPaint() {
   tqBar();
   tqShowExtra(entry, it);
   autoSpeakOnce('tq|' + it.i, it.w);
-  if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+  /* 다음 카드로 넘어온 그 순간(키·버튼을 누른 사용자 제스처 안)에 바로 포커스를 넣어요.
+   * setTimeout 안에서 부르면 iOS Safari·PWA에서는 가상 키보드가 올라오지 않아요. */
+  if (focusNow) tqFocusInput();
+  else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
   }
+}
+
+/* 빈칸 입력창에 포커스를 넣고 커서를 끝에 둬요 — 누르자마자 이어서 칠 수 있게 */
+function tqFocusInput() {
+  if (!TIPQ || TIPQ.phase !== 'ask') return;
+  var inp = tqInput();
+  if (!inp) return;
+  try {
+    inp.focus({ preventScroll: true });
+  } catch (e) {
+    try { inp.focus(); } catch (e2) {}
+  }
+  try {
+    var n = String(inp.value || '').length;
+    inp.setSelectionRange(n, n);
+  } catch (e3) {}
 }
 
 /* 어원 카드(fallback)는 문장만으로 답을 알기 어려워서 어원을 바로 펼쳐 둬요 */
@@ -7084,7 +7105,7 @@ function tqBar() {
   document.body.classList.add('has-bar');
   el('tq-dont').addEventListener('click', tqDontKnow);
   el('tq-know').addEventListener('click', tqKnow);
-  UI.nextFn = function () { if (TIPQ && TIPQ.phase !== 'ask') tqNext(); };
+  UI.nextFn = function () { if (TIPQ && TIPQ.phase !== 'ask') tqNext(true); };
 }
 function tqDisableRating(no, yes) {
   var a = el('tq-dont'), b = el('tq-know');
@@ -7098,13 +7119,16 @@ function tqInputEmpty() {
   var inp = tqInput();
   return !inp || !String(inp.value || '').trim();
 }
+/* 정답을 보여 줄 때도 입력창을 지우지 않고 그 자리에서 색만 바꿔요.
+ * 입력창을 DOM에서 없애면 그 순간 포커스가 풀리며 iOS 가상 키보드가 내려가요. */
 function tqFillBlank(kind, text) {
   var inp = tqInput();
   if (!inp) return;
-  var span = document.createElement('span');
-  span.className = 'tq-blank-fill ' + kind;
-  span.textContent = text;
-  inp.parentNode.replaceChild(span, inp);
+  inp.value = String(text == null ? '' : text);
+  inp.classList.add('tq-blank-fill', kind);
+  inp.setAttribute('aria-label', String(text == null ? '' : text));
+  var w = Math.max(4, Math.min(13, inp.value.length + 1));
+  inp.style.width = w + 'em';
 }
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
@@ -7169,7 +7193,7 @@ function tqHint() {
 /* 정답 보기 — 모른다와 같은 결과(오답 기록)로 처리하고 다음 카드로 */
 function tqReveal(fromDont) {
   if (!TIPQ || !TIPQ.cur) return;
-  if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(); return; }
+  if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(true); return; }
   var it = TIPQ.cur, entry = tqEntry(it);
   var key = it.w.toLowerCase();
   if (fromDont) toggleStar(key);
@@ -7184,11 +7208,18 @@ function tqReveal(fromDont) {
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
-  UI.nextFn = tqNext;
+  /* 정답을 본 뒤에도 키보드를 닫지 않아요 — Enter(또는 다음) 한 번이면 다음 빈칸으로 이어져요.
+   * select()라서 그대로 치면 방금 채운 정답을 덮어써요. */
+  var rin = tqInput();
+  if (rin) {
+    try { rin.focus({ preventScroll: true }); } catch (e) { try { rin.focus(); } catch (e2) {} }
+    try { rin.select(); } catch (e3) {}
+  }
+  UI.nextFn = function () { if (TIPQ && TIPQ.phase !== 'ask') tqNext(true); };
 }
 function tqDontKnow() {
   if (!TIPQ || !TIPQ.cur) return;
-  if (TIPQ.phase !== 'ask') { tqNext(); return; }
+  if (TIPQ.phase !== 'ask') { tqNext(true); return; }
   var entry = tqEntry(TIPQ.cur);
   tqReveal(true);
   toast('★ 안 외워지는 단어에 담았어요 · ' + (entry ? entry.w : ''));
@@ -7202,15 +7233,16 @@ function tqKnow() {
   toast('✅ 아는 단어로 옮겼어요 · ' + it.w);
   tqNext(true);
 }
-function tqNext(silent) {
+/* focusNow=true면 다음 카드를 그리자마자 그 입력창에 포커스를 넣어요
+ * (Enter·Space·버튼을 누른 사용자 제스처 안에서 동기적으로 실행돼야 iOS 키보드가 열려요) */
+function tqNext(focusNow) {
   if (!TIPQ) return;
   var key = tqPosKey();
   var next = (TIPQ.state.pos[key] || 0) + 1;
   if (next >= TIPQ.ids.length) TIPQ.state.pos[key] = TIPQ.ids.length;
   else TIPQ.state.pos[key] = next;
   tqSaveNow();
-  if (!silent) { /* 카드가 바뀌면 새 입력창 */ }
-  tqLoadCard();
+  tqLoadCard(!!focusNow);
 }
 
 /* ---- 끝 / 빈 구간 ---- */
@@ -7228,11 +7260,11 @@ function tqPaintDone() {
     + '<button class="btn-quiet" type="button" id="tq-home">홈으로</button></section>';
   el('app').innerHTML = html;
   var again = el('tq-again');
-  if (again) again.addEventListener('click', function () { TIPQ.state.pos[tqPosKey()] = 0; tqSaveNow(); tqLoadCard(); });
+  if (again) again.addEventListener('click', function () { TIPQ.state.pos[tqPosKey()] = 0; tqSaveNow(); tqLoadCard(true); });
   var d2 = el('tq-deck2');
   if (d2) d2.addEventListener('click', tqOpenSheet);
   var wb = el('tq-wrong');
-  if (wb) wb.addEventListener('click', function () { TIPQ.state.deck = 'wrong'; TIPQ.state.pos['wrong:' + TIPQ.state.order] = 0; tqSaveNow(); tqLoadCard(); });
+  if (wb) wb.addEventListener('click', function () { TIPQ.state.deck = 'wrong'; TIPQ.state.pos['wrong:' + TIPQ.state.order] = 0; tqSaveNow(); tqLoadCard(true); });
   var hb = el('tq-home');
   if (hb) hb.addEventListener('click', renderHome);
 }
@@ -7297,7 +7329,7 @@ function tqOpenSheet() {
       if (k === 'wrong') TIPQ.state.pos['wrong:' + TIPQ.state.order] = 0;
       tqSaveNow();
       tqCloseSheet();
-      tqLoadCard();
+      tqLoadCard(true);
       return;
     }
     var od = t && t.closest ? t.closest('[data-tqorder]') : null;
