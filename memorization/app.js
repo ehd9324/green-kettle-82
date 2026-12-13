@@ -1947,7 +1947,7 @@ function bindHome() {
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'tipquiz') renderTipQuiz();
-      else if (act === 'grammar') location.href = '../grammar/';
+      else if (act === 'grammar') renderGrammar();
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
@@ -8327,3 +8327,99 @@ setTimeout(function () {
     });
   }
 }, 800);
+
+
+/* ===== 편입 문법 마스터 (단어장 내부 SPA 통합) ===== */
+var GR_THEMES = [{"id": "t1", "title": "1. 주어-동사 수일치", "badge": "출제 0순위", "summary": "긴 수식어구(전치사구·관계사절·분사구)를 괄호로 묶어 진짜 주어를 찾으면 90% 풀린다.", "rules": [["부분/수량 표현 + of + 명사", "most, half, some, all, percent, 분수 + of + [명사] → of 뒤 명사에 수일치! (단, the number of 복수명사 = 단수동사 / a number of 복수명사 = 복수동사)"], ["부정대명사/동명사/to부정사 주어", "each, every, either, neither, -one/-body/-thing, V-ing, to V, that절 주어는 무조건 단수 취급!"], ["상관접속사 수일치", "not A but B, either A or B, neither A nor B, not only A but also B → 동사는 B에 일치! (단, A as well as B는 A에 일치!)"], ["유도부사·장소부사 도치", "There / Here / 장소 전치사구 + [동사] + [주어] → 뒤에 나오는 진짜 주어에 수일치!"]]}, {"id": "t2", "title": "2. 자동사 vs 타동사 & 능동·수동태", "badge": "단골 함정", "summary": "수동태(be+p.p.) 불가 자동사와, 전치사를 쓰면 안 되는 타동사(혼동 타동사)가 편입 어법 최빈출!", "rules": [["수동태 절대 불가 자동사", "occur, happen, take place, appear, seem, disappear, consist of, belong to, result from/in, remain, emerge → 절대 be + p.p. 불가!"], ["전치사 절대 금지 타동사", "discuss(about X), mention(about X), marry(with X), resemble(with X), enter(into X), approach(to X), reach(at X), attend(at X), inhabit(in X)"], ["감정 유발 타동사 분사", "흥미/놀람/실망 감정 동사(interest, surprise, disappoint, satisfy, bore, fascinate): 사물이 주체면 -ing, 사람이 느끼면 -ed(p.p.)!"], ["4형식·5형식 수동태", "be made to V (사역동사 make 수동태는 to 부활!), be seen to V / V-ing, be given + 직접목적어"]]}, {"id": "t3", "title": "3. 시제 & 가정법", "badge": "건국·중앙 빈출", "summary": "시간·조건 부사절의 현재시제 대용, 주장·제안·요구 동사 + (should) 동사원형, 그리고 if 생략 도치!", "rules": [["시간·조건 부사절 현재시제", "when, before, after, until, if, unless 뒤에는 미래(will) 대신 현재시제! (단, 명사절·형용사절 if/when은 will 가능)"], ["주장·제안·요구·명령 당위성", "insist, suggest, propose, demand, require, recommend, order + that + S + (should) 동사원형! (단, '단순 사실 암시/주장'이면 시제 일치!)"], ["가정법 과거 / 과거완료 / 혼합", "과거사실 반대(과거완료): If S had p.p., S would/could/might have p.p. (혼합가정법: 뒤 주절에 now/today가 붙으면 would + 동사원형!)"], ["If 생략 도치", "Were S ~ / Had S p.p. ~ / Should S V ~ → If가 빠지고 주어-동사 도치! (Did S ~ 는 도치 불가!)"]]}, {"id": "t4", "title": "4. 준동사 (to부정사 · 동명사 · 분사)", "badge": "핵심 문법", "summary": "동사 자리인지 준동사 자리인지 먼저 구분(접속사 개수 = 동사 개수 - 1)한 뒤, 능동/수동을 따진다.", "rules": [["동명사(V-ing)만 취하는 동사", "enjoy, finish, mind, avoid, deny, admit, consider, postpone, suggest, give up, put off + V-ing!"], ["전치사 to + V-ing 관용표현", "look forward to, be used(accustomed) to, object to, devote/dedicate/commit oneself to, contribute to, when it comes to + V-ing(명사)!"], ["독립분사구문 & with 분사구문", "with + 목적어 + V-ing(능동) / p.p.(수동)! (예: with his arms folded, with tears streaming down)"], ["의미상 주어 일치", "분사구문 맨 앞의 주절 주어가 분사의 행위 주체! 주절 주어와 수동 관계면 반드시 (Being) p.p.로 시작해야 한다."]]}, {"id": "t5", "title": "5. 관계사 vs 접속사", "badge": "출제 0순위", "summary": "뒷문장이 완전하면 접속사/관계부사(that, where, 전치사+which), 불완전하면 관계대명사(which, who, what)!", "rules": [["what vs that", "what = 선행사 포함 관계대명사(앞 명사 X, 뒤 불완전). that = 접속사(뒤 완전) 또는 관계대명사(앞 선행사 O, 뒤 불완전)."], ["계속적 용법 (, which / , that)", "콤마(,) 뒤에는 관계대명사 that과 what 절대 불가! 앞 문장 전체를 선행사로 받을 때도 , which (단수 취급)!"], ["전치사 + 관계대명사", "전치사 + whom / which 뒤에는 완전한 문장! (전치사 + that 절대 불가!)"], ["복합관계사", "whoever / whatever / whichever(명사절·양보부사절, 뒤 불완전) vs however / whenever / wherever(부사절, 뒤 완전; however + 형/부 + S + V)"]]}, {"id": "t6", "title": "6. 병렬구조 & 비교구문", "badge": "실전 빈출", "summary": "and, but, or, than, as 양쪽은 문법적 형태(명사-명사, V-ing-V-ing, to-to, 절-절)가 똑같아야 한다.", "rules": [["비교 대상 일치 (that / those)", "The climate of Seoul is milder than [that] of Moscow. (단수 명사=that, 복수 명사=those로 받아야!)"], ["the 비교급, the 비교급", "The + 비교급 (+ S + V), the + 비교급 (+ S + V) ~하면 할수록 더욱 ~하다 (형용사/부사가 반드시 the 바로 뒤로 이동!)"], ["라틴어 비교급 (-or)", "superior, inferior, senior, junior, prior 뒤에는 than 대신 반드시 전치사 to 사용!"], ["양보·부정 비교 관용", "no more A than B (A도 B도 아니다), not so much A as B (A라기보다 오히려 B다), cannot ~ too ... (아무리 ~해도 지나치지 않다)"]]}, {"id": "t7", "title": "7. 도치 · 강조 · 어순", "badge": "고득점 포인트", "summary": "부정어(never, seldom, rarely, hardly, little, only+부사구)가 문두에 나오면 의문문 어순(조동사+주어+동사)으로 도치!", "rules": [["부정어 문두 도치", "Never / Hardly / Seldom / Little / Not only / Only after ~ + [do/does/did/have/had/be/조동사] + 주어 + 동사!"], ["형용사/부사 어순", "so + 형/부 + a(n) + 명사 vs such + a(n) + 형 + 명사! / enough는 형용사·부사 뒤(rich enough), 명사 앞(enough money)!"], ["It is ~ that 강조구문", "강조구문은 It is와 that을 빼고도 나머지 문장이 성립! (시간·장소·이유 강조도 that 가능, 단 사물 주어 외 which 가능)"], ["No sooner A than B", "No sooner had S p.p. than S 과거동사 / Hardly(Scarcely) had S p.p. when(before) S 과거동사 (~하자마자 ...했다)"]]}, {"id": "t8", "title": "8. 대명사 · 형용사/부사 · 전치사 vs 접속사", "badge": "실수 방지", "summary": "전치사 뒤엔 명사(구), 접속사 뒤엔 주어+동사(절)! 의미 혼동 부사(-ly 유무)를 정확히 구별한다.", "rules": [["전치사 vs 접속사", "because of / due to / owing to / despite / in spite of / during (+ 명사) vs because / since / although / though / while (+ 주어+동사)"], ["의미가 달라지는 -ly 부사", "hard(열심히) vs hardly(거의~않다) / late(늦게) vs lately(최근에) / near(가까이) vs nearly(거의) / high(높게) vs highly(매우)"], ["지각·2형식 감각동사 보어", "look, sound, smell, taste, feel, seem, appear, remain, become + 반드시 형용사 보어! (부사 불가!)"], ["재귀대명사 vs 목적격", "주어와 목적어가 같은 대상이면 반드시 -self/-selves! (예: pride oneself on, devote oneself to, avail oneself of)"]]}];
+var GR_QUIZ = [{"q": "The number of students enrolling in online courses (has / have) increased dramatically.", "opts": ["has", "have"], "ans": 0, "tag": "수일치", "exp": "the number of + 복수명사(~의 수)는 단수 취급하므로 단수동사 has가 정답! (a number of는 복수)"}, {"q": "Not only the manager but also his assistants (was / were) surprised by the announcement.", "opts": ["was", "were"], "ans": 1, "tag": "수일치", "exp": "not only A but also B 구문에서는 동사를 B(his assistants, 복수)에 일치시킵니다."}, {"q": "The professor, as well as her graduate students, (is / are) attending the conference.", "opts": ["is", "are"], "ans": 0, "tag": "수일치", "exp": "A as well as B 구문에서는 동사를 앞의 주어 A(The professor, 단수)에 일치시킵니다."}, {"q": "Three-fourths of the earth's surface (is / are) covered with water.", "opts": ["is", "are"], "ans": 0, "tag": "수일치", "exp": "부분/분수 + of + 명사 구문은 of 뒤 명사(surface, 단수)에 수일치합니다."}, {"q": "Each of the applicants (was / were) required to submit two letters of recommendation.", "opts": ["was", "were"], "ans": 0, "tag": "수일치", "exp": "Each of + 복수명사라도 주어는 단수인 Each이므로 단수동사 was가 옵니다."}, {"q": "A serious traffic accident (was occurred / occurred) at the intersection last night.", "opts": ["was occurred", "occurred"], "ans": 1, "tag": "자동사 수동불가", "exp": "occur, happen, take place, appear 등은 대표적인 완전자동사로 수동태(be+p.p.)가 절대 불가능합니다."}, {"q": "The committee will discuss (about the budget / the budget) at tomorrow's meeting.", "opts": ["about the budget", "the budget"], "ans": 1, "tag": "혼동 타동사", "exp": "discuss는 전치사 없이 바로 목적어를 취하는 타동사입니다 (discuss about X)."}, {"q": "Her daughter closely resembles (with her / her) in both appearance and temperament.", "opts": ["with her", "her"], "ans": 1, "tag": "혼동 타동사", "exp": "resemble은 '~을 닮다'라는 타동사이므로 전치사 with 없이 바로 목적어를 씁니다."}, {"q": "The new policy consists (of / is consisted of) three major guidelines.", "opts": ["of", "is consisted of"], "ans": 0, "tag": "자동사 수동불가", "exp": "consist of(~로 구성되다)는 자동사구이므로 수동태로 쓸 수 없습니다."}, {"q": "I am looking forward to (hear / hearing) from you as soon as possible.", "opts": ["hear", "hearing"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "look forward to의 to는 전치사이므로 뒤에 동명사(hearing)나 명사가 와야 합니다."}, {"q": "She devoted her entire career to (improve / improving) public healthcare.", "opts": ["improve", "improving"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "devote A to B의 to는 전치사이므로 뒤에 동명사 improving이 옵니다."}, {"q": "We must object to (change / changing) the schedule without prior notice.", "opts": ["change", "changing"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "object to(~에 반대하다)의 to 역시 전치사이므로 동명사 changing이 옵니다."}, {"q": "The doctor insisted that the patient (take / takes) the medicine immediately.", "opts": ["take", "takes"], "ans": 0, "tag": "당위성 should 생략", "exp": "insist(주장하다) + that + S + (should) 동사원형: '~해야 한다'는 당위성이므로 원형 take가 정답!"}, {"q": "The witness insisted that he (had seen / see) the suspect near the bank.", "opts": ["had seen", "see"], "ans": 0, "tag": "단순 사실 주장", "exp": "'목격했다'는 과거 사실의 진술(당위성 X)이므로 시제 일치에 따라 had seen이 맞습니다."}, {"q": "If I had taken your advice back then, I (would be / would have been) much happier now.", "opts": ["would be", "would have been"], "ans": 0, "tag": "혼합 가정법", "exp": "과거 사실 반대(had p.p.)이지만 뒤에 현재 시점 'now'가 있으므로 혼합 가정법 주절(would + 동사원형)이 정답!"}, {"q": "(Were / If were) I in your position, I would accept the job offer immediately.", "opts": ["Were", "If were"], "ans": 0, "tag": "If 생략 도치", "exp": "가정법에서 If가 생략되면 Were I ~ 처럼 주어와 동사가 도치됩니다."}, {"q": "(Had / Did) he known the truth earlier, he would never have trusted them.", "opts": ["Had", "Did"], "ans": 0, "tag": "If 생략 도치", "exp": "If he had known에서 If가 생략되면 Had he known으로 도치됩니다."}, {"q": "(Written / Writing) in simple language, the manual is easy for beginners to read.", "opts": ["Written", "Writing"], "ans": 0, "tag": "분사구문 능동/수동", "exp": "주절 주어 'the manual'이 쓰여진(수동) 대상이므로 과거분사 Written이 정답!"}, {"q": "He sat on the sofa with his arms (folded / folding) tightly across his chest.", "opts": ["folded", "folding"], "ans": 0, "tag": "with 분사구문", "exp": "팔(his arms)은 접혀진(수동) 상태이므로 과거분사 folded가 맞습니다."}, {"q": "The results of the experiment were far more (disappointed / disappointing) than expected.", "opts": ["disappointed", "disappointing"], "ans": 1, "tag": "감정 분사", "exp": "주어(The results)가 실망감을 유발하는 사물이므로 현재분사 disappointing이 정답!"}, {"q": "This is the exact museum (which / where) the stolen painting was recovered.", "opts": ["which", "where"], "ans": 1, "tag": "관계부사 vs 대명사", "exp": "뒷문장(the stolen painting was recovered)이 수동태로 완전하므로 관계부사 where가 정답!"}, {"q": "She gave me a gift, (which / that) made me feel deeply appreciated.", "opts": ["which", "that"], "ans": 0, "tag": "계속적 용법", "exp": "콤마(,) 뒤 계속적 용법의 관계대명사로 that은 절대 쓸 수 없고 which만 가능합니다."}, {"q": "He couldn't understand (that / what) the speaker was trying to imply.", "opts": ["that", "what"], "ans": 1, "tag": "what vs that", "exp": "앞에 선행사가 없고 뒤 목적어(imply의 목적어)가 빠져 불완전하므로 선행사 포함 관계사 what이 정답!"}, {"q": "The reason why he resigned was (because / that) he wanted to start his own business.", "opts": ["because", "that"], "ans": 1, "tag": "보어절 that", "exp": "The reason ~ is 다음에는 이유를 나타내는 보어절 접속사 that을 씁니다 (is because X)."}, {"q": "The population of Tokyo is much larger than (Seoul / that of Seoul).", "opts": ["Seoul", "that of Seoul"], "ans": 1, "tag": "비교 대상 일치", "exp": "도쿄의 '인구(population, 단수)'와 비교해야 하므로 that of Seoul로 받아야 합니다."}, {"q": "The more you practice speaking, (the fluently / the more fluently) you will communicate.", "opts": ["the fluently", "the more fluently"], "ans": 1, "tag": "the 비교급", "exp": "the + 비교급 구문이므로 부사 fluently의 비교급 more fluently가 the 바로 뒤에 와야 합니다."}, {"q": "This updated software is far superior (than / to) the previous version.", "opts": ["than", "to"], "ans": 1, "tag": "라틴어 비교급", "exp": "superior, inferior, senior, junior, prior 뒤에는 than이 아닌 전치사 to를 씁니다."}, {"q": "Never (I have seen / have I seen) such a breathtaking performance in my life.", "opts": ["I have seen", "have I seen"], "ans": 1, "tag": "부정어 문두 도치", "exp": "부정어 Never가 문장 맨 앞에 오면 조동사(have)가 주어(I) 앞으로 도치됩니다."}, {"q": "No sooner had she arrived at the station (when / than) the train departed.", "opts": ["when", "than"], "ans": 1, "tag": "No sooner ~ than", "exp": "No sooner ~ than (~하자마자 ...했다) 세트입니다. (Hardly/Scarcely는 when/before와 짝)"}, {"q": "Only after reading the report twice (he realized / did he realize) the severity of the issue.", "opts": ["he realized", "did he realize"], "ans": 1, "tag": "Only 부사구 도치", "exp": "Only + 부사구/부사절이 문두에 오면 주절의 주어-동사가 의문문 어순(did he realize)으로 도치됩니다."}, {"q": "(Despite / Although) the heavy rain, the outdoor concert proceeded as scheduled.", "opts": ["Despite", "Although"], "ans": 0, "tag": "전치사 vs 접속사", "exp": "뒤에 명사구(the heavy rain)만 왔으므로 전치사 Despite가 정답! (Although 뒤에는 주어+동사)"}, {"q": "The soup tasted so (delicious / deliciously) that everyone asked for a second bowl.", "opts": ["delicious", "deliciously"], "ans": 0, "tag": "감각동사 보어", "exp": "taste, look, sound, smell, feel 뒤에는 주격 보어로 형용사(delicious)만 올 수 있습니다."}, {"q": "There has been (hard / hardly) any progress in the negotiations since last month.", "opts": ["hard", "hardly"], "ans": 1, "tag": "혼동 부사", "exp": "any와 함께 쓰여 '거의 ~않다'라는 부정의 뜻을 만드는 부사 hardly가 정답입니다."}, {"q": "She is (so / such) a talented pianist that audiences worldwide admire her.", "opts": ["so", "such"], "ans": 1, "tag": "so vs such 어순", "exp": "such + a(n) + 형용사 + 명사 어순입니다! (so를 쓰려면 so talented a pianist 순서)"}, {"q": "He didn't have (money enough / enough money) to afford the tuition fee.", "opts": ["money enough", "enough money"], "ans": 1, "tag": "enough 어순", "exp": "enough가 명사를 수식할 때는 명사 앞(enough money), 형용사·부사를 수식할 때는 뒤(rich enough)에 옵니다."}, {"q": "The building (in which / which) they work was constructed in 1920.", "opts": ["in which", "which"], "ans": 0, "tag": "전치사+관계대명사", "exp": "work는 자동사이므로 뒷문장(they work)이 완전합니다. 따라서 전치사+관계대명사 in which가 정답!"}, {"q": "Avoid (to make / making) the same grammatical errors on the actual exam.", "opts": ["to make", "making"], "ans": 1, "tag": "동명사 목적어", "exp": "avoid, enjoy, finish, mind, deny, admit 등은 목적어로 동명사(V-ing)만 취합니다."}, {"q": "The manager asked the staff to refrain (from using / to use) personal phones during work.", "opts": ["from using", "to use"], "ans": 0, "tag": "동사+전치사 짝", "exp": "refrain from V-ing (~하는 것을 삼가다/자제하다)는 필수 암기 동사구입니다."}, {"q": "It is high time that the government (takes / took) decisive action against pollution.", "opts": ["takes", "took"], "ans": 1, "tag": "It is time 가정법", "exp": "It is (high) time (that) S + 과거동사: '마땅히 ~해야 할 때이다'라는 가정법 과거 구문!"}, {"q": "Neither the students nor the teacher (was / were) aware of the sudden schedule change.", "opts": ["was", "were"], "ans": 0, "tag": "상관접속사 수일치", "exp": "Neither A nor B에서는 동사를 가까운 B(the teacher, 단수)에 일치시킵니다."}, {"q": "I will let you know as soon as the final decision (is / will be) made.", "opts": ["is", "will be"], "ans": 0, "tag": "시간 부사절 시제", "exp": "as soon as(~하자마자) 시간 부사절에서는 미래 대신 현재시제(is)를 씁니다."}, {"q": "The company prides (it / itself) on providing exceptional customer service.", "opts": ["it", "itself"], "ans": 1, "tag": "재귀대명사", "exp": "주어(The company)와 목적어가 동일하므로 재귀대명사 itself를 써야 합니다 (pride oneself on)."}, {"q": "This medicine is known to be effective not only in relieving pain (but also / and) reducing fever.", "opts": ["but also", "and"], "ans": 0, "tag": "상관접속사 짝", "exp": "not only A but (also) B 짝을 맞춰야 합니다!"}, {"q": "The movie was (so / too) boring for me to watch until the very end.", "opts": ["so", "too"], "ans": 1, "tag": "too ~ to 구문", "exp": "too + 형용사 + for 의미상주어 + to V (~하기에는 너무 ...하다) 구문입니다."}, {"q": "Please remind me (calling / to call) the admissions office before 5 p.m.", "opts": ["calling", "to call"], "ans": 1, "tag": "remind A to V", "exp": "remind A to V (~에게 앞으로 V할 것을 상기시키다) 구문입니다."}, {"q": "The problem (discussing / being discussed) at the seminar requires immediate attention.", "opts": ["discussing", "being discussed"], "ans": 1, "tag": "명사 수식 분사", "exp": "문제(The problem)가 논의되는(진행·수동) 대상이므로 being discussed가 정답!"}, {"q": "Little (she knew / did she know) that her research would win the Nobel Prize.", "opts": ["she knew", "did she know"], "ans": 1, "tag": "부정어 도치", "exp": "준부정어 Little이 문두에 오면 의문문 어순(did she know)으로 도치됩니다."}, {"q": "The climate of coastal cities is milder than (those / that) of inland areas.", "opts": ["those", "that"], "ans": 1, "tag": "비교 대명사", "exp": "단수 명사(The climate)를 대신하므로 단수 지시대명사 that이 정답!"}, {"q": "When (asking / asked) about his future plans, he remained silent.", "opts": ["asking", "asked"], "ans": 1, "tag": "접속사+분사구문", "exp": "주어(he)가 질문을 '받은' 수동 관계이므로 When (he was) asked가 정답!"}, {"q": "Whatever happens, we must remain (calm / calmly) and stick to our strategy.", "opts": ["calm", "calmly"], "ans": 0, "tag": "2형식 동사 보어", "exp": "remain(~한 상태로 남아있다) 뒤에는 형용사 보어(calm)가 옵니다."}];
+var GR_STATE = { tab: 'notes', qi: 0, ok: 0, bad: 0, answered: false, openId: 't1' };
+
+window.renderGrammar = function () {
+  UI.screen = 'grammar';
+  UI.answered = false;
+  UI.nextFn = null;
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('grammar');
+
+  var html = '';
+  html += '<div class="seg" style="margin-bottom:14px;">';
+  html += '<button type="button" class="' + (GR_STATE.tab === 'notes' ? 'active' : '') + '" onclick="grTab(\'notes\')">핵심 공식 8대 테마</button>';
+  html += '<button type="button" class="' + (GR_STATE.tab === 'quiz' ? 'active' : '') + '" onclick="grTab(\'quiz\')">실전 어법 50제</button>';
+  html += '</div>';
+
+  if (GR_STATE.tab === 'notes') {
+    GR_THEMES.forEach(function (t) {
+      var isOpen = (GR_STATE.openId === t.id);
+      html += '<div class="card" style="padding:16px;margin-bottom:10px;">';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="grToggle(\'' + t.id + '\')">';
+      html += '<b style="font-size:16px;">' + esc(t.title) + '</b>';
+      html += '<span class="dday" style="font-size:11px;">' + esc(t.badge) + '</span>';
+      html += '</div>';
+      html += '<p class="muted" style="margin:8px 0 0;font-size:13.5px;line-height:1.5;">' + esc(t.summary) + '</p>';
+      if (isOpen) {
+        html += '<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#e5e8eb);">';
+        t.rules.forEach(function (r) {
+          html += '<div style="margin-bottom:10px;">';
+          html += '<div style="font-size:13.5px;font-weight:700;color:var(--blue,#3182f6);margin-bottom:2px;">▪ ' + esc(r[0]) + '</div>';
+          html += '<div style="font-size:13.5px;line-height:1.55;">' + esc(r[1]) + '</div>';
+          html += '</div>';
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+  } else {
+    var item = GR_QUIZ[GR_STATE.qi];
+    html += '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--sub,#6b7684);margin-bottom:8px;font-weight:600;">';
+    html += '<span>' + (GR_STATE.qi + 1) + ' / ' + GR_QUIZ.length + '</span>';
+    html += '<span>정답 ' + GR_STATE.ok + ' · 오답 ' + GR_STATE.bad + '</span>';
+    html += '</div>';
+    html += '<div class="card" style="padding:18px;">';
+    html += '<span class="dday" style="display:inline-block;margin-bottom:10px;">' + esc(item.tag) + '</span>';
+    html += '<p style="font-size:17.5px;font-weight:600;line-height:1.6;margin:0 0 16px;font-family:Georgia,serif;">' + esc(item.q) + '</p>';
+    html += '<div id="gr-opts" style="display:flex;flex-direction:column;gap:10px;">';
+    item.opts.forEach(function (o, idx) {
+      html += '<button type="button" class="btn sec" style="text-align:left;justify-content:flex-start;padding:14px 16px;font-size:15.5px;" onclick="grPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(o) + '</button>';
+    });
+    html += '</div>';
+    html += '<div id="gr-exp" style="display:none;margin-top:14px;padding:13px;border-radius:12px;background:var(--bg2,#f8f9fa);border-left:4px solid var(--blue,#3182f6);font-size:13.5px;line-height:1.55;"></div>';
+    html += '<div style="display:flex;gap:8px;margin-top:14px;">';
+    html += '<button type="button" class="btn sec" style="flex:1;" onclick="grPrev()">← 이전</button>';
+    html += '<button type="button" class="btn sec" style="flex:1;" onclick="grShuffle()">🔀 랜덤</button>';
+    html += '<button type="button" class="btn pri" style="flex:1;" onclick="grNext()">다음 →</button>';
+    html += '</div>';
+    html += '</div>';
+  }
+  $('#app').innerHTML = html;
+};
+
+window.grTab = function (t) { GR_STATE.tab = t; GR_STATE.answered = false; renderGrammar(); };
+window.grToggle = function (id) { GR_STATE.openId = (GR_STATE.openId === id) ? '' : id; renderGrammar(); };
+window.grNext = function () { GR_STATE.qi = (GR_STATE.qi + 1) % GR_QUIZ.length; GR_STATE.answered = false; renderGrammar(); };
+window.grPrev = function () { GR_STATE.qi = (GR_STATE.qi - 1 + GR_QUIZ.length) % GR_QUIZ.length; GR_STATE.answered = false; renderGrammar(); };
+window.grShuffle = function () {
+  for (var i = GR_QUIZ.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = GR_QUIZ[i]; GR_QUIZ[i] = GR_QUIZ[j]; GR_QUIZ[j] = tmp;
+  }
+  GR_STATE.qi = 0; GR_STATE.answered = false; renderGrammar();
+};
+window.grPick = function (idx, btn) {
+  if (GR_STATE.answered) return;
+  GR_STATE.answered = true;
+  var item = GR_QUIZ[GR_STATE.qi];
+  var btns = document.querySelectorAll('#gr-opts button');
+  if (idx === item.ans) {
+    btn.style.background = '#e6fcf5'; btn.style.borderColor = '#0ca678'; btn.style.color = '#0ca678';
+    GR_STATE.ok++;
+  } else {
+    btn.style.background = '#fff5f5'; btn.style.borderColor = '#f03e3e'; btn.style.color = '#f03e3e';
+    if (btns[item.ans]) {
+      btns[item.ans].style.background = '#e6fcf5'; btns[item.ans].style.borderColor = '#0ca678'; btns[item.ans].style.color = '#0ca678';
+    }
+    GR_STATE.bad++;
+  }
+  var exp = document.getElementById('gr-exp');
+  if (exp) { exp.innerHTML = '<b>해설:</b> ' + esc(item.exp); exp.style.display = 'block'; }
+};
