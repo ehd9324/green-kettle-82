@@ -8726,6 +8726,10 @@ window.renderUniInfo = function () {
     paintTimer();
   }
   window.cycleFocusTimer = function () {
+    if (leftSec > 0) {
+      window.focusExitChallenge(function () {});
+      return;
+    }
     pIdx = (pIdx + 1) % presets.length;
     var mins = presets[pIdx];
     if (iv) { clearInterval(iv); iv = null; }
@@ -8750,6 +8754,82 @@ window.renderUniInfo = function () {
       }
     }, 1000);
   };
+
+  window.isFocusTimerRunning = function () { return leftSec > 0; };
+  window.focusExitChallenge = function (onPass) {
+    if (leftSec <= 0) { onPass(); return; }
+    var old = document.getElementById('focus-exit-modal');
+    if (old) old.remove();
+    var need = 3, solved = 0;
+    var modal = document.createElement('div');
+    modal.id = 'focus-exit-modal';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(4px);';
+    document.body.appendChild(modal);
+
+    function nextQ() {
+      if (solved >= need) {
+        modal.remove();
+        toast('🔓 3문제 통과! 집중 타이머를 종료했어요.');
+        stopTimer(); pIdx = 0;
+        onPass();
+        return;
+      }
+      var pool = (typeof WORDS !== 'undefined' && WORDS.length) ? WORDS : [];
+      if (pool.length < 4) { modal.remove(); onPass(); return; }
+      var qIdx = Math.floor(Math.random() * Math.min(500, pool.length));
+      var target = pool[qIdx];
+      var opts = [target];
+      while (opts.length < 4) {
+        var c = pool[Math.floor(Math.random() * Math.min(500, pool.length))];
+        if (opts.indexOf(c) === -1) opts.push(c);
+      }
+      for (var i = opts.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+      }
+      var box = '<div style="width:100%;max-width:380px;background:var(--card,#fff);color:var(--ink,#191f28);border-radius:18px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,0.28);">';
+      box += '<div style="font-size:12px;font-weight:700;color:#3182f6;margin-bottom:6px;">🔒 집중 타이머 탈출 미션 (' + (solved + 1) + ' / ' + need + ')</div>';
+      box += '<div style="font-size:13px;color:var(--sub,#6b7684);margin-bottom:14px;">그만하려면 영단어 ' + need + '문제를 연속으로 맞혀야 해요!</div>';
+      box += '<div style="font-size:24px;font-weight:800;text-align:center;margin:10px 0 16px;font-family:Georgia,serif;">' + esc(target.w) + '</div>';
+      box += '<div style="display:flex;flex-direction:column;gap:8px;">';
+      opts.forEach(function (o, idx) {
+        box += '<button type="button" class="fex-opt" data-ok="' + (o === target ? '1' : '0') + '" style="width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);font-size:14.5px;font-weight:600;cursor:pointer;">' + (idx + 1) + '. ' + esc(o.mean) + '</button>';
+      });
+      box += '</div>';
+      box += '<button type="button" id="fex-stay" style="width:100%;margin-top:12px;padding:11px;border-radius:12px;border:none;background:#3182f6;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">계속 공부할게요 💪</button>';
+      box += '</div>';
+      modal.innerHTML = box;
+      modal.querySelector('#fex-stay').onclick = function () { modal.remove(); };
+      modal.querySelectorAll('.fex-opt').forEach(function (b) {
+        b.onclick = function () {
+          if (b.getAttribute('data-ok') === '1') {
+            solved++;
+            nextQ();
+          } else {
+            solved = 0;
+            toast('❌ 틀렸어요! 처음(1/' + need + ')부터 다시!');
+            nextQ();
+          }
+        };
+      });
+    }
+    nextQ();
+  };
+
+
+  document.addEventListener('click', function (ev) {
+    if (leftSec <= 0) return;
+    var qbtn = ev.target && ev.target.closest ? ev.target.closest('button.quit') : null;
+    if (!qbtn) return;
+    if (qbtn.dataset.fexBypass === '1') { delete qbtn.dataset.fexBypass; return; }
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    window.focusExitChallenge(function () {
+      qbtn.dataset.fexBypass = '1';
+      qbtn.click();
+    });
+  }, true);
+
   document.addEventListener('visibilitychange', function () {
     if (leftSec <= 0) return;
     if (document.hidden) {
