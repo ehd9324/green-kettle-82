@@ -8391,7 +8391,7 @@ window.renderGrammar = function () {
     html += '</div>';
     html += '</div>';
   }
-  $('#app').innerHTML = html;
+  el('app').innerHTML = html;
 };
 
 window.grTab = function (t) { GR_STATE.tab = t; GR_STATE.answered = false; renderGrammar(); };
@@ -8525,5 +8525,5 @@ window.renderUniInfo = function () {
     });
     html += '</div>';
   });
-  $('#app').innerHTML = html;
+  el('app').innerHTML = html;
 };
