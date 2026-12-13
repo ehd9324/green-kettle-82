@@ -7585,11 +7585,14 @@ function tqBuildChoices(it) {
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
+    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시</button>'
+    + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 복사 <b id="tq-flagcount">0</b></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
   el('app').innerHTML = html;
   bindSpeak();
+  tqBindFlag();
 
   /* 문장 + 인라인 입력창(또는 터치 모드 빈칸) */
   var tip = el('tq-tip');
@@ -8060,6 +8063,57 @@ function tqWrong(typed) { TIPQ.streak = 0;
   }
   tqFeedback('bad', '<div class="fb-top"><div class="fb-status"><span>✕</span>아쉬워요, 한 번 더</div>'
     + '<div class="fb-note">‘' + esc(typed || '') + '’ 아니에요. 초성 힌트를 눌러도 돼요.</div></div>');
+}
+/* ⚠️ 오류 표시: 이 단어의 암기팁·뜻이 이상하다고 표시해 두면
+ * 목록을 복사해 채팅에 붙여넣을 수 있어요(그대로 제가 고쳐요). */
+function tqFlagList() {
+  return (state.flagTips = state.flagTips || {});
+}
+function tqBindFlag() {
+  var btn = el('tq-flag'), cp = el('tq-flagcopy');
+  var cur = TIPQ && TIPQ.cur;
+  function paintCount() {
+    var n = Object.keys(tqFlagList()).length;
+    var c = el('tq-flagcount');
+    if (c) c.textContent = n;
+    if (cp) cp.style.display = n ? '' : 'none';
+    if (btn && cur) {
+      var on = !!tqFlagList()[cur.w];
+      btn.textContent = on ? '⚠️ 표시됨' : '⚠️ 오류 표시';
+      btn.style.color = on ? '#f04452' : '';
+    }
+  }
+  if (btn) btn.onclick = function () {
+    if (!cur) return;
+    var L = tqFlagList();
+    if (L[cur.w]) delete L[cur.w];
+    else L[cur.w] = (TIPQ.cur.raw || '');
+    saveState(state);
+    paintCount();
+    toast(L[cur.w] ? '⚠️ 표시했어요 — 복사해서 저에게 붙여넣어 주세요' : '표시를 풀었어요');
+  };
+  if (cp) cp.onclick = function () {
+    var L = tqFlagList();
+    var lines = Object.keys(L).map(function (w) { return w + ' :: ' + L[w]; });
+    var text = lines.join('\n');
+    if (!text) return;
+    var done = function () { toast('복사했어요 · 채팅에 붙여넣어 주세요'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+      } else fallback();
+    } catch (e) { fallback(); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); } catch (e2) { toast('복사가 안 됐어요'); }
+      ta.remove();
+    }
+  };
+  paintCount();
 }
 function tqHint() {
   if (!TIPQ || TIPQ.phase !== 'ask') return;
