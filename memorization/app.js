@@ -7263,7 +7263,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=' + encodeURIComponent(CACHE)).then(function (r) {
+      fetch('tips.json?v=68').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
