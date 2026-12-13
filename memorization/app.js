@@ -7049,7 +7049,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=89) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=90) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = ★ 보관함에 · 안다 = ✅ 아는 단어로 (단어장 본체와 같은 칸)
@@ -7347,11 +7347,11 @@ function renderTipQuiz() {
       return;
     }
     el('app').innerHTML = '<section class="card"><p class="card-k">암기팁 빈칸</p>'
-      + '<p class="h2">6,808개 암기팁을 불러오는 중…</p>'
+      + '<p class="h2">11,508개 암기팁을 불러오는 중…</p>'
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=89').then(function (r) {
+      fetch('tips.json?v=90').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
