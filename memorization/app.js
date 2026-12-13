@@ -1813,6 +1813,7 @@ function renderHome() {
   if (IDIOMS.length || PREFIXES.length) {
     html += '<div class="menu">';
     html += '<p class="menu-k">학습 도구</p>';
+    html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문하기', '단어·문법·독해 뭐든 물어보세요');
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
@@ -1883,6 +1884,7 @@ function bindHome() {
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'tipquiz') renderTipQuiz();
+      else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
       else if (act === 'import') { var f = el('import-file'); if (f) f.click(); }
@@ -8097,9 +8099,9 @@ function renderAiChat(wObj) {
   box.innerHTML =
     '<div class="ai-body" id="ai-body"></div>'
     + '<div class="ai-chips" id="ai-chips">'
-    + '<button type="button" class="ai-chip">혼동어·반의어 구분해줘</button>'
-    + '<button type="button" class="ai-chip">편입 시험 출제 포인트?</button>'
-    + '<button type="button" class="ai-chip">쉬운 예문 2개만</button>'
+    + (wObj && wObj.w
+      ? '<button type="button" class="ai-chip">혼동어·반의어 구분해줘</button><button type="button" class="ai-chip">편입 시험 출제 포인트?</button><button type="button" class="ai-chip">쉬운 예문 2개만</button>'
+      : '<button type="button" class="ai-chip">편입 빈출 혼동어 비교해줘</button><button type="button" class="ai-chip">도치·가정법 핵심만</button><button type="button" class="ai-chip">이 문장 해석 도와줘</button>')
     + '</div>'
     + '<div class="ai-foot">'
     + '<input type="text" id="ai-q-inp" class="ai-inp" placeholder="궁금한 걸 물어보세요...">'
