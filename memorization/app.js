@@ -8629,68 +8629,207 @@ window.renderUniInfo = function () {
 };
 
 
-/* ---------- 🎧 집중 브금 (오프라인 MP3 공부곡 + 빗소리: 끄기 → 공부곡 → 빗소리) ---------- */
+/* ---------- 🎧 집중 사운드 칸 (아침·딥집중·브금·마무리·빗소리·장작·시험장) ---------- */
 (function () {
-  var mode = 0; // 0: off, 1: focus_bgm.mp3, 2: rain
-  var ctx = null, master = null, noiseSrc = null, bgmAudio = null;
+  var TRACKS = [
+    { id: 'off', icon: '🎧', label: '사운드 끄기', type: 'off' },
+    { id: 'morning', icon: '☀️', label: '아침 힘내기', type: 'mp3', src: 'bgm/morning_boost.mp3' },
+    { id: 'deep', icon: '🎯', label: '딥 집중', type: 'mp3', src: 'bgm/deep_focus.mp3' },
+    { id: 'chill', icon: '🎵', label: '기분 좋은 브금', type: 'mp3', src: 'focus_bgm.mp3' },
+    { id: 'evening', icon: '🌙', label: '하루 마무리', type: 'mp3', src: 'bgm/evening_wrapup.mp3' },
+    { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
+    { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
+    { id: 'exam', icon: '📝', label: '시험장 소리', type: 'exam' }
+  ];
+  var curId = 'off';
+  var ctx = null, master = null, nodes = [], timers = [], bgmAudio = null, gapTimer = null;
+
   function getCtx() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.22;
+      master.gain.value = 0.28;
       master.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
+
   function stopAll() {
-    if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.currentTime = 0; } catch (e) {} }
-    if (noiseSrc) { try { noiseSrc.stop(); noiseSrc.disconnect(); } catch (e) {} noiseSrc = null; }
+    if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
+    if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.onended = null; bgmAudio = null; } catch (e) {} }
+    timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
+    timers = [];
+    nodes.forEach(function (n) { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
+    nodes = [];
   }
-  function startTrack() {
-    if (!bgmAudio) {
-      bgmAudio = new Audio('focus_bgm.mp3');
-      bgmAudio.loop = true;
-      bgmAudio.volume = 0.35;
+
+  function startMp3(src) {
+    function playOnce() {
+      if (curId === 'off') return;
+      bgmAudio = new Audio(src);
+      bgmAudio.volume = 0.42;
+      bgmAudio.onended = function () {
+        gapTimer = setTimeout(playOnce, 2200);
+      };
+      bgmAudio.play().catch(function () { toast('한 번 더 눌러 주세요'); });
     }
-    bgmAudio.play().catch(function () { toast('한 번 더 눌러 주세요'); });
+    playOnce();
   }
+
+  function makeNoiseBuffer(c, seconds, brown) {
+    var len = Math.floor(c.sampleRate * seconds);
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0), last = 0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      if (brown) {
+        d[i] = (last + 0.025 * w) / 1.025;
+        last = d[i];
+        d[i] *= 2.2;
+      } else {
+        d[i] = w;
+      }
+    }
+    return buf;
+  }
+
   function startRain() {
     var c = getCtx(); if (!c) return;
-    var bufSize = c.sampleRate * 2;
-    var buf = c.createBuffer(1, bufSize, c.sampleRate);
-    var data = buf.getChannelData(0);
-    var lastOut = 0;
-    for (var i = 0; i < bufSize; i++) {
-      var white = Math.random() * 2 - 1;
-      data[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = data[i];
-      data[i] *= 1.8;
-    }
     var src = c.createBufferSource();
-    src.buffer = buf; src.loop = true;
-    var filter = c.createBiquadFilter();
-    filter.type = 'lowpass'; filter.frequency.value = 650;
-    var g = c.createGain(); g.gain.value = 0.45;
-    src.connect(filter); filter.connect(g); g.connect(master);
+    src.buffer = makeNoiseBuffer(c, 3, true); src.loop = true;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 700;
+    var g = c.createGain(); g.gain.value = 0.5;
+    src.connect(f); f.connect(g); g.connect(master);
     src.start();
-    noiseSrc = src;
+    nodes.push(src, f, g);
   }
+
+  function startFire() {
+    var c = getCtx(); if (!c) return;
+    // Warm low flame rumble
+    var src = c.createBufferSource();
+    src.buffer = makeNoiseBuffer(c, 3, true); src.loop = true;
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+    var g = c.createGain(); g.gain.value = 0.65;
+    src.connect(lp); lp.connect(g); g.connect(master);
+    src.start();
+    nodes.push(src, lp, g);
+    // Random wood crackles
+    function crackle() {
+      if (curId !== 'fire') return;
+      var burstLen = Math.floor(c.sampleRate * (0.012 + Math.random() * 0.028));
+      var b = c.createBuffer(1, burstLen, c.sampleRate);
+      var dd = b.getChannelData(0);
+      for (var i = 0; i < burstLen; i++) dd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (burstLen * 0.28));
+      var bs = c.createBufferSource(); bs.buffer = b;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 2400; bp.Q.value = 1.6;
+      var bg = c.createGain(); bg.gain.value = 0.25 + Math.random() * 0.45;
+      bs.connect(bp); bp.connect(bg); bg.connect(master);
+      bs.start();
+      timers.push(setTimeout(crackle, 90 + Math.random() * 680));
+    }
+    crackle();
+  }
+
+  function startExamHall() {
+    var c = getCtx(); if (!c) return;
+    // Quiet exam room air
+    var room = c.createBufferSource();
+    room.buffer = makeNoiseBuffer(c, 3, true); room.loop = true;
+    var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 320;
+    var rg = c.createGain(); rg.gain.value = 0.22;
+    room.connect(lp); lp.connect(rg); rg.connect(master);
+    room.start();
+    nodes.push(room, lp, rg);
+
+    // Soft wall clock tick every 1s
+    timers.push(setInterval(function () {
+      if (curId !== 'exam') return;
+      var osc = c.createOscillator(), og = c.createGain();
+      osc.type = 'triangle'; osc.frequency.value = 950;
+      og.gain.setValueAtTime(0.035, c.currentTime);
+      og.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.025);
+      osc.connect(og); og.connect(master);
+      osc.start(); osc.stop(c.currentTime + 0.03);
+    }, 1000));
+
+    // Pencil scribble & occasional paper flip
+    function pencilOrPage() {
+      if (curId !== 'exam') return;
+      var isPage = Math.random() < 0.22;
+      var dur = isPage ? 0.24 : (0.07 + Math.random() * 0.14);
+      var len = Math.floor(c.sampleRate * dur);
+      var b = c.createBuffer(1, len, c.sampleRate);
+      var dd = b.getChannelData(0);
+      for (var i = 0; i < len; i++) {
+        var env = Math.sin(Math.PI * i / len);
+        dd[i] = (Math.random() * 2 - 1) * env;
+      }
+      var bs = c.createBufferSource(); bs.buffer = b;
+      var bp = c.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = isPage ? 1900 : (2600 + Math.random() * 1100);
+      bp.Q.value = isPage ? 0.8 : 2.2;
+      var bg = c.createGain(); bg.gain.value = isPage ? 0.14 : (0.08 + Math.random() * 0.09);
+      bs.connect(bp); bp.connect(bg); bg.connect(master);
+      bs.start();
+      timers.push(setTimeout(pencilOrPage, isPage ? (1400 + Math.random() * 2000) : (180 + Math.random() * 650)));
+    }
+    pencilOrPage();
+  }
+
   function updateBtn() {
     var b = document.getElementById('btn-bgm');
     if (!b) return;
-    b.textContent = mode === 0 ? '🎧' : (mode === 1 ? '🎵' : '🌧️');
-    b.style.background = mode === 0 ? '' : 'rgba(49,130,246,0.12)';
+    var t = TRACKS.filter(function (x) { return x.id === curId; })[0] || TRACKS[0];
+    b.textContent = t.icon;
+    b.style.background = curId === 'off' ? '' : 'rgba(49,130,246,0.12)';
   }
-  window.toggleFocusBgm = function () {
-    mode = (mode + 1) % 3;
+
+  function selectTrack(id) {
+    curId = id;
     stopAll();
-    if (mode === 1) { startTrack(); toast('🎵 집중 공부곡 ON (가사 없음 · 반복 재생)'); }
-    else if (mode === 2) { startRain(); toast('🌧️ 집중 빗소리 ON'); }
-    else { toast('🎧 집중 브금 OFF'); }
+    var t = TRACKS.filter(function (x) { return x.id === id; })[0] || TRACKS[0];
+    if (t.type === 'mp3') startMp3(t.src);
+    else if (t.type === 'rain') startRain();
+    else if (t.type === 'fire') startFire();
+    else if (t.type === 'exam') startExamHall();
     updateBtn();
+    toast(t.icon + ' ' + t.label + (id === 'off' ? '' : ' ON'));
+  }
+
+  window.toggleFocusBgm = function () {
+    var old = document.getElementById('bgm-mini-panel');
+    if (old) { old.remove(); return; }
+    var p = document.createElement('div');
+    p.id = 'bgm-mini-panel';
+    p.style.cssText = 'position:fixed;top:56px;right:12px;z-index:9990;width:210px;background:var(--card,#fff);color:var(--ink,#191f28);border:1px solid var(--line,#e5e8eb);border-radius:16px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,0.18);';
+    var h = '<div style="font-size:11.5px;font-weight:700;color:var(--sub,#6b7684);padding:4px 8px 6px;">🎧 집중 사운드 선택</div>';
+    TRACKS.forEach(function (t) {
+      var active = t.id === curId;
+      h += '<button type="button" data-tid="' + t.id + '" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:none;background:' + (active ? 'rgba(49,130,246,0.12)' : 'transparent') + ';color:' + (active ? '#3182f6' : 'var(--ink,#191f28)') + ';font-size:13px;font-weight:' + (active ? '700' : '600') + ';cursor:pointer;text-align:left;">';
+      h += '<span>' + t.icon + '</span><span>' + t.label + '</span></button>';
+    });
+    p.innerHTML = h;
+    document.body.appendChild(p);
+    setTimeout(function () {
+      function outside(e) {
+        if (!p.contains(e.target) && e.target.id !== 'btn-bgm') {
+          p.remove();
+          document.removeEventListener('click', outside);
+        }
+      }
+      document.addEventListener('click', outside);
+    }, 20);
+    p.querySelectorAll('[data-tid]').forEach(function (btn) {
+      btn.onclick = function () {
+        var tid = btn.getAttribute('data-tid');
+        p.remove();
+        selectTrack(tid);
+      };
+    });
   };
 })();
 
