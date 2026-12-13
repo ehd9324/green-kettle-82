@@ -8874,9 +8874,20 @@ window.renderUniInfo = function () {
         if (ready && ready !== a) { try { ready.pause(); } catch (e) {} }
         ready = null;
         bgmAudio = a;
-        a.onended = function () {
-          gapTimer = setTimeout(playNext, 250);
+        var adv = function () {
+          if (a._advanced) return;
+          a._advanced = true;
+          gapTimer = setTimeout(playNext, 0);
         };
+        a.onended = adv;
+        a.addEventListener('timeupdate', function () {
+          if (!a.duration || isNaN(a.duration)) return;
+          if (a.duration - a.currentTime <= 0.25) adv();
+        });
+        a.addEventListener('stalled', function () {
+          /* 네트워크가 끊겨도 받아 둔 조각은 계속 흘러가요 */
+          if (!a.paused) { try { a.play(); } catch (e) {} }
+        });
         try { a.currentTime = 0; } catch (e) {}
         var pr = a.play();
         if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
