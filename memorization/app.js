@@ -1191,11 +1191,7 @@ function revealFeedback() {
   var fb = el('fb');
   if (!fb || !fb.innerHTML) return;
   /* 하단 버튼을 붙이면서 화면을 맨 위로 되돌리기 때문에, 그 뒤에 살짝 늦춰 끌어와요 */
-  setTimeout(function () {
-    if (el('fb') !== fb) return;
-    try { fb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    catch (e) { try { fb.scrollIntoView(); } catch (e2) {} }
-  }, 70);
+  /* 화면은 그 자리에 둬요 — 채점할 때마다 스크롤이 튀면 눈이 따라가기 힘들어요. */
 }
 function feedbackPanel(ok, statusHtml, answerHtml, bodyHtml) {
   return '<div class="feedback ' + (ok ? 'good' : 'bad') + '">'
@@ -7785,7 +7781,17 @@ function tqBuildChoices(it) {
 
   tqBar();
   tqShowExtra(entry, it);
-  try { window.scrollTo(0, 0); } catch (e) {}
+  /* 새 카드에서 화면을 튀게 하지 않아요. 단어가 화면 밖으로 나갔을 때만 살짝 맞춰요. */
+  (function () {
+    try {
+      var wEl = el('tq-word');
+      if (!wEl) return;
+      var r = wEl.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > (window.innerHeight || 0)) {
+        wEl.scrollIntoView({ block: 'center' });
+      }
+    } catch (e) {}
+  })();
   autoSpeakOnce('tq|' + it.i, it.w);
   /* 터치 모드일 때는 가상 키보드를 올리지 않아요 */
   if (!touchOn && inp) {
