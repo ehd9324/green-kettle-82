@@ -7961,8 +7961,34 @@ function tqSubmit() {
   if (!inp) return;
   var v = inp.value;
   if (!tqNorm(v)) { try { inp.focus(); } catch (e) {} tqShake(); return; }
-  if (tqAccepts(v, TIPQ.cur.ans || [])) tqRight(v);
+  if (tqAccepts(v, tqAnsList(TIPQ.cur))) tqRight(v);
   else tqWrong(v);
+}
+/* 빈칸 정답: 문장에 맞춘 말(tq.cur.x)뿐 아니라 그 단어의 사전 뜻 전부를 정답으로 받아요.
+ * 예) esoteric = 어려운 / 아는 사람만 아는 / 소수만 아는 — 어느 것을 적어도 정답. */
+function tqAnsList(it) {
+  var out = [];
+  function push(s) {
+    s = String(s == null ? '' : s).replace(/\([^)]*\)/g, ' ').replace(/[\[\]{}]/g, ' ').trim();
+    if (!s) return;
+    if (out.indexOf(s) === -1) out.push(s);
+  }
+  if (!it) return out;
+  push(it.x);
+  var srcs = [it.ans, it.mean];
+  for (var i = 0; i < srcs.length; i++) {
+    var raw = String(srcs[i] == null ? '' : srcs[i]);
+    if (!raw) continue;
+    var parts = raw.split(/[,·／\/;]/);
+    for (var j = 0; j < parts.length; j++) push(parts[j]);
+  }
+  var entry = tqEntry(it);
+  var syn = (entry && entry.syn) || [];
+  for (var k = 0; k < syn.length; k++) {
+    var p = syn[k];
+    if (Array.isArray(p) && p.length > 1) push(p[0]);
+  }
+  return out;
 }
 function tqShake() {
   var card = el('tq-card');
@@ -7979,7 +8005,7 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   TIPQ.phase = 'right';
   TIPQ.state.hist[it.i] = 1;
   tqSave();
-  tqFillBlank('ok', it.x || typed);
+  tqFillBlank('ok', typed || it.x);
   tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
@@ -8778,36 +8804,65 @@ window.renderUniInfo = function () {
     nodes = [];
   }
 
-  /* 끊김 방지: 다음 곡을 미리 받아 두고(더블 버퍼), 곡이 끝나면 바로 이어서 재생해요. */
-  function bgmEl(src) {
+  /* 끊김 방지: 곡을 통째로 받아(블롭) 재생해요 — 재생 도중 네트워크를 다시 타지 않아요.
+   * 다음 곡도 미리 받아 두고, 끝나면 바로 이어 붙여요. */
+  var BGM_URL = {};
+  function bgmLoad(src) {
+    if (BGM_URL[src]) return BGM_URL[src];
+    BGM_URL[src] = fetch(src).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (b) {
+      return URL.createObjectURL(b);
+    }).catch(function () { return src; });
+    return BGM_URL[src];
+  }
+  function bgmEl(src, url) {
     var a = new Audio();
     a.preload = 'auto';
     a.setAttribute('playsinline', '');
     a.volume = 0.42;
     a._src = src;
-    a.src = src;
-    try { a.load(); } catch (e) {}
+    a.src = url || src;
     return a;
   }
   function startPlaylist(srcs) {
     var idx = 0, ready = null;
+    function prefetch(i) {
+      var s = srcs[i % srcs.length];
+      bgmLoad(s);
+      return s;
+    }
     function playNext() {
       if (curId === 'off') return;
       var src = srcs[idx % srcs.length];
       idx++;
-      var a = (ready && ready._src === src) ? ready : bgmEl(src);
-      ready = null;
-      bgmAudio = a;
-      a.onended = function () {
-        gapTimer = setTimeout(playNext, 700);
+      var go = function (url) {
+        if (curId === 'off') return;
+        var a = (ready && ready._src === src) ? ready : bgmEl(src, url);
+        if (ready && ready !== a) { try { ready.pause(); } catch (e) {} }
+        ready = null;
+        bgmAudio = a;
+        a.onended = function () {
+          gapTimer = setTimeout(playNext, 250);
+        };
+        try { a.currentTime = 0; } catch (e) {}
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
+        /* 다음 곡은 지금 곡이 도는 동안 통째로 받아 둬요 */
+        var nsrc = prefetch(idx);
+        bgmLoad(nsrc).then(function (nurl) {
+          if (curId === 'off') return;
+          if (ready) return;
+          ready = bgmEl(nsrc, nurl);
+        });
       };
-      try { a.currentTime = 0; } catch (e) {}
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
-      /* 지금 곡이 도는 동안 다음 곡을 미리 받아 둬요 */
-      var nsrc = srcs[idx % srcs.length];
-      ready = bgmEl(nsrc);
+      var cached = BGM_URL[src];
+      if (cached) cached.then(go);
+      else bgmLoad(src).then(go);
     }
+    prefetch(0);
+    if (srcs.length > 1) prefetch(1);
     playNext();
   }
 
