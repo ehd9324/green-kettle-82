@@ -5336,7 +5336,7 @@ function onKeyDown(e) {
   }
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
-  if (document.getElementById('ai-sheet-bg')) return;
+  if (document.getElementById('ai-sheet-bg')) { closeAiTutor(); if (UI.screen === 'tipQuiz') setTimeout(tqFocusInput, 30); return; }
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
      * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
