@@ -7999,6 +7999,16 @@ function tqShake() {
   void card.offsetWidth;
   card.classList.add('tq-shake');
 }
+/* 정답 표시용 대표 뜻: 문장에 맞춰 만든 말(it.x)이 아니라 사전 뜻(첫 항목)을 보여 줘요.
+ * 예) 빈칸이 '신중하게 걷는다'여도 정답은 '신중하게'로 보여요. */
+function tqPrimaryMean(it) {
+  if (!it) return '';
+  var src = String(it.ans || it.mean || '');
+  var first = String(src).split(/[,·／\/;]/)[0] || '';
+  first = first.replace(/\([^)]*\)/g, ' ').replace(/[\[\]{}]/g, ' ').trim();
+  if (first) return first;
+  return String(it.x || '').trim();
+}
 function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   var it = TIPQ.cur, entry = tqEntry(it);
   /* 채점 직전에 입력창을 잠가요 — 한글 조합이 남아 있으면 여기서 확정되고,
@@ -8007,7 +8017,7 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   TIPQ.phase = 'right';
   TIPQ.state.hist[it.i] = 1;
   tqSave();
-  tqFillBlank('ok', typed || it.x);
+  tqFillBlank('ok', tqPrimaryMean(it) || typed);
   tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
@@ -8034,7 +8044,7 @@ function tqHint() {
   if (!TIPQ || TIPQ.phase !== 'ask') return;
   var it = TIPQ.cur;
   tqFeedback('hint', '<div class="fb-top"><div class="fb-status"><span>💡</span>초성</div>'
-    + '<div class="tq-chosung">' + esc(tqChosung(it.x || '')) + '</div></div>');
+    + '<div class="tq-chosung">' + esc(tqChosung(tqPrimaryMean(it) || it.x || '')) + '</div></div>');
   var b = el('tq-hint');
   if (b) b.disabled = true;
   var inp = tqInput();
@@ -8056,7 +8066,7 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
   recordFail(key, new Date());
   saveState(state);
   tqSave();
-  tqFillBlank(fromDont ? 'dont' : 'shown', it.x || '');
+  tqFillBlank(fromDont ? 'dont' : 'shown', tqPrimaryMean(it) || it.x || '');
   tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 보관함에 담았어요' : '정답을 봤어요',
     sensesHtml(entry), tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
