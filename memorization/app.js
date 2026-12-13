@@ -8726,6 +8726,9 @@ window.renderUniInfo = function () {
     paintTimer();
   }
   function startFocusMins(mins) {
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { Notification.requestPermission(); } catch (e) {}
+    }
     if (iv) { clearInterval(iv); iv = null; }
     leftSec = mins * 60;
     awayCount = 0;
@@ -8880,7 +8883,15 @@ window.renderUniInfo = function () {
     if (leftSec <= 0) return;
     if (document.hidden) {
       hiddenAt = Date.now();
-    } else if (hiddenAt && Date.now() - hiddenAt >= 500) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('👀 딴짓 감지!', {
+            body: '집중 타이머가 돌아가고 있어요! 다시 단어로 돌아와요 💪',
+            tag: 'focus-away'
+          });
+        } catch (e) {}
+      }
+    } else if (hiddenAt) {
       hiddenAt = 0;
       showAwayPopup();
     }
