@@ -7621,7 +7621,6 @@ function tqBuildChoices(it) {
     inp.style.width = tw + 'em';
     tfrm.appendChild(inp);
     tip.appendChild(tfrm);
-    if (it.a) tip.appendChild(document.createTextNode(it.a));
     var chBox = el('tq-choices');
     if (chBox) {
       var choices = tqBuildChoices(it);
@@ -7671,7 +7670,6 @@ function tqBuildChoices(it) {
     inp.style.width = w + 'em';
     frm.appendChild(inp);
     tip.appendChild(frm);
-    if (it.a) tip.appendChild(document.createTextNode(it.a));
   }
 
   if (inp) {
@@ -7938,13 +7936,7 @@ function tqFillBlank(kind, text) {
     }
   }
 
-  /* 정답을 맞히거나 정답을 봤을 때: 앞 문장의 ___ 스포일러 가림을 원래 암기팁 문장으로 채워줘요! */
-  if (TIPQ && TIPQ.cur && TIPQ.cur.raw) {
-    var tip = el('tq-tip');
-    if (tip && tip.firstChild && tip.firstChild.nodeType === 3) {
-      tip.firstChild.nodeValue = TIPQ.cur.raw.replace(/\s*→\s*$/, '') + ' → ';
-    }
-  }
+  /* 정답 뒤에는 문장을 통째로 되살리지 않아요 — 빈칸 자리에 뜻만 남겨요. */
 }
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
