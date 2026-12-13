@@ -8774,13 +8774,22 @@ window.renderUniInfo = function () {
         onPass();
         return;
       }
-      var pool = (typeof WORDS !== 'undefined' && WORDS.length) ? WORDS : [];
-      if (pool.length < 4) { modal.remove(); onPass(); return; }
-      var qIdx = Math.floor(Math.random() * Math.min(500, pool.length));
-      var target = pool[qIdx];
+      var allWords = (typeof WORDS !== 'undefined' && WORDS.length) ? WORDS : [];
+      if (allWords.length < 4) { modal.remove(); onPass(); return; }
+      var todayStr = new Date().toISOString().slice(0, 10);
+      var todayKeys = {};
+      if (typeof state !== 'undefined' && state) {
+        if (state.known) Object.keys(state.known).forEach(function (k) { if (String(state.known[k] || '').slice(0, 10) === todayStr) todayKeys[k] = 1; });
+        if (state.prog) Object.keys(state.prog).forEach(function (k) { var p = state.prog[k]; if (p && p.last && String(p.last).slice(0, 10) === todayStr) todayKeys[k] = 1; });
+        if (state.preSeen) Object.keys(state.preSeen).forEach(function (k) { if (state.preSeen[k] === todayStr) todayKeys[k] = 1; });
+      }
+      var todayPool = allWords.filter(function (w) { return todayKeys[String(w.w).toLowerCase()]; });
+      var pool = todayPool.length >= 1 ? todayPool : allWords.slice(0, Math.min(500, allWords.length));
+      var target = pool[Math.floor(Math.random() * pool.length)];
+      var distPool = allWords.slice(0, Math.min(500, allWords.length));
       var opts = [target];
       while (opts.length < 4) {
-        var c = pool[Math.floor(Math.random() * Math.min(500, pool.length))];
+        var c = distPool[Math.floor(Math.random() * distPool.length)];
         if (opts.indexOf(c) === -1) opts.push(c);
       }
       for (var i = opts.length - 1; i > 0; i--) {
