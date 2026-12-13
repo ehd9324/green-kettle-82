@@ -329,13 +329,19 @@ function buildGroups(words) {
  * 태그도 기출로 세도록 늘렸어요. (ssu=숭실, skku=성균관) */
 var UNIV_SRC = { dongguk: 1, konkuk: 1, khu: 1, sejong: 1, cau: 1, inha: 1, ssu: 1,
   dankook: 1, ewha: 1, gachon: 1, hanyang: 1, hongik: 1, hufs: 1, sogang: 1, sookmyung: 1, skku: 1, uos: 1, kimyoung: 1 };
-var TIER_LABEL = { basic: '기초·필수', mid: '중급·실전', hard: '고난도' };
+var TIER_LABEL = { basic: '필수', hard: '고급', expl: '용어' };
 var DIFFICULTIES = [
   { id: 'all', label: '전체' },
-  { id: 'basic', label: '기초·필수' },
-  { id: 'mid', label: '중급·실전' },
-  { id: 'hard', label: '고난도' }
+  { id: 'basic', label: '필수' },
+  { id: 'hard', label: '고급' },
+  { id: 'expl', label: '용어' }
 ];
+function isExplWord(entry) { return !!(entry && entry.expl); }
+function explCount() {
+  var n = 0;
+  for (var i = 0; i < WORDS.length; i++) if (isExplWord(WORDS[i])) n++;
+  return n;
+}
 /* 독해 배경지식 1~26 주제(학원에서 정리한 259단어) — 단어마다 bg:[주제 번호]가 붙어 있어요.
  * 난이도(z·기출)와 별개로 '배경지식 28'만 모아서 볼 수 있게 하는 묶음이에요. */
 var BG_TOPICS = {
@@ -405,11 +411,10 @@ function wordZipf(entry) {
   return r < 1638 ? 3.8 : (r < 3275 ? 3.2 : 2.6);
 }
 function tierOf(entry) {
-  if (!entry) return 'mid';
+  if (!entry) return 'basic';
+  if (entry.expl) return 'expl';
   var z = wordZipf(entry);
-  if (z >= 3.6) return 'basic';
-  if (examCount(entry) >= 3) return 'hard';
-  if (z >= 3.0) return 'mid';
+  if (z >= 3.1) return 'basic';
   return 'hard';
 }
 function isKimyoungWord(entry) {
@@ -434,9 +439,9 @@ function diffLabel(id) {
   return '전체';
 }
 function diffHint(id) {
-  if (id === 'basic') return '일상에서 자주 보는 쉬운 단어';
-  if (id === 'mid') return '시험에 자주 나오는 단어';
-  if (id === 'hard') return '빈도가 낮거나 여러 학교 기출에 겹친 어려운 단어';
+  if (id === 'basic') return '초급 + 실전 통합 · 자주 쓰이는 필수 단어';
+  if (id === 'hard') return '빈도가 낮거나 변별력으로 나오는 고급 단어';
+  if (id === 'expl') return '철학·과학·의학·시사 개념 및 용어 상세 설명';
   if (id === 'bg28') return '주제 1~26의 259개 중 중복 22개를 합친 237단어';
   if (id === 'kimyoung') return '김영편입 모의고사 8회분 실제 출제 전체 어휘';
   return '모든 단어';
@@ -680,10 +685,10 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
 
 /* ---------- 상태 ---------- */
 function blankState() {
-  return { v: 1, diagDone: false, diag: {}, diagCount: 20, prog: {}, known: {}, star: {}, unknownBox: {}, newPerDay: 30,
+  return { v: 1, diagDone: false, diag: {}, diagCount: 20, prog: {}, known: {}, star: {}, unknownBox: {}, newPerDay: 100,
     difficulty: 'all', order: 'freq', orderMigrated: 1, examOnly: true, targetExam: 'auto',
     quizType: 'mean', quizCount: 10,
-    studyMode: 'mix', answerMode: 'write', preCount: 20, preSeen: {}, preProg: {}, autoSpeak: true,
+    studyMode: 'mix', answerMode: 'write', preCount: 50, preSeen: {}, preProg: {}, autoSpeak: true,
     recent: [], subProg: { conf: {}, idiom: {}, prefix: {} },
     created: dayStr(new Date()) };
 }
@@ -709,9 +714,10 @@ function loadState() {
         ['conf', 'idiom', 'prefix'].forEach(function (k) {
           if (!s.subProg[k] || typeof s.subProg[k] !== 'object') s.subProg[k] = {};
         });
-        if ([10, 20, 30, 50].indexOf(s.preCount) === -1) s.preCount = 20;
-        if (!s.newPerDay) s.newPerDay = 30;
-        if (s.difficulty !== 'basic' && s.difficulty !== 'mid' && s.difficulty !== 'hard' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung') s.difficulty = 'all';
+        if ([50, 100, 200, 300].indexOf(s.preCount) === -1) s.preCount = 50;
+        if ([100, 300, 500, 700].indexOf(s.newPerDay) === -1) s.newPerDay = 100;
+        if (s.difficulty === 'mid') s.difficulty = 'basic';
+        if (s.difficulty !== 'basic' && s.difficulty !== 'hard' && s.difficulty !== 'expl' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung') s.difficulty = 'all';
         /* 예전 기본 순서는 '랜덤'이었어요. 한 번만 '기출 빈출'로 옮기고,
          * 그 뒤에는 사용자가 고른 값(랜덤 포함)을 그대로 둬요. */
         if (!s.orderMigrated) {
@@ -1783,7 +1789,7 @@ function renderHome() {
   html += '<div class="divider"></div>';
   html += '<p class="card-k">새 단어 하루 목표</p>';
   html += '<div class="seg" role="group" aria-label="새 단어 하루 목표">';
-  [10, 20, 30, 50].forEach(function (n) {
+  [100, 300, 500, 700].forEach(function (n) {
     html += '<button type="button" data-newperday="' + n + '" aria-pressed="' + (state.newPerDay === n ? 'true' : 'false') + '">' + n + '개</button>';
   });
   html += '</div>';
@@ -1832,6 +1838,8 @@ function renderHome() {
     + '📖 배경지식 28 <span class="cnt">' + fmt(bgCount()) + '단어</span></button>';
   html += '<button class="seg-bg" type="button" data-diff="kimyoung" aria-pressed="' + (state.difficulty === 'kimyoung' ? 'true' : 'false') + '">'
     + '📝 김영편입 집중 <span class="cnt">' + fmt(kyCount()) + '단어</span></button>';
+  html += '<button class="seg-bg" type="button" data-act="expl-list">'
+    + '📖 개념·용어 설명 <span class="cnt">' + fmt(explCount()) + '단어</span></button>';
   html += '<p class="note">' + (state.difficulty === 'all' ? '<b>전체</b> 단어' : '<b>' + diffLabel(state.difficulty) + '</b>')
     + ' · 남은 <b>' + fmt(pool.left) + '개</b> / 전체 ' + fmt(pool.total) + '개'
     + (state.difficulty === 'all' ? '' : ' · ' + diffHint(state.difficulty)) + '</p>';
@@ -1952,6 +1960,7 @@ function bindHome() {
       else if (act === 'known-list') renderKnownList();
       else if (act === 'star-list') renderStarList();
       else if (act === 'unknown-list') renderUnknownBox();
+      else if (act === 'expl-list') renderExplList();
       else if (act === 'leeches') renderWrongList('focus');
       else if (act === 'confusables') renderConfList();
       else if (act === 'idioms') renderIdiomHome();
@@ -4709,10 +4718,55 @@ function antChipsHtml(entry) {
     return '<span class="chipx">' + esc(s[0]) + (s[1] ? ' · ' + esc(s[1]) : '') + '</span>';
   }).join('') + '</div>';
 }
+function detailDescHtml(entry) {
+  if (!entry || !entry.detail) return '';
+  return '<div class="pre-box" style="margin-top:8px;background:#f8fafc;border-color:#cbd5e1"><b>📖 개념·용어 상세 설명</b><p style="line-height:1.65;color:#1e293b">' + esc(entry.detail) + '</p></div>';
+}
+function renderExplList() {
+  UI.screen = 'explList';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('explList');
+  var list = [];
+  for (var i = 0; i < WORDS.length; i++) if (isExplWord(WORDS[i])) list.push(WORDS[i]);
+  var html = '<section class="card">';
+  html += '<div class="row-between"><div><p class="card-k">📖 개념·용어 설명</p><p class="h2" style="margin:2px 0 0">' + fmt(list.length) + '개 상세 해설</p></div>'
+    + '<button class="btn-secondary" type="button" data-act="expl-study" style="width:auto;padding:8px 14px;margin:0">이 ' + fmt(list.length) + '단어 공부하기 ›</button></div>';
+  html += '<p class="muted" style="margin-top:6px">철학·과학·의학·시사 개념어의 핵심 원리와 시험 함정을 2~3문장으로 풀어놨어요.</p>';
+  html += '<input id="expl-q" type="search" placeholder="영어 단어나 뜻, 키워드로 검색..." style="width:100%;margin-top:10px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px">';
+  html += '<div id="expl-items" style="margin-top:12px"></div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  el('app').querySelector('[data-act="expl-study"]').addEventListener('click', function () {
+    state.difficulty = 'expl';
+    saveState(state);
+    renderHome();
+  });
+  function drawExpl(q) {
+    var ql = (q || '').trim().toLowerCase();
+    var filtered = !ql ? list.slice(0, 60) : list.filter(function (w) {
+      return w.w.toLowerCase().indexOf(ql) !== -1 || (w.mean || '').toLowerCase().indexOf(ql) !== -1 || (w.detail || '').toLowerCase().indexOf(ql) !== -1;
+    }).slice(0, 80);
+    var out = '<p class="note" style="margin-bottom:8px">' + (ql ? '검색 결과 ' + filtered.length + '개' : '상위 60개 표시 (검색하면 전체 ' + fmt(list.length) + '개에서 찾아요)') + '</p>';
+    for (var j = 0; j < filtered.length; j++) {
+      var e = filtered[j];
+      out += '<div style="padding:12px 0;border-top:1px solid #e2e8f0">'
+        + '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">'
+        + '<strong class="en" style="font-size:17px;color:#0f172a">' + esc(e.w) + '</strong>'
+        + '<span style="font-size:13px;color:#334155;font-weight:600">' + esc(e.mean || '') + '</span></div>'
+        + '<p style="margin:6px 0 0;font-size:14px;line-height:1.6;color:#334155">' + esc(e.detail || '') + '</p>'
+        + '</div>';
+    }
+    el('expl-items').innerHTML = out;
+  }
+  drawExpl('');
+  el('expl-q').addEventListener('input', function () { drawExpl(this.value); });
+}
 /* ① 깊게 뜯어보기 본문 */
 function starDeepBodyHtml(entry) {
   if (!entry) return '';
   var html = '<div class="pre-mean">' + sensesHtml(entry) + '</div>';
+  html += detailDescHtml(entry);
   html += '<div class="pre-two">'
     + '<div class="pre-box"><b>연상</b><p>' + esc(entry.assoc || '-') + '</p></div>'
     + '<div class="pre-box"><b>어원</b><p>' + esc(entry.tip || '-') + '</p></div>'
@@ -5741,7 +5795,7 @@ function preCoreWords() {
 }
 function preCountWanted() {
   var n = state.preCount;
-  return [10, 20, 30, 50].indexOf(n) === -1 ? 20 : n;
+  return [50, 100, 200, 300].indexOf(n) === -1 ? 50 : n;
 }
 
 function todayDoneCount() {
@@ -5923,6 +5977,7 @@ function renderPreCard() {
     html += '<p class="kbd-hint"><kbd>/</kbd> 암기팁만 보기 · <kbd>Space</kbd> 뜻 보기</p>';
   } else {
     html += '<div class="pre-mean">' + sensesHtml(e) + '</div>';
+    html += detailDescHtml(e);
     html += '<div class="pre-two">'
       + '<div class="pre-box"><b>연상</b><p>' + esc(e.assoc || '-') + '</p></div>'
       + '<div class="pre-box"><b>어원</b><p>' + esc(e.tip || '-') + '</p></div>'
@@ -6801,7 +6856,7 @@ function preCardHtml(avail) {
   html += '<p class="h2">먼저 외우기</p>';
   html += '<p class="muted">뜻을 맞히기 전에 <b>연상법과 어원</b>부터 보고, 카드를 뒤집어 확인한 뒤 평가해요. <b>기출 빈출·독해 논리 핵심어</b>만 골라 봐요.</p>';
   html += '<div class="seg dense" role="group" aria-label="먼저 외울 단어 수">';
-  [10, 20, 30, 50].forEach(function (k) {
+  [50, 100, 200, 300].forEach(function (k) {
     html += '<button type="button" data-prec="' + k + '" aria-pressed="' + (want === k ? 'true' : 'false') + '">' + k + '개</button>';
   });
   html += '</div>';
@@ -6984,6 +7039,7 @@ function renderFlashcard() {
     html += '<p class="pre-flip" style="margin-top:28px"><kbd>Space</kbd> 또는 카드를 눌러 뜻 · 새 암기팁 보기</p>';
   } else {
     html += '<div class="pre-mean">' + sensesHtml(e) + '</div>';
+    html += detailDescHtml(e);
     html += '<div class="pre-two">'
       + '<div class="pre-box"><b>연상 암기팁</b><p>' + esc(e.assoc || '-') + '</p></div>'
       + '<div class="pre-box"><b>어원</b><p>' + esc(e.tip || '-') + '</p></div>'
