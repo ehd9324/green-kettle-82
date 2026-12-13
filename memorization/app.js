@@ -7591,7 +7591,6 @@ function tqBuildChoices(it) {
 
   /* 문장 + 인라인 입력창(또는 터치 모드 빈칸) */
   var tip = el('tq-tip');
-  if (it.b) tip.appendChild(document.createTextNode(it.b));
   var inp = null;
   if (touchOn) {
     /* 터치 모드에서도 빈칸을 누르면 키보드로 직접 칠 수 있게 입력창을 둬요.
@@ -7619,9 +7618,19 @@ function tqBuildChoices(it) {
     inp.placeholder = '___';
     var tw = Math.max(4, Math.min(10, String(it.x || '').length + 1));
     inp.style.width = tw + 'em';
+    if (it.b) tip.appendChild(document.createTextNode(it.b));
+    var tSp = document.createElement('span');
+    tSp.id = 'tq-spoiler';
+    tSp.className = 'tq-blank tq-blank-touch';
+    tSp.style.display = 'inline-block';
+    tSp.style.minWidth = '3em';
+    tSp.style.textAlign = 'center';
+    tSp.textContent = '____';
+    tip.appendChild(tSp);
+    if (it.a) tip.appendChild(document.createTextNode(it.a));
+    tip.appendChild(document.createTextNode(' → '));
     tfrm.appendChild(inp);
     tip.appendChild(tfrm);
-    if (it.a) { var tailT = document.createElement('span'); tailT.id = 'tq-tail'; tailT.textContent = it.a; tip.appendChild(tailT); }
     var chBox = el('tq-choices');
     if (chBox) {
       var choices = tqBuildChoices(it);
@@ -7669,9 +7678,19 @@ function tqBuildChoices(it) {
     inp.placeholder = '...';
     var w = Math.max(4, Math.min(10, String(it.x || '').length + 1));
     inp.style.width = w + 'em';
+    if (it.b) tip.appendChild(document.createTextNode(it.b));
+    var ySp = document.createElement('span');
+    ySp.id = 'tq-spoiler';
+    ySp.className = 'tq-blank';
+    ySp.style.display = 'inline-block';
+    ySp.style.minWidth = '3em';
+    ySp.style.textAlign = 'center';
+    ySp.textContent = '____';
+    tip.appendChild(ySp);
+    if (it.a) tip.appendChild(document.createTextNode(it.a));
+    tip.appendChild(document.createTextNode(' → '));
     frm.appendChild(inp);
     tip.appendChild(frm);
-    if (it.a) { var tailY = document.createElement('span'); tailY.id = 'tq-tail'; tailY.textContent = it.a; tip.appendChild(tailY); }
   }
 
   if (inp) {
