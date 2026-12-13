@@ -1966,10 +1966,12 @@ function bindHome() {
 
 /* ---------- 학습 카드 공통 조각 ---------- */
 function topbarHtml(done, total, quitAct) {
-  var pct = total ? Math.min(100, Math.round(done / total * 100)) : 0;
+  var rawPct = total ? Math.min(100, (done / total) * 100) : 0;
+  var pct = Math.round(rawPct);
+  var pctLabel = total ? (rawPct < 10 && rawPct > 0 ? rawPct.toFixed(1) : String(Math.round(rawPct))) + '%' : '0%';
   return '<div class="topbar">'
-    + '<div class="prog"><i style="width:' + pct + '%"></i></div>'
-    + '<span class="pcount">' + (Math.min(done + 1, total)) + ' / ' + total + '</span>'
+    + '<div class="prog"><i style="width:' + Math.max(pct, rawPct > 0 ? 1 : 0) + '%"></i></div>'
+    + '<span class="pcount">' + (Math.min(done + 1, total)) + ' / ' + total + ' (' + pctLabel + ')</span>'
     + '<button class="quit" type="button" data-act="' + quitAct + '">그만하기</button>'
     + '</div>';
 }
@@ -7224,6 +7226,14 @@ function tqDeckIds(def) {
   }
   return out;
 }
+function tqExamPriorityScore(id) {
+  var it = TIPQ.byId[id];
+  if (!it) return [0, 999999, id];
+  var e = BY_W[it.w.toLowerCase()];
+  var srcLen = (e && e.src && e.src.length) ? e.src.length : 0;
+  var rk = (e && typeof e.rank === 'number') ? e.rank : (typeof it.rk === 'number' ? it.rk : 999999);
+  return [srcLen, rk, id];
+}
 function tqActiveIds() {
   var def = tqDefOf(TIPQ.state.deck);
   var key = tqPosKey();
@@ -7231,6 +7241,13 @@ function tqActiveIds() {
   if (TIPQ.state.order === 'rand') {
     if (!TIPQ.state.seed[key]) { TIPQ.state.seed[key] = Math.floor(Math.random() * 1e9); tqSave(); }
     ids = tqShuffled(ids, TIPQ.state.seed[key]);
+  } else if (!def.wrong) {
+    ids.sort(function (a, b) {
+      var sa = tqExamPriorityScore(a), sb = tqExamPriorityScore(b);
+      if (sb[0] !== sa[0]) return sb[0] - sa[0];
+      if (sa[1] !== sb[1]) return sa[1] - sb[1];
+      return sa[2] - sb[2];
+    });
   }
   return ids;
 }
@@ -7334,6 +7351,16 @@ function tqPaint(focusNow) {
   var total = TIPQ.ids.length;
   var p = TIPQ.p;
   var html = topbarHtml(p, total, 'tipquit');
+  var td = todayDoneCount();
+  var sk = TIPQ.streak || 0;
+  var motiv = '';
+  if (sk >= 5) motiv = '🔥 ' + sk + '연속 정답! 이 페이스면 합격권 금방이에요';
+  else if (sk >= 2) motiv = '⚡ ' + sk + '연속 정답 중! 오늘 ' + td + '단어 클리어';
+  else if (td >= 100) motiv = '🏆 오늘 ' + td + '단어 돌파! 실력이 확실히 쌓이고 있어요';
+  else if (td >= 30) motiv = '✨ 오늘 ' + td + '단어 완료! 기출 핵심부터 차근차근 정복 중';
+  else if (td > 0) motiv = '🔥 오늘 ' + td + '단어째 · 기출 빈출 단어부터 정복해 봐요!';
+  else motiv = '🎯 기출 빈출 단어 우선 정렬 · 첫 단어부터 가볍게 시작해요!';
+  html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
     + '<button class="kind" type="button" id="tq-deck">' + esc(def.short) + ' ▾</button>'
@@ -7639,7 +7666,7 @@ function tqShake() {
   void card.offsetWidth;
   card.classList.add('tq-shake');
 }
-function tqRight(typed) {
+function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   var it = TIPQ.cur, entry = tqEntry(it);
   /* 채점 직전에 입력창을 잠가요 — 한글 조합이 남아 있으면 여기서 확정되고,
    * 바로 아래 tqFillBlank가 정답으로 덮어써요. */
@@ -7653,7 +7680,7 @@ function tqRight(typed) {
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
 }
-function tqWrong(typed) {
+function tqWrong(typed) { TIPQ.streak = 0;
   TIPQ.tries++;
   tqShake();
   if (TIPQ.tries === 1 && TIPQ.cur) {
@@ -7681,7 +7708,7 @@ function tqHint() {
   if (inp) try { inp.focus(); } catch (e) {}
 }
 /* 정답 보기 — 모른다와 같은 결과(오답 기록)로 처리하고 다음 카드로 */
-function tqReveal(fromDont) {
+function tqReveal(fromDont) { TIPQ.streak = 0;
   if (!TIPQ || !TIPQ.cur) return;
   if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(true); return; }
   var inp0 = tqInput();
