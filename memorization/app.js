@@ -7602,6 +7602,14 @@ function tqShowTipBox(text) {
   box.hidden = false;
   box.setAttribute('data-open', '1');
   if (btn) btn.setAttribute('aria-pressed', 'true');
+  /* 어원 상자가 열리면 하단 버튼에 가리지 않게 부드럽게 스크롤해 내려줘요 */
+  setTimeout(function () {
+    try {
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } catch (e) {
+      try { box.scrollIntoView(false); } catch (e2) {}
+    }
+  }, 40);
 }
 function tqToggleTip() {
   if (!TIPQ || !TIPQ.cur) return;
