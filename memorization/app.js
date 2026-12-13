@@ -5286,7 +5286,7 @@ function onKeyDown(e) {
       } else if (!e.repeat && isExcludeKey(e)) {
         TQ_IME_STALE = true;
         tqDeferUntilImeEnd(function () { tqKnow(); }, '9');
-      } else if (!e.repeat && isStarKey(e) && !(typing && !tqInputEmpty())) {
+      } else if (!e.repeat && isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) {
         TQ_IME_STALE = true;
         tqDeferUntilImeEnd(function () { tqDontKnow(); }, '0');
       } else if (!e.repeat && space && TIPQ.phase !== 'ask') {
@@ -5298,7 +5298,7 @@ function onKeyDown(e) {
     /* 조합 확정 뒤 늦게 도착한 같은 키가 한 번 더 동작하지 않게 걸러요 */
     if (tqConsumeSuppressedKey(k)) { e.preventDefault(); return; }
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
-    if (isStarKey(e) && !(typing && !tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
+    if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
@@ -7654,6 +7654,14 @@ function tqFillBlank(kind, text) {
   inp.setAttribute('aria-label', String(text == null ? '' : text));
   var w = Math.max(4, Math.min(13, inp.value.length + 1));
   inp.style.width = w + 'em';
+
+  /* 정답을 맞히거나 정답을 봤을 때: 앞 문장의 ___ 스포일러 가림을 원래 암기팁 문장으로 채워줘요! */
+  if (TIPQ && TIPQ.cur && TIPQ.cur.raw) {
+    var tip = el('tq-tip');
+    if (tip && tip.firstChild && tip.firstChild !== inp) {
+      tip.firstChild.nodeValue = TIPQ.cur.raw.replace(/\s*→\s*$/, '') + ' → ';
+    }
+  }
 }
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
