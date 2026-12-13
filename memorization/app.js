@@ -60,7 +60,7 @@ function daysUntilExam(now) {
   return Math.max(0, Math.ceil((ex.ts - now.getTime()) / 86400000));
 }
 function isCramMode(now) { return daysUntilExam(now) <= 14; }
-function sleepNudgeNeeded(now) { var h = now.getHours(); return h >= 22 || h < 6; }
+function sleepNudgeNeeded(now) { return false; }
 function isEvening(now) { return now.getHours() >= 18; }
 
 /* 다음 복습 시각: 단계별 간격, 시험 날짜를 넘지 않게 자름 */
@@ -1692,7 +1692,7 @@ function renderHome() {
   html += '<p class="card-k">오늘의 현황</p>';
   html += '<div class="tiles">';
   html += tileHtml('복습할 단어', fmt(due.length), '개', due.length ? 'blue' : '', 'review-list');
-  html += tileHtml('새로 배울 단어', fmt(cap), '개');
+  html += tileHtml('오늘 한 단어', fmt(todayDoneCount()), '개', todayDoneCount() ? 'blue' : '');
   html += tileHtml('외운 단어', fmt(mastered), ' / ' + fmt(total));
   html += tileHtml('틀린 단어', fmt(wrongs.length), '개', wrongs.length ? 'warn' : '', 'wrong-list');
   html += '</div>';
@@ -1812,6 +1812,7 @@ function renderHome() {
     html += '<p class="menu-k">학습 도구</p>';
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
+    html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
     html += menuRow('tipquiz', ICON.pen, '암기팁 빈칸 채우기', fmt(WORDS.length) + '개 · 암기팁 문장의 뜻 자리를 직접 채워요');
     html += '</div>';
   }
@@ -1877,6 +1878,7 @@ function bindHome() {
       else if (act === 'prestart-home') startPreFromStart();
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
+      else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'tipquiz') renderTipQuiz();
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
@@ -4325,7 +4327,7 @@ function finishSession(quit) {
   if (hesitantN) html += '<div class="result-row"><span>애매해서 다시 보는 단어</span><b>' + hesitantN + '개</b></div>';
   if (quit) html += '<p class="note">여기까지 푼 결과는 그대로 저장됐어요. 틀린 단어는 복습 목록과 틀린 단어에 남아 있어요.</p>';
   if (hesitantN) html += '<p class="note">‘조금 애매했어요’로 표시한 ' + hesitantN + '개는 10분 뒤 복습에 다시 나와요.</p>';
-  html += '<p class="muted">🌙 오늘 저녁에 배운 단어는 내일 아침에 다시 보면 더 잘 외워져요. <b>잠도 공부예요 — 7~8시간 자요.</b></p>';
+  
   html += '</section>';
 
   if (wrongKeys.length) {
@@ -5248,6 +5250,22 @@ function onKeyDown(e) {
     return;
   }
 
+  /* 🃏 심플 암기카드: Space/Enter/→ 뒤집기 · 1 모른다 · 2 안다 · 0 보관함 · 9 제외 */
+  if (UI.screen === 'flashcard' && FC && FC.cur) {
+    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('known'); return; }
+    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('star'); return; }
+    if (isSpaceKey(e) || k === 'Enter' || k === 'ArrowRight' || k === 'ArrowDown') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (!FC.flip) fcFlip(); else fcMove(1);
+      return;
+    }
+    if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); if (!e.repeat) fcMove(-1); return; }
+    if (k === '1') { e.preventDefault(); if (!e.repeat) fcRate('unknown'); return; }
+    if (k === '2') { e.preventDefault(); if (!e.repeat) fcRate('known'); return; }
+    return;
+  }
+
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
@@ -5277,6 +5295,13 @@ function onKeyDown(e) {
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isStarKey(e) && !(typing && !tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
+    if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
+    if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
+    /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
+     * 그 사이 남은 글자가 다음 카드 빈칸에 찍히는 일이 있어요. 그 Enter를 표시해 두고
+     * 새 카드에서 한 번 걸러요. */
+    if (k === 'Enter' && (e.isComposing || e.keyCode === 229)) TQ_IME_STALE = true;
+    if (k === 'Process' || e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중에는 건드리지 않아요 */
     if (k === 'Enter') {
       e.preventDefault();
       if (e.repeat) return;
@@ -5640,6 +5665,26 @@ function preCountWanted() {
   var n = state.preCount;
   return [10, 20, 30, 50].indexOf(n) === -1 ? 20 : n;
 }
+
+function todayDoneCount() {
+  var t = todayStr(), seen = {};
+  Object.keys(state.preSeen || {}).forEach(function (w) { if (state.preSeen[w] === t) seen[w] = 1; });
+  Object.keys(state.prog || {}).forEach(function (w) {
+    var p = state.prog[w];
+    if (p && p.lastDay === t) seen[w] = 1;
+  });
+  Object.keys(state.fcSeen || {}).forEach(function (w) { if (state.fcSeen[w] === t) seen[w] = 1; });
+  return Object.keys(seen).length;
+}
+function markTodayDone(word) {
+  if (!word) return;
+  if (!state.fcSeen) state.fcSeen = {};
+  var t = todayStr();
+  Object.keys(state.fcSeen).forEach(function (k) { if (state.fcSeen[k] !== t) delete state.fcSeen[k]; });
+  state.fcSeen[String(word).toLowerCase()] = t;
+  saveState(state);
+}
+
 function preTodaySeen() {
   var t = todayStr(), n = 0;
   Object.keys(state.preSeen || {}).forEach(function (k) { if (state.preSeen[k] === t) n++; });
@@ -6676,6 +6721,272 @@ function preCardHtml(avail) {
 }
 
 /* ============================================================
+ * 🃏 심플 암기카드 (전체 · 500개 · 100개 · 랜덤 · 안다/모른다 제외)
+ * ============================================================ */
+var FC_LS = 'memapp.fc.v1';
+var FC = null;
+
+function fcLoadCfg() {
+  try {
+    var d = JSON.parse(localStorage.getItem(FC_LS) || 'null');
+    if (d && typeof d === 'object') return d;
+  } catch (e) {}
+  return { size: '500', chunk: 0, order: 'seq', filter: 'all', excludeKnown: true, excludeUnknown: false };
+}
+function fcSaveCfg() {
+  if (!FC) return;
+  try { localStorage.setItem(FC_LS, JSON.stringify(FC.cfg)); } catch (e) {}
+}
+
+function fcPool(cfg) {
+  var list = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i];
+    var k = String(w.w).toLowerCase();
+    if (cfg.filter === 'unknown') {
+      if (!isUnknownBoxed(k)) continue;
+    } else if (cfg.filter === 'star') {
+      if (!isStarred(k)) continue;
+    } else {
+      if (cfg.excludeKnown && isKnown(k)) continue;
+      if (cfg.excludeUnknown && isUnknownBoxed(k)) continue;
+    }
+    list.push(w);
+  }
+  return list;
+}
+
+function renderFlashcardHome() {
+  UI.screen = 'flashcardHome'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('flashcardHome');
+  document.body.classList.remove('cardview');
+  setDday();
+  var cfg = (FC && FC.cfg) || fcLoadCfg();
+  if (!FC) FC = { cfg: cfg, cards: [], idx: 0, flip: false, cur: null };
+  var pool = fcPool(cfg);
+  var sz = cfg.size === 'all' ? pool.length : Math.max(1, parseInt(cfg.size, 10) || 500);
+  var numChunks = cfg.size === 'all' ? 1 : Math.max(1, Math.ceil(pool.length / sz));
+  if (cfg.chunk >= numChunks) cfg.chunk = 0;
+
+  var html = '<section class="card">';
+  html += '<p class="card-k">🃏 심플 암기카드</p>';
+  html += '<p class="h2">앞면 단어 → 뒤집어 뜻 · 새 암기팁</p>';
+  html += '<p class="muted">아는 단어는 빼고, 모르는 단어만 모아서 빠르게 넘겨 보세요. 진도도 그대로 연동돼요.</p>';
+
+  html += '<p class="seg-k">카드 필터</p>';
+  html += '<div class="seg dense" role="group" aria-label="카드 필터">';
+  [['all', '전체'], ['unknown', '📕 모르는 단어만'], ['star', '★ 보관함만']].forEach(function (o) {
+    html += '<button type="button" data-fcfilter="' + o[0] + '" aria-pressed="' + (cfg.filter === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
+  });
+  html += '</div>';
+
+  if (cfg.filter === 'all') {
+    html += '<div class="seg dense" style="margin-top:8px" role="group" aria-label="제외 설정">';
+    html += '<button type="button" data-fcexk="1" aria-pressed="' + (cfg.excludeKnown ? 'true' : 'false') + '">✅ 아는 단어 빼기</button>';
+    html += '<button type="button" data-fcexu="1" aria-pressed="' + (cfg.excludeUnknown ? 'true' : 'false') + '">📕 모르는 단어 빼기</button>';
+    html += '</div>';
+  }
+
+  html += '<p class="seg-k">볼 개수</p>';
+  html += '<div class="seg dense" role="group" aria-label="볼 개수">';
+  [['all', '전체 (' + fmt(pool.length) + ')'], ['500', '500개씩'], ['100', '100개씩']].forEach(function (o) {
+    html += '<button type="button" data-fcsize="' + o[0] + '" aria-pressed="' + (cfg.size === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
+  });
+  html += '</div>';
+
+  if (cfg.size !== 'all' && numChunks > 1) {
+    html += '<p class="seg-k">구간 고르기</p>';
+    html += '<div class="seg dense" style="flex-wrap:wrap;gap:6px" role="group" aria-label="구간">';
+    for (var c = 0; c < numChunks; c++) {
+      var st = c * sz + 1, ed = Math.min(pool.length, (c + 1) * sz);
+      html += '<button type="button" style="flex:0 0 auto;padding:7px 11px" data-fcchunk="' + c + '" aria-pressed="' + (cfg.chunk === c ? 'true' : 'false') + '">' + st + '~' + ed + '</button>';
+    }
+    html += '</div>';
+  }
+
+  html += '<p class="seg-k">순서</p>';
+  html += '<div class="seg dense" role="group" aria-label="순서">';
+  [['seq', '순서대로'], ['random', '🔀 랜덤 섞기']].forEach(function (o) {
+    html += '<button type="button" data-fcorder="' + o[0] + '" aria-pressed="' + (cfg.order === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
+  });
+  html += '</div>';
+
+  var chunkCount = cfg.size === 'all' ? pool.length : Math.max(0, Math.min(pool.length, (cfg.chunk + 1) * sz) - cfg.chunk * sz);
+  html += '<button class="cta" type="button" id="fc-start"' + (chunkCount ? '' : ' disabled') + '>암기카드 시작하기 (' + fmt(chunkCount) + '장)</button>';
+  html += '<button class="btn-secondary" type="button" id="fc-home">홈으로</button>';
+  html += '</section>';
+  el('app').innerHTML = html;
+
+  el('app').querySelectorAll('[data-fcfilter]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.filter = b.getAttribute('data-fcfilter'); cfg.chunk = 0; fcSaveCfg(); renderFlashcardHome(); });
+  });
+  var exk = el('app').querySelector('[data-fcexk]');
+  if (exk) exk.addEventListener('click', function () { cfg.excludeKnown = !cfg.excludeKnown; cfg.chunk = 0; fcSaveCfg(); renderFlashcardHome(); });
+  var exu = el('app').querySelector('[data-fcexu]');
+  if (exu) exu.addEventListener('click', function () { cfg.excludeUnknown = !cfg.excludeUnknown; cfg.chunk = 0; fcSaveCfg(); renderFlashcardHome(); });
+  el('app').querySelectorAll('[data-fcsize]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.size = b.getAttribute('data-fcsize'); cfg.chunk = 0; fcSaveCfg(); renderFlashcardHome(); });
+  });
+  el('app').querySelectorAll('[data-fcchunk]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.chunk = parseInt(b.getAttribute('data-fcchunk'), 10) || 0; fcSaveCfg(); renderFlashcardHome(); });
+  });
+  el('app').querySelectorAll('[data-fcorder]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.order = b.getAttribute('data-fcorder'); fcSaveCfg(); renderFlashcardHome(); });
+  });
+  var sb = el('fc-start');
+  if (sb) sb.addEventListener('click', fcStart);
+  var hb = el('fc-home');
+  if (hb) hb.addEventListener('click', renderHome);
+}
+
+function fcStart() {
+  var cfg = (FC && FC.cfg) || fcLoadCfg();
+  var pool = fcPool(cfg);
+  var sz = cfg.size === 'all' ? pool.length : Math.max(1, parseInt(cfg.size, 10) || 500);
+  var slice = cfg.size === 'all' ? pool.slice() : pool.slice(cfg.chunk * sz, (cfg.chunk + 1) * sz);
+  if (!slice.length) { toast('볼 카드가 없어요'); return; }
+  if (cfg.order === 'random') slice = shuffle(slice);
+  FC = { cfg: cfg, cards: slice, idx: 0, flip: false, cur: slice[0] };
+  resetAutoSpeak();
+  renderFlashcard();
+}
+
+function renderFlashcard() {
+  if (!FC || !FC.cards.length) { renderFlashcardHome(); return; }
+  if (FC.idx >= FC.cards.length) { FC.idx = 0; }
+  if (FC.idx < 0) { FC.idx = FC.cards.length - 1; }
+  FC.cur = FC.cards[FC.idx];
+  var e = FC.cur;
+  markTodayDone(e.w);
+  UI.screen = 'flashcard'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderFlashcardHome);
+  noteNav('flashcard');
+  document.body.classList.add('cardview');
+  setDday();
+  autoSpeakOnce('fc|' + FC.idx + '|' + String(e.w).toLowerCase(), e.w);
+
+  var html = topbarHtml(FC.idx, FC.cards.length, 'fcquit');
+  html += '<section class="card precard" id="fc-card">';
+  html += '<div class="study-head"><span class="kind blue">암기카드</span>'
+    + '<button class="kind" type="button" id="fc-shuffle">' + (FC.cfg.order === 'random' ? '🔀 랜덤' : '순서대로') + '</button>'
+    + '<button class="kind" type="button" id="fc-cfg">설정 ▾</button></div>';
+  var key = String(e.w || '').toLowerCase();
+  if (BY_WORD[key]) html += starToggleHtml(key);
+  html += '<div class="word-row"><span class="word' + (String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
+    + esc(e.w) + '</span>' + speakBtn(e.w) + '</div>';
+  html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
+  if (!FC.flip) {
+    html += '<p class="pre-flip" style="margin-top:28px"><kbd>Space</kbd> 또는 카드를 눌러 뜻 · 새 암기팁 보기</p>';
+  } else {
+    html += '<div class="pre-mean">' + sensesHtml(e) + '</div>';
+    html += '<div class="pre-two">'
+      + '<div class="pre-box"><b>연상 암기팁</b><p>' + esc(e.assoc || '-') + '</p></div>'
+      + '<div class="pre-box"><b>어원</b><p>' + esc(e.tip || '-') + '</p></div>'
+      + '</div>';
+    html += derBlockHtml(e);
+    html += exampleBlockHtml(e);
+    html += synChipsHtml(e);
+  }
+  html += '</section>';
+  el('app').innerHTML = html;
+  bindSpeak();
+
+  var cardEl = el('fc-card');
+  if (cardEl) {
+    cardEl.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+      fcFlip();
+    });
+  }
+  var qb = el('app').querySelector('[data-act="fcquit"]');
+  if (qb) qb.addEventListener('click', renderFlashcardHome);
+  var cb = el('fc-cfg');
+  if (cb) cb.addEventListener('click', function (ev) { ev.stopPropagation(); renderFlashcardHome(); });
+  var shb = el('fc-shuffle');
+  if (shb) shb.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    FC.cfg.order = FC.cfg.order === 'random' ? 'seq' : 'random';
+    fcSaveCfg();
+    fcStart();
+    toast(FC.cfg.order === 'random' ? '🔀 카드를 랜덤으로 섞었어요' : '원래 순서대로 정렬했어요');
+  });
+
+  var old = el('actionbar');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  var bar = document.createElement('div');
+  bar.className = 'actionbar';
+  bar.id = 'actionbar';
+  if (!FC.flip) {
+    bar.innerHTML = '<div class="inner" style="display:flex;gap:8px">'
+      + '<button class="btn-secondary" type="button" id="fc-prev" style="flex:0 0 72px;margin:0">←</button>'
+      + '<button class="cta" type="button" id="fc-flip-btn" style="flex:1;margin:0">뒤집어서 뜻 보기</button>'
+      + '<button class="btn-secondary" type="button" id="fc-next" style="flex:0 0 72px;margin:0">→</button>'
+      + '</div>';
+  } else {
+    bar.innerHTML = '<div class="inner" style="display:flex;gap:8px">'
+      + '<button class="btn-secondary" type="button" id="fc-unk" style="flex:1;margin:0;color:var(--red);border-color:rgba(240,68,82,.35)">📕 모른다 (1)</button>'
+      + '<button class="cta" type="button" id="fc-knw" style="flex:1;margin:0;background:var(--green)">✅ 안다 (2)</button>'
+      + '</div>';
+  }
+  document.body.appendChild(bar);
+  document.body.classList.add('has-bar');
+  if (!FC.flip) {
+    el('fc-prev').addEventListener('click', function () { fcMove(-1); });
+    el('fc-flip-btn').addEventListener('click', fcFlip);
+    el('fc-next').addEventListener('click', function () { fcMove(1); });
+  } else {
+    el('fc-unk').addEventListener('click', function () { fcRate('unknown'); });
+    el('fc-knw').addEventListener('click', function () { fcRate('known'); });
+  }
+}
+
+function fcFlip() {
+  if (!FC) return;
+  FC.flip = !FC.flip;
+  renderFlashcard();
+}
+function fcMove(delta) {
+  if (!FC || !FC.cards.length) return;
+  FC.idx = (FC.idx + delta + FC.cards.length) % FC.cards.length;
+  FC.flip = false;
+  renderFlashcard();
+}
+function fcRate(kind) {
+  if (!FC || !FC.cur) return;
+  var key = String(FC.cur.w).toLowerCase();
+  if (kind === 'known') {
+    markKnown(key);
+    if (isUnknownBoxed(key)) { delete state.unknownBox[key]; saveState(state); }
+    toast('✅ 아는 단어로 뺐어요 · ' + FC.cur.w);
+    FC.cards.splice(FC.idx, 1);
+  } else if (kind === 'unknown') {
+    if (!state.unknownBox) state.unknownBox = {};
+    state.unknownBox[key] = new Date().toISOString();
+    saveState(state);
+    toast('📕 모르는 단어에 담았어요 · ' + FC.cur.w);
+    if (FC.cfg.excludeUnknown) FC.cards.splice(FC.idx, 1);
+    else FC.idx++;
+  } else if (kind === 'star') {
+    if (!state.star) state.star = {};
+    state.star[key] = new Date().toISOString();
+    saveState(state);
+    toast('★ 보관함에 담았어요');
+    FC.idx++;
+  }
+  FC.flip = false;
+  if (!FC.cards.length) {
+    toast('이 구간의 카드를 다 봤어요! 🎉');
+    renderFlashcardHome();
+    return;
+  }
+  if (FC.idx >= FC.cards.length) FC.idx = 0;
+  renderFlashcard();
+}
+
+/* ============================================================
  * 🧩 암기팁 빈칸 (tips.json) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
@@ -6996,8 +7307,8 @@ function tqPaint(focusNow) {
   html += '<p class="tq-tip" id="tq-tip"></p>';
   html += '<div id="tq-fb" class="tq-fb" hidden></div>';
   html += '<div class="row-mini">'
-    + '<button class="mini" type="button" id="tq-hint">초성 힌트</button>'
-    + '<button class="mini" type="button" id="tq-reveal">정답 보기</button>'
+    + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
+    + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
@@ -7013,10 +7324,13 @@ function tqPaint(focusNow) {
   inp.id = 'tq-input';
   inp.className = 'tq-blank';
   /* iOS 자동 수정·자동 대문자·맞춤법 검사를 꺼요 — 지운 글자가 되살아나는 걸 막아요 */
-  inp.setAttribute('autocomplete', 'off');
+  inp.name = 'tq_b_' + Math.random().toString(36).slice(2, 8);
+  inp.setAttribute('autocomplete', 'one-time-code');
   inp.setAttribute('autocapitalize', 'off');
   inp.setAttribute('autocorrect', 'off');
   inp.setAttribute('spellcheck', 'false');
+  inp.setAttribute('data-lpignore', 'true');
+  inp.setAttribute('data-form-type', 'other');
   inp.setAttribute('inputmode', 'text');
   inp.setAttribute('enterkeyhint', 'done');
   inp.setAttribute('aria-label', '빈칸에 뜻을 적어요');
@@ -7103,8 +7417,9 @@ function tqPaint(focusNow) {
   autoSpeakOnce('tq|' + it.i, it.w);
   /* 다음 카드로 넘어온 그 순간(키·버튼을 누른 사용자 제스처 안)에 바로 포커스를 넣어요.
    * setTimeout 안에서 부르면 iOS Safari·PWA에서는 가상 키보드가 올라오지 않아요. */
-  if (focusNow) tqFocusInput();
-  else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+  if (focusNow) {
+    setTimeout(function () { tqFocusInput(); }, 45);
+  } else if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
   }
 }
@@ -7241,6 +7556,7 @@ function tqKillIme() {
   if (!inp) return;
   if (inp._composing) TQ_IME_STALE = true;
   try { inp.value = ''; } catch (e) {}
+  try { inp.disabled = true; } catch (e) {}
   try { inp.readOnly = true; } catch (e) {}
   try { inp.blur(); } catch (e) {}
 }
