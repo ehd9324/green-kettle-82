@@ -1,0 +1,862 @@
+{
+ "school": "cau",
+ "schoolKo": "중앙대",
+ "year": 2022,
+ "kind": "학사·일반 공통",
+ "total": 40,
+ "minutes": 60,
+ "maxScore": 100,
+ "penalty": null,
+ "choices": 4,
+ "pointNote": "중앙대 편입 기출 원문 문제·정답",
+ "source": "중앙대 2022학년도 편입 영어",
+ "sourceDetail": "기출 원문 지문·선지·정답",
+ "answerGrade": "official",
+ "note": "",
+ "blocks": [
+  {
+   "id": "cau-2022-b1",
+   "passage": null,
+   "items": [
+    {
+     "no": 1,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The Red Cross emphasizes the need for courses in [u]natation[/u].",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "evacuation",
+      "philanthropy",
+      "swimming",
+      "fundraising"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b2",
+   "passage": null,
+   "items": [
+    {
+     "no": 2,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "His speeches were aimed at the [u]plebeian[/u] minds and emotions.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "patrician",
+      "common",
+      "lugubrious",
+      "cordial"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b3",
+   "passage": null,
+   "items": [
+    {
+     "no": 3,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I asked her how she dealt with [u]mavericks[/u] in that situation, the huffy, aloof, temperamental geniuses, who are so essential to the great sides.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "resilient",
+      "insolvent",
+      "irritated",
+      "resigned"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b4",
+   "passage": null,
+   "items": [
+    {
+     "no": 4,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I even asked him to pull some strings so that I could climb with an Indian expedition, and he [u]flatly[/u] said no.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "adamantly",
+      "pompously",
+      "falteringly",
+      "tremulously"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b5",
+   "passage": null,
+   "items": [
+    {
+     "no": 5,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I [u]seethe[/u] at the way this country is managed.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "simmer",
+      "rodomontade",
+      "jubilate",
+      "topple"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b6",
+   "passage": null,
+   "items": [
+    {
+     "no": 6,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Oddly, all officials seem [u]narked[/u] by this event.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "contented",
+      "unflinched",
+      "diverted",
+      "peeved"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b7",
+   "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은것을 고르시오.",
+   "items": [
+    {
+     "no": 7,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은것을 고르시오.",
+     "options": [
+      "A: Brian, is this camera what you’ve been looking for? B: Cool. It’s just the job!",
+      "A: Oh, It’s already 12:35. I have another appointment at 12:40. B: Must dash. Break a leg.",
+      "A: Shawn, I need your help this time. Can you give me a hand? B: In your dreams. Do you mind me asking?",
+      "A: All tech stocks will reach all time high! B: I can’t get my head round it. What’s your ground?"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 8,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은것을 고르시오.",
+     "options": [
+      "A: He is a good seller in the fish market, isn’t he? B: Yes, he often throws a red herring.",
+      "A: Jackson gives me the creeps. B: You bet! He always sleepwalks around at night.",
+      "A: I don’t know why he spent so much time doing nothing last week. B: Probably, he lost his bearings.",
+      "A: I think he is always punctual at work. B: Yes, his word is as good as his bond."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b8",
+   "passage": null,
+   "items": [
+    {
+     "no": 9,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The exhibition, ① [u]which is free but requires timed admission tickets[/u], ② [u]include[/u] cases dedicated to religion, performance, visual arts, social activism and other themes, ③ [u]whose contents[/u] will rotate regularly. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "which is free but requires timed admission tickets",
+      "include",
+      "whose contents",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b9",
+   "passage": null,
+   "items": [
+    {
+     "no": 10,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Burns ① [u]are currently treated[/u] with skin grafting, ② [u]which involves[/u] transplanting healthy skin from other parts of the body ③ [u]onto the wounds[/u]. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "are currently treated",
+      "which involves",
+      "onto the wounds",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b10",
+   "passage": null,
+   "items": [
+    {
+     "no": 11,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "As a result of the significant disruption that ① [u]was being caused[/u] by the COVID-19 pandemic, we are very aware that many researchers ② [u]will have difficulty in meeting[/u] the timelines ③ [u]associated with our peer review process[/u] during normal times. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "was being caused",
+      "will have difficulty in meeting",
+      "associated with our peer review process",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b11",
+   "passage": null,
+   "items": [
+    {
+     "no": 12,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "On December 10, 1948, the member states of the UN, who had been __________ to consider the Universal Declaration of Human Rights, voted overwhelmingly to adopt this document.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "convoked",
+      "conjectured",
+      "concocted",
+      "condoned"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b12",
+   "passage": null,
+   "items": [
+    {
+     "no": 13,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The duck-billed platypus of Australia and Tasmania is not __________ even though it is a mammal.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "avian",
+      "viviparous",
+      "hermaphroditic",
+      "vociferous"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b13",
+   "passage": null,
+   "items": [
+    {
+     "no": 14,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "__________ global geopolitics and an uncertain global economic situation combine to create an ever-changing supply and demand for oil, therefore driving oil prices to unpredictable and unprecedented levels.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "Volatile",
+      "Overweening",
+      "Baleful",
+      "Staunch"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b14",
+   "passage": null,
+   "items": [
+    {
+     "no": 15,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "At the Olympic Games, the fastest runners, highest jumpers, and most skillful divers win medals and worldwide __________.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "denunciation",
+      "accolade",
+      "congeniality",
+      "castigation"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b15",
+   "passage": null,
+   "items": [
+    {
+     "no": 16,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The pace of scientific growth has been __________ so much so that our age is frequently called the age of science and technology.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "ameliorated",
+      "accelerated",
+      "controlled",
+      "exhausted"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b16",
+   "passage": null,
+   "items": [
+    {
+     "no": 17,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The grouping of rocks according to the mode and place of their origin is the first step toward __________ of the ancient history of a region.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "concussion",
+      "appellation",
+      "conciliation",
+      "appreciation"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b17",
+   "passage": null,
+   "items": [
+    {
+     "no": 18,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The guy is __________ with vanity these days and boasting that he is sure to be a star.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "gentile",
+      "giddy",
+      "gratuitous",
+      "grudging"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b18",
+   "passage": null,
+   "items": [
+    {
+     "no": 19,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Such events, whereby requests are met with a full response, are rare, often accompanied by __________ and buck-passing.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "elucidation",
+      "gumption",
+      "prevarication",
+      "demotion"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b19",
+   "passage": null,
+   "items": [
+    {
+     "no": 20,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Pierre Paul Broca was a French pathologist and neurosurgeon who made the first great discovery regarding brain and language.\nHe discovered a certain area of the cortex that is involved with the production of speech; that part of the cortex bears his name, Broca’s area.\nBroca further noted that speech area is __________ the region of the motor cortex that controls the movement of the muscles of the articulators of speech.\nHe posited that speech is formulated in Broca’s area and then articulated via the motor area.\nSubsequent research __________ Broca’s theory.\nThe link between Broca’s area and the motor area was later shown to be the nerve fibers of the arcuate fasciculus.\nThe speech-production process would begin in Broca’s area, pass on through the arcuate fasciculus to the motor area and from there to the articulators of speech and vocalization.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "adjacent to ― substantiated",
+      "connected to ― refuted",
+      "accompanied by ― hypothesized",
+      "governed by ― heralded"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b20",
+   "passage": null,
+   "items": [
+    {
+     "no": 21,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Confucius also believed that governmental stability depended on well-educated officials.\nTo this end, he required his followers to study history and literature from the Zhou dynasty to determine the value of these subjects for government officials.\nSome of the students of Confucius compiled his sayings into the Analects, a work which also served to educate the Chinese __________.\nThe Han dynasty appreciated Confucian philosophy because it __________ order and submission to the government.\nThe civil service examination that developed during the Han dynasty was based on the Analects and the course of study developed by Confucius.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "bureaucracy ― supported",
+      "democracy ― upheld",
+      "aristocracy ― subverted",
+      "meritocracy ― convoyed"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b21",
+   "passage": null,
+   "items": [
+    {
+     "no": 22,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "It is commonplace, but nonetheless valid, to speak of current times as turbulent, divisive, and uncertain to an unprecedented extent; amidst this, culture is a complex term with a no less complex role to play in calming, resolving, or further __________ divided selves and societies.\nIs culture to be understood as being backward-looking, driving people into defensive enclaves in the face of hostility?\nOr can __________ culture and celebrating differences, along with a more vivid appreciation of the diverse lifeways and creative practices of others, actually serve as a unifying force?",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "widening ― extenuating",
+      "nullifying ― extolling",
+      "severing ― calibrating",
+      "polarizing ― accentuating"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b22",
+   "passage": null,
+   "items": [
+    {
+     "no": 23,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The loss of hope and the increasing brutalization are, unfortunately, not the only evils that have befallen Western civilization since 1914.\nAnother cause for the __________ of Western civilization is connected precisely with its greatest achievements.\nThe industrial revolution has led to a degree of material production which has given the vast majority of the peoples of the West a standard of living which would have seemed unthinkable to most observers a hundred years ago.\nHowever, the satisfaction of real and legitimate needs has changed into the creation and satisfaction of a powerful drive, namely, “commodity hunger.” Just as depressed individuals often are seized by a(n) __________ desire to buy things or in other cases to eat, modern man has a greedy hunger for possessing and using new things, a hunger which he rationalizes as an expression of his wish for a better life.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "evolution ― irresistible",
+      "deterioration ― compelling",
+      "stagnation ― feeble",
+      "pejoration ― bewildering"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b23",
+   "passage": null,
+   "items": [
+    {
+     "no": 24,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Early on, infants discriminate sounds regardless of whether or not these sounds are to be found in the surrounding adult language.\nThe innate perceptual abilities are then modified by exposure to the adult language.\nFor example, Werker and Tees showed that infants born into English-speaking families in Canada could make __________ distinctions present in Hindi at the age of six months, but this ability __________ over the next two months.\nAdults can learn to make these distinctions again, so this finding is more likely to reflect a reorganization of processes rather than complete loss of ability.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "sonal ― flourished",
+      "audiovisual ― intensified",
+      "acoustic ― lingered",
+      "phonetic ― declined"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b24",
+   "passage": null,
+   "items": [
+    {
+     "no": 25,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Teaching through the discussion of texts is based on a view of human experience that is really quite __________.\nThe idea is that as people live in the world, events befall them, evoking responses of one sort or another: a grandmother dies and they weep over her loss, recalling what she has meant in their lives; a child is born and they shout for joy, anticipating the warmth and companionship ahead.\nEach response that one has to situations is the consequence of relating it to present understanding―understanding that is, in turn, the consequence of relating events to prior understanding.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "commonsensical",
+      "agnostic",
+      "segmented",
+      "intractable"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b25",
+   "passage": null,
+   "items": [
+    {
+     "no": 26,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "As much as I found the trip exhilarating, I would not say it is for everyone.\nEco-tourism means responsible, low-impact travel, and generally involves some degree of ‘roughing-it.’ This trip is no exception.\nThree of the five nights were spent in hammocks, which did not suit everyone’s natural __________.\nYou must not be __________ to sun, sweat, mosquitoes, or bathing in rivers with little or no privacy.\nAt $1,500 per person for the week-long trip, it’s an excellent deal, but still prohibitively expensive for some people.\nIf you can afford it, and don’t mind a few ants in your pants, this trip will provide you with an incredibly unique experience that I guarantee you will never forget.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "contours ― averse",
+      "traits ― tolerable",
+      "configurations ― voracious",
+      "landscapes ― insensitive"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b26",
+   "passage": null,
+   "items": [
+    {
+     "no": 27,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The three mummified Egyptian animals—a cat, a snake, and a bird—remained shrouded in bandages, and mystery, for more than 2,000 years.\nBut a new 3D look inside is revealing deeper insights into how they lived and died.\nScientists utilized so-called micro-computer tomography (micro-CT) scanning, which creates 3D images by merging thousands of 2D x-ray projections from different angles.\nMicro-CT provides up to 100 times higher resolution than a typical medical CT scan, meaning the researchers could zoom in to uncover much finer details without damaging the delicate specimens.\nThe feline mummy appears to belong to an Egyptian domestic cat—younger than 5 months old, according to the presence of baby teeth.\nAn unhealed fracture below the jaw suggests the cat’s neck was broken either at or just after the time of death—possibly to keep the head upright during mummification.\nThe bird is most likely a Eurasian kestrel, with a damaged beak and left leg, researchers report.\nHowever, the leg was found sticking out from its wrappings, so this may have occurred sometime after its death.\nThe snake is a young Egyptian cobra, coiled into a tight bundle.\nIt was likely killed by a spinal fracture, which the team suspects occurred during a “whipping” procedure, in which the animals were held by the tail while their heads were beaten against the ground.\nDamage to the kidneys indicates the snake was dehydrated at the time of its death, highlighting the poor conditions in which it was kept.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "Findings from micro-CT overturned the existing hypothesis about the lives of the ancient Egyptian animals.",
+      "Digitalized technology showed that the Egyptian animals were sacrificed to the gods.",
+      "D x-ray unwrapped the survival skills the Egyptian animals had exercised.",
+      "Details of the old animal mummies in Egypt were detected by 3D imaging."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b27",
+   "passage": null,
+   "items": [
+    {
+     "no": 28,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Hinduism is a belief system that originated in India from the literature, traditions, and class system of the Aryan invaders.\nIn contrast to other world religions, Hinduism did not have a single founder.\nAs a result, the precepts and values of Hinduism developed gradually and embraced a variety of forms of worship.\nHinduism took the polytheistic gods of nature that had been central to the worship of the Brahmins, or priests, then changed their character to represent concepts.\nAccording to Hindu belief, everything in the world is part of a divine essence called Brahma.\nThe spirit of Brahma enters gods or different forms of one god.\nTwo forms of the Hindu deity are Vishnu, the preserver, and Shiva, the destroyer.\nA meaningful life is one that has found union with the divine soul.\nHinduism holds that this union is achieved through reincarnation, or the concept that after death the soul enters another human or an animal.\nThe person’s good or evil deeds in his or her personal life are that person’s karma.\nThose who die with good karma may be reincarnated into a higher caste, whereas those with evil karma might descend to a lower caste or become an animal.\nIf the soul lives a number of good lives, it is united with the soul of Brahma.\nUpon achieving this unification, or moksha, the soul no longer experiences worldly suffering.\nHinduism goes beyond a mystical emphasis to effect the everyday conduct of its followers.\nThe moral law, or dharma, serves as a guide to actions in this world.\nDharma emphasizes that human actions produce consequences and that each person has obligations to the family and community.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하는 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "Hinduism is one of the most dominant religions in India.",
+      "Aryan invaders first implanted monotheistic Hinduism to India.",
+      "The accumulation of good karma makes a person Hindu deity.",
+      "Hindu believers are conscious of dharma that guides their daily lives."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b28",
+   "passage": null,
+   "items": [
+    {
+     "no": 29,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The lively theoretical work and empirical research are going on these days in regard to questions about language touching human and nonhuman animals.\nThere is no doubt that many animals across a wide range of species, including rodents, primates, canids and birds, do things few scientists expected them to be able to do. __________ When even Noam Chomsky, long famous for his touching faith that the hard science of linguistics proves that people do it and animals don’t, becomes the object of his still pure colleagues’ ire for reconsidering the matter from another point of view, we know something big is happening in evolutionary comparative cognitive sciences, and language is on the menu.\nIn particular, MIT’s Chomsky and his Harvard colleagues, Marc Hauser and W.\nTecumseh Fitch, said in print, “However, we argue that the available data suggest a much stronger continuity between animals and humans with respect to speech than previously believed.\nWe argue that the continuity hypothesis thus deserves the status of a null hypothesis, which must be rejected by comparative work before any claims of uniqueness can be validated.\nFor now, this null hypothesis of no truly novel traits in the speech domain appears to stand.” That nicely turns the tables on what has to be proved!",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 빈 칸에 들어가기에 가장 적합한 것을 고 르시오.",
+     "passage": null,
+     "options": [
+      "These recently documented talents fuel conversations and arguments in several sciences as well as popular culture about what counts as language.",
+      "Academic attention has been paid to the questions and expressions of language in considering the doings of the great variety of animals and people alike.",
+      "The scientific study of mammals is crisscrossed with lines drawn between human and animal on the basis of what counts as language.",
+      "People end up better at language than animals, no matter how latitudinarian the framework for thinking about the matter is."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b29",
+   "passage": null,
+   "items": [
+    {
+     "no": 30,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "One complaint is “click fraud.” Advertisers make bids to place ads along the top and right-hand sides of Google search result pages.\nWhen potential customers click on an ad, Google collects a fee ranging from a few pennies to $30 or more, depending on how high the bidding went.\nAdvertisers worry that dishonest businesses click on a competitor’s ad to drive up their advertising costs.\nNon-Google websites can also cheat advertisers.\nTo extend its advertising reach, Google allows websites to display Google ads and split the fee when a visitor clicks on an ad.\n(A) Google prohibits website owners from clicking on an ad they host, but there is still room for mischief if a website owner uses different IP addresses to make fraudulent clicks.\n(B) But data mining through these fraudulent clicks can quickly provide information to advertisers.\n(C) Google obviously wants advertisers to continue buying ads and recognizes that advertisers will need to lower their bids in order to offset losses due to click fraud.\n(D) To reduce complaints, Google has continually improved its ability to spot fraudulent clicks and remove them before they are charged to the advertiser.\nBut critics contended that Google did not make a big enough effort to police click fraud and made huge profits from these clicks.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 가장 적합하지 않은문장을 고르시오.",
+     "passage": null,
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b30",
+   "passage": "Italy’s seminal position as a cultural cornucopia was magnified in 1748 by the discovery of the buried city of Pompeii.\nSuddenly genuine Roman works were being dug up daily, and the world could admire an entire ancient city.\n(A) Because of renewed interest in studying the ancients, art academies began to spring up around Europe and in the United States.\nArtists were trained in what the Academy viewed as the proper classical tradition—part of that training sent many artists to Rome to study works firsthand.\n(B) The discovery of Pompeii inspired art theorist Johann Winckelmann to publish The History of Ancient Art in 1764, which many consider the first art history book.\nWinckelmann heavily criticised the waning Rococo as decadent, and celebrated the ancients for their purity of form and crispness of execution.\n(C) The Salons had very traditional standards, insisting on artists employing a flawless technique with emphasis on established subjects executed with conventional perspective and drawing.\nHistory paintings, that is, those paintings dealing with historical, religious, or mythological subjects, were most prized.\nPortraits were next in importance, followed by landscapes, genre paintings, and then still lifes.\n(D) The French Academy, for example, showcased selected works by its members in an annual or biannual event called the Salon, so called because it was held in a large room, the Salon Carrè, in the Louvre.\nArt critics and judges would scout out the best of the current art scene, and accept a limited number of paintings for public view at the Salon.\nIf an artist received this critical endorsement, it meant his or her prestige greatly increased, as well as the value of his or her paintings.\nNo education was complete without a Grand Tour of Italy.\nUsually under the guidance of a connoisseur, the tour visited cities like Naples, Florence, Venice, and Rome.\nIt was here that people could immerse themselves in the lessons of the ancient world and perhaps collect an antiquity or two, or buy a work from a contemporary artist under the guidance of the connoisseur.\nThe blessings of the Neoclassical period were firmly entrenched in the mind of art professionals and educated amateurs.",
+   "items": [
+    {
+     "no": 31,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오.",
+     "passage": "Italy’s seminal position as a cultural cornucopia was magnified in 1748 by the discovery of the buried city of Pompeii.\nSuddenly genuine Roman works were being dug up daily, and the world could admire an entire ancient city.\n(A) Because of renewed interest in studying the ancients, art academies began to spring up around Europe and in the United States.\nArtists were trained in what the Academy viewed as the proper classical tradition—part of that training sent many artists to Rome to study works firsthand.\n(B) The discovery of Pompeii inspired art theorist Johann Winckelmann to publish The History of Ancient Art in 1764, which many consider the first art history book.\nWinckelmann heavily criticised the waning Rococo as decadent, and celebrated the ancients for their purity of form and crispness of execution.\n(C) The Salons had very traditional standards, insisting on artists employing a flawless technique with emphasis on established subjects executed with conventional perspective and drawing.\nHistory paintings, that is, those paintings dealing with historical, religious, or mythological subjects, were most prized.\nPortraits were next in importance, followed by landscapes, genre paintings, and then still lifes.\n(D) The French Academy, for example, showcased selected works by its members in an annual or biannual event called the Salon, so called because it was held in a large room, the Salon Carrè, in the Louvre.\nArt critics and judges would scout out the best of the current art scene, and accept a limited number of paintings for public view at the Salon.\nIf an artist received this critical endorsement, it meant his or her prestige greatly increased, as well as the value of his or her paintings.\nNo education was complete without a Grand Tour of Italy.\nUsually under the guidance of a connoisseur, the tour visited cities like Naples, Florence, Venice, and Rome.\nIt was here that people could immerse themselves in the lessons of the ancient world and perhaps collect an antiquity or two, or buy a work from a contemporary artist under the guidance of the connoisseur.\nThe blessings of the Neoclassical period were firmly entrenched in the mind of art professionals and educated amateurs.",
+     "options": [
+      "A) →(C) →(B) →(D)",
+      "A) →(D) →(B) →(C)",
+      "B) →(A) →(D) →(C)",
+      "B) →(D) →(A) →(C)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 32,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하는 것을 고르시오.",
+     "passage": "Italy’s seminal position as a cultural cornucopia was magnified in 1748 by the discovery of the buried city of Pompeii.\nSuddenly genuine Roman works were being dug up daily, and the world could admire an entire ancient city.\n(A) Because of renewed interest in studying the ancients, art academies began to spring up around Europe and in the United States.\nArtists were trained in what the Academy viewed as the proper classical tradition—part of that training sent many artists to Rome to study works firsthand.\n(B) The discovery of Pompeii inspired art theorist Johann Winckelmann to publish The History of Ancient Art in 1764, which many consider the first art history book.\nWinckelmann heavily criticised the waning Rococo as decadent, and celebrated the ancients for their purity of form and crispness of execution.\n(C) The Salons had very traditional standards, insisting on artists employing a flawless technique with emphasis on established subjects executed with conventional perspective and drawing.\nHistory paintings, that is, those paintings dealing with historical, religious, or mythological subjects, were most prized.\nPortraits were next in importance, followed by landscapes, genre paintings, and then still lifes.\n(D) The French Academy, for example, showcased selected works by its members in an annual or biannual event called the Salon, so called because it was held in a large room, the Salon Carrè, in the Louvre.\nArt critics and judges would scout out the best of the current art scene, and accept a limited number of paintings for public view at the Salon.\nIf an artist received this critical endorsement, it meant his or her prestige greatly increased, as well as the value of his or her paintings.\nNo education was complete without a Grand Tour of Italy.\nUsually under the guidance of a connoisseur, the tour visited cities like Naples, Florence, Venice, and Rome.\nIt was here that people could immerse themselves in the lessons of the ancient world and perhaps collect an antiquity or two, or buy a work from a contemporary artist under the guidance of the connoisseur.\nThe blessings of the Neoclassical period were firmly entrenched in the mind of art professionals and educated amateurs.",
+     "options": [
+      "The Grand Tour accompanied by a connoisseur expedited the discovery of Pompeii.",
+      "Johann Winckelmann was an avid supporter of the French Academy.",
+      "The Salons challenged the traditional artistic conventions and invited aesthetic criticism.",
+      "The Grand Tour of Italy was an important part in education of the Neoclassical period."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b31",
+   "passage": "Galileo attempted to use Copernican astronomy as a mathematician’s means of subverting Aristotelian cosmology.\nHe trampled on the usual (A)__________ between physics and mathematics by stressing that the natural philosopher had to take into account the discoveries of the mathematical astronomer, since they directly affected the content of the natural philosopher’s theorizing—the astronomer told the physicist what the phenomena were that required explanation.\nIn his Italian work known as Letters on Sunspots (1613), Galileo made this point strongly in arguing for the presence of variable blemishes on the Sun’s surface.\nThe Aristotelian heavens were held to be perfect and substantively unchanging; all they did was to wheel around eternally, exhibiting no generation of new things.\nThe marks first seen on the face of the Sun by Galileo and others in 1611 did not appear to show the permanence and cyclicity characteristic of (B)__________ bodies, and Galileo took the opportunity to argue that they were, in fact, dark blemishes that appeared, changed, and disappeared irregularly on the surface of the Sun.\nIt was important to the Aristotelian argument that the spots should be located precisely on the Sun’s surface itself.\nThe Jesuit Christoph Scheiner, Galileo’s main rival for the glory of their discovery, at first thought that the spots were actually composed of small bodies akin to moons, which orbited around the Sun in swarms so numerous as to elude, thus far, reduction to proper order.\nAccordingly, Galileo presented careful, geometrically couched observational reasoning to show, first of all, that there was an apparent shrinkage of the spots’ width as they moved across the face of the Sun from its centre towards the limb (and corresponding widening as they appeared from the other limb and approached the centre); and second, that this effect, interpreted as foreshortening when the spots were seen near the edges of the Sun’s disc, was consistent with their having a location on the very surface of the Sun itself.\nThe precise appearances, he argued, would be noticeably different if these necessarily flat patches were any distance above the Sun.\nGalileo’s argument leads to the following point: if it is established that the Sun’s surface is (C)__________ by dark patches that manifestly appear from nothing and ultimately vanish, then it becomes undeniable that there is, contrary to Aristotelian doctrine, generation and corruption in the heavens.\nGalileo thereby moved from a ‘mathematical’ explication of the external properties of things (here, the apparent size, shape, and motion of the sunspots) to a properly physical conclusion about the matter of the heavens.",
+   "items": [
+    {
+     "no": 33,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸 (A), (B), (C)에 들어가기에 가장 적합한 것을 고 르시오.",
+     "passage": "Galileo attempted to use Copernican astronomy as a mathematician’s means of subverting Aristotelian cosmology.\nHe trampled on the usual (A)__________ between physics and mathematics by stressing that the natural philosopher had to take into account the discoveries of the mathematical astronomer, since they directly affected the content of the natural philosopher’s theorizing—the astronomer told the physicist what the phenomena were that required explanation.\nIn his Italian work known as Letters on Sunspots (1613), Galileo made this point strongly in arguing for the presence of variable blemishes on the Sun’s surface.\nThe Aristotelian heavens were held to be perfect and substantively unchanging; all they did was to wheel around eternally, exhibiting no generation of new things.\nThe marks first seen on the face of the Sun by Galileo and others in 1611 did not appear to show the permanence and cyclicity characteristic of (B)__________ bodies, and Galileo took the opportunity to argue that they were, in fact, dark blemishes that appeared, changed, and disappeared irregularly on the surface of the Sun.\nIt was important to the Aristotelian argument that the spots should be located precisely on the Sun’s surface itself.\nThe Jesuit Christoph Scheiner, Galileo’s main rival for the glory of their discovery, at first thought that the spots were actually composed of small bodies akin to moons, which orbited around the Sun in swarms so numerous as to elude, thus far, reduction to proper order.\nAccordingly, Galileo presented careful, geometrically couched observational reasoning to show, first of all, that there was an apparent shrinkage of the spots’ width as they moved across the face of the Sun from its centre towards the limb (and corresponding widening as they appeared from the other limb and approached the centre); and second, that this effect, interpreted as foreshortening when the spots were seen near the edges of the Sun’s disc, was consistent with their having a location on the very surface of the Sun itself.\nThe precise appearances, he argued, would be noticeably different if these necessarily flat patches were any distance above the Sun.\nGalileo’s argument leads to the following point: if it is established that the Sun’s surface is (C)__________ by dark patches that manifestly appear from nothing and ultimately vanish, then it becomes undeniable that there is, contrary to Aristotelian doctrine, generation and corruption in the heavens.\nGalileo thereby moved from a ‘mathematical’ explication of the external properties of things (here, the apparent size, shape, and motion of the sunspots) to a properly physical conclusion about the matter of the heavens.",
+     "options": [
+      "A) classification ― (B) glacial ― (C) demised",
+      "A) demarcation ― (B) celestial ― (C) blemished",
+      "A) ramification ― (B) terrestrial ― (C) smudged",
+      "A) discrimination ― (B) heavenly ― (C) perished"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 34,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 없는것으로 가장 적합한 것 을 고르시오.",
+     "passage": "Galileo attempted to use Copernican astronomy as a mathematician’s means of subverting Aristotelian cosmology.\nHe trampled on the usual (A)__________ between physics and mathematics by stressing that the natural philosopher had to take into account the discoveries of the mathematical astronomer, since they directly affected the content of the natural philosopher’s theorizing—the astronomer told the physicist what the phenomena were that required explanation.\nIn his Italian work known as Letters on Sunspots (1613), Galileo made this point strongly in arguing for the presence of variable blemishes on the Sun’s surface.\nThe Aristotelian heavens were held to be perfect and substantively unchanging; all they did was to wheel around eternally, exhibiting no generation of new things.\nThe marks first seen on the face of the Sun by Galileo and others in 1611 did not appear to show the permanence and cyclicity characteristic of (B)__________ bodies, and Galileo took the opportunity to argue that they were, in fact, dark blemishes that appeared, changed, and disappeared irregularly on the surface of the Sun.\nIt was important to the Aristotelian argument that the spots should be located precisely on the Sun’s surface itself.\nThe Jesuit Christoph Scheiner, Galileo’s main rival for the glory of their discovery, at first thought that the spots were actually composed of small bodies akin to moons, which orbited around the Sun in swarms so numerous as to elude, thus far, reduction to proper order.\nAccordingly, Galileo presented careful, geometrically couched observational reasoning to show, first of all, that there was an apparent shrinkage of the spots’ width as they moved across the face of the Sun from its centre towards the limb (and corresponding widening as they appeared from the other limb and approached the centre); and second, that this effect, interpreted as foreshortening when the spots were seen near the edges of the Sun’s disc, was consistent with their having a location on the very surface of the Sun itself.\nThe precise appearances, he argued, would be noticeably different if these necessarily flat patches were any distance above the Sun.\nGalileo’s argument leads to the following point: if it is established that the Sun’s surface is (C)__________ by dark patches that manifestly appear from nothing and ultimately vanish, then it becomes undeniable that there is, contrary to Aristotelian doctrine, generation and corruption in the heavens.\nGalileo thereby moved from a ‘mathematical’ explication of the external properties of things (here, the apparent size, shape, and motion of the sunspots) to a properly physical conclusion about the matter of the heavens.",
+     "options": [
+      "Aristotelians believed that heavens were eternally wheeling around, showing no generation of something new.",
+      "For Galileo, Copernican astronomy was a useful mathematical means to change the traditional idea of Aristotelian cosmology.",
+      "Following Aristotelian way of using physics and mathematics, Galileo employed the two natural disciplines to explicate the matter of the heavens.",
+      "The careful observation of the dark marks changing on the Sun’s surface led Galileo to argue that Aristotelian cosmology was wrong."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b32",
+   "passage": "Mercury pollution is a global problem.\nEmissions from gold mining, coal burning, and other industrial processes travel through the atmosphere, eventually falling to Earth as rain or snow.\nThe poison can make its way to fish and the humans who eat them, where it can damage the developing nervous system, causing problems with memory and language in children exposed in the womb.\nWhen mercury lands in wetlands and lake sediment, microbes change the metallic element into a dangerous compound called methylmercury that builds up in food webs.\nConcentrations are highest in larger, predatory fish.\nPublic health agencies regularly test such fish in many lakes, sometimes leading to warnings to limit consumption.\n(A) To get a clear understanding, a large research project began an experiment in 2001 using a kind of chemical tracer: enriched stable isotopes of mercury.\nThese forms of the element behave the same way chemically, but they can be distinguished from typical mercury in the environment.\nFor 7 years, the researchers added one isotope of mercury to the water of Lake 658, part of a remote Canadian research station called the Experimental Lakes Area where 58 lakes and their watershed have been reserved for science.\nThey also sprayed different isotopes from an airplane onto the surrounding wetland and upland to study how it moves into the lake.\n(B) Since the 1980s, regulations to control air pollution have gradually lowered emissions of mercury in North America and Europe, but sources elsewhere are still increasing, particularly small-scale gold mining in Latin America and coal burning power plants in Asia.\nIn 2013, nations agreed to an international treaty, called the Minamata Convention on Mercury, that requires signers to ban mercury in products such as light bulbs and batteries, as well as reducing industrial emissions.\n(C) But how quickly do these measures have an effect?\nOne hurdle to answering that question has been the complicated behavior of mercury in ecosystems, which makes it hard to figure out how much of a given decline in mercury concentrations in fish is due to reductions in air pollution rather than to factors such as excessive nutrients, invasive species, and other ecological changes.\nSoon after the experiment began, isotopically labeled methylmercury began to accumulate in invertebrates living in the lake, such as zooplankton.\nIt also rose in yellow perch and other small fish that eat the zooplankton, and increased by about 40% in larger fish such as pike, which eat smaller fish.\nAfter the first 7 years of the experiment, the researchers stopped adding the isotopic mercury and continued to check the concentrations in the animals living in the lake.\nDuring the next 8 years of the study, concentrations of isotopic mercury dropped by up to 91% in the small fish.\nConcentrations also fell in populations of the larger fish.\nOnly a small amount of the mercury that was added to the surrounding land ended up in fish, and these levels also fell quickly.\nThe exact benefits to particular lakes will be difficult to predict, researchers say, because local conditions, such as the size of the surrounding watershed and rates of methylation, influence how much mercury ends up in fish.\nAnd even if all atmospheric emissions cease, some mercury—the legacy of past air pollution—will continue to enter lakes from the surrounding watershed.",
+   "items": [
+    {
+     "no": 35,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오.",
+     "passage": "Mercury pollution is a global problem.\nEmissions from gold mining, coal burning, and other industrial processes travel through the atmosphere, eventually falling to Earth as rain or snow.\nThe poison can make its way to fish and the humans who eat them, where it can damage the developing nervous system, causing problems with memory and language in children exposed in the womb.\nWhen mercury lands in wetlands and lake sediment, microbes change the metallic element into a dangerous compound called methylmercury that builds up in food webs.\nConcentrations are highest in larger, predatory fish.\nPublic health agencies regularly test such fish in many lakes, sometimes leading to warnings to limit consumption.\n(A) To get a clear understanding, a large research project began an experiment in 2001 using a kind of chemical tracer: enriched stable isotopes of mercury.\nThese forms of the element behave the same way chemically, but they can be distinguished from typical mercury in the environment.\nFor 7 years, the researchers added one isotope of mercury to the water of Lake 658, part of a remote Canadian research station called the Experimental Lakes Area where 58 lakes and their watershed have been reserved for science.\nThey also sprayed different isotopes from an airplane onto the surrounding wetland and upland to study how it moves into the lake.\n(B) Since the 1980s, regulations to control air pollution have gradually lowered emissions of mercury in North America and Europe, but sources elsewhere are still increasing, particularly small-scale gold mining in Latin America and coal burning power plants in Asia.\nIn 2013, nations agreed to an international treaty, called the Minamata Convention on Mercury, that requires signers to ban mercury in products such as light bulbs and batteries, as well as reducing industrial emissions.\n(C) But how quickly do these measures have an effect?\nOne hurdle to answering that question has been the complicated behavior of mercury in ecosystems, which makes it hard to figure out how much of a given decline in mercury concentrations in fish is due to reductions in air pollution rather than to factors such as excessive nutrients, invasive species, and other ecological changes.\nSoon after the experiment began, isotopically labeled methylmercury began to accumulate in invertebrates living in the lake, such as zooplankton.\nIt also rose in yellow perch and other small fish that eat the zooplankton, and increased by about 40% in larger fish such as pike, which eat smaller fish.\nAfter the first 7 years of the experiment, the researchers stopped adding the isotopic mercury and continued to check the concentrations in the animals living in the lake.\nDuring the next 8 years of the study, concentrations of isotopic mercury dropped by up to 91% in the small fish.\nConcentrations also fell in populations of the larger fish.\nOnly a small amount of the mercury that was added to the surrounding land ended up in fish, and these levels also fell quickly.\nThe exact benefits to particular lakes will be difficult to predict, researchers say, because local conditions, such as the size of the surrounding watershed and rates of methylation, influence how much mercury ends up in fish.\nAnd even if all atmospheric emissions cease, some mercury—the legacy of past air pollution—will continue to enter lakes from the surrounding watershed.",
+     "options": [
+      "B) →(A) →(C)",
+      "B) →(C) →(A)",
+      "C) →(A) →(B)",
+      "C) →(B) →(A)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 36,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": "Mercury pollution is a global problem.\nEmissions from gold mining, coal burning, and other industrial processes travel through the atmosphere, eventually falling to Earth as rain or snow.\nThe poison can make its way to fish and the humans who eat them, where it can damage the developing nervous system, causing problems with memory and language in children exposed in the womb.\nWhen mercury lands in wetlands and lake sediment, microbes change the metallic element into a dangerous compound called methylmercury that builds up in food webs.\nConcentrations are highest in larger, predatory fish.\nPublic health agencies regularly test such fish in many lakes, sometimes leading to warnings to limit consumption.\n(A) To get a clear understanding, a large research project began an experiment in 2001 using a kind of chemical tracer: enriched stable isotopes of mercury.\nThese forms of the element behave the same way chemically, but they can be distinguished from typical mercury in the environment.\nFor 7 years, the researchers added one isotope of mercury to the water of Lake 658, part of a remote Canadian research station called the Experimental Lakes Area where 58 lakes and their watershed have been reserved for science.\nThey also sprayed different isotopes from an airplane onto the surrounding wetland and upland to study how it moves into the lake.\n(B) Since the 1980s, regulations to control air pollution have gradually lowered emissions of mercury in North America and Europe, but sources elsewhere are still increasing, particularly small-scale gold mining in Latin America and coal burning power plants in Asia.\nIn 2013, nations agreed to an international treaty, called the Minamata Convention on Mercury, that requires signers to ban mercury in products such as light bulbs and batteries, as well as reducing industrial emissions.\n(C) But how quickly do these measures have an effect?\nOne hurdle to answering that question has been the complicated behavior of mercury in ecosystems, which makes it hard to figure out how much of a given decline in mercury concentrations in fish is due to reductions in air pollution rather than to factors such as excessive nutrients, invasive species, and other ecological changes.\nSoon after the experiment began, isotopically labeled methylmercury began to accumulate in invertebrates living in the lake, such as zooplankton.\nIt also rose in yellow perch and other small fish that eat the zooplankton, and increased by about 40% in larger fish such as pike, which eat smaller fish.\nAfter the first 7 years of the experiment, the researchers stopped adding the isotopic mercury and continued to check the concentrations in the animals living in the lake.\nDuring the next 8 years of the study, concentrations of isotopic mercury dropped by up to 91% in the small fish.\nConcentrations also fell in populations of the larger fish.\nOnly a small amount of the mercury that was added to the surrounding land ended up in fish, and these levels also fell quickly.\nThe exact benefits to particular lakes will be difficult to predict, researchers say, because local conditions, such as the size of the surrounding watershed and rates of methylation, influence how much mercury ends up in fish.\nAnd even if all atmospheric emissions cease, some mercury—the legacy of past air pollution—will continue to enter lakes from the surrounding watershed.",
+     "options": [
+      "The long-term experiment was supported by the international authorities to prevent mercury contamination.",
+      "Researchers analyzed the factors of raising the concentrations of mercury.",
+      "Lengthy experiment demonstrated environmental recovery by cutting mercury contamination.",
+      "Local conditions yielded the different results in terms of the concentrations of mercury."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b33",
+   "passage": "Before we come to our main topic―the questions of what freedom means to modern man, and why and how he tries to escape from it―we must first discuss a concept which may seem to be somewhat removed from actuality.\nIt is, however, a premise necessary for the understanding of the analysis of freedom in modern society.\nI mean the concept that freedom characterizes human existence as such, and furthermore that its meaning changes according to the degree of man’s awareness and conception of himself as an independent separate being.\n(A) In the life history of an individual we find the same process.\nA child is born when it is no longer one with its mother and becomes a biological entity separate from her.\nYet, while this biological separation is the beginning of individual human existence, the child remains functionally one with its mother for a considerable period.\n(B) The social history of man started with his emerging from a state of oneness with the natural world to an awareness of himself as an entity separate from surrounding nature and men.\nYet this awareness remained very dim over long periods of history.\nThe individual continued to be closely tied to the natural and social world from which he emerged; while being partly aware of himself as a separate entity, he felt also part of the world around him.\nThe growing process of the emergence of the individual from his original ties, a process which we may call “individualism,” seems to have reached its peak in modern history in the centuries between the Reformation and the present.\n(C) To the degree to which the individual, figuratively speaking, has not yet completely severed the (a)__________ cord which fastens him to the outside world, he lacks freedom; but these ties give him security and a feeling of belonging and of being rooted somewhere.\nI wish to call these ties that exist before the process of individuation has resulted in the complete emergence of an individual “primary ties.” They are organic in the sense that they are a part of normal human development; they imply a lack of individuality, but they also give security and orientation to the individual.\nThey are the ties that connect the child with its mother, the member of a primitive community with his clan and nature, or the medieval man with the Church and his social caste.\nOnce the stage of complete individuation is reached and the individual is free from these primary ties, he is confronted with a new task: to orient and root himself in the world and to find security in other ways than those which were characteristic of his (b)__________ existence.\nFreedom then has a different meaning from the one it had before this stage of evolution is reached.",
+   "items": [
+    {
+     "no": 37,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오",
+     "passage": "Before we come to our main topic―the questions of what freedom means to modern man, and why and how he tries to escape from it―we must first discuss a concept which may seem to be somewhat removed from actuality.\nIt is, however, a premise necessary for the understanding of the analysis of freedom in modern society.\nI mean the concept that freedom characterizes human existence as such, and furthermore that its meaning changes according to the degree of man’s awareness and conception of himself as an independent separate being.\n(A) In the life history of an individual we find the same process.\nA child is born when it is no longer one with its mother and becomes a biological entity separate from her.\nYet, while this biological separation is the beginning of individual human existence, the child remains functionally one with its mother for a considerable period.\n(B) The social history of man started with his emerging from a state of oneness with the natural world to an awareness of himself as an entity separate from surrounding nature and men.\nYet this awareness remained very dim over long periods of history.\nThe individual continued to be closely tied to the natural and social world from which he emerged; while being partly aware of himself as a separate entity, he felt also part of the world around him.\nThe growing process of the emergence of the individual from his original ties, a process which we may call “individualism,” seems to have reached its peak in modern history in the centuries between the Reformation and the present.\n(C) To the degree to which the individual, figuratively speaking, has not yet completely severed the (a)__________ cord which fastens him to the outside world, he lacks freedom; but these ties give him security and a feeling of belonging and of being rooted somewhere.\nI wish to call these ties that exist before the process of individuation has resulted in the complete emergence of an individual “primary ties.” They are organic in the sense that they are a part of normal human development; they imply a lack of individuality, but they also give security and orientation to the individual.\nThey are the ties that connect the child with its mother, the member of a primitive community with his clan and nature, or the medieval man with the Church and his social caste.\nOnce the stage of complete individuation is reached and the individual is free from these primary ties, he is confronted with a new task: to orient and root himself in the world and to find security in other ways than those which were characteristic of his (b)__________ existence.\nFreedom then has a different meaning from the one it had before this stage of evolution is reached.",
+     "options": [
+      "A) →(B) →(C)",
+      "A) →(C) →(B)",
+      "B) →(A) →(C)",
+      "C) →(B) →(A)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 38,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸 (a)와 (b)에 들어가기에 가장 적합한 것을 고르 시오.",
+     "passage": "Before we come to our main topic―the questions of what freedom means to modern man, and why and how he tries to escape from it―we must first discuss a concept which may seem to be somewhat removed from actuality.\nIt is, however, a premise necessary for the understanding of the analysis of freedom in modern society.\nI mean the concept that freedom characterizes human existence as such, and furthermore that its meaning changes according to the degree of man’s awareness and conception of himself as an independent separate being.\n(A) In the life history of an individual we find the same process.\nA child is born when it is no longer one with its mother and becomes a biological entity separate from her.\nYet, while this biological separation is the beginning of individual human existence, the child remains functionally one with its mother for a considerable period.\n(B) The social history of man started with his emerging from a state of oneness with the natural world to an awareness of himself as an entity separate from surrounding nature and men.\nYet this awareness remained very dim over long periods of history.\nThe individual continued to be closely tied to the natural and social world from which he emerged; while being partly aware of himself as a separate entity, he felt also part of the world around him.\nThe growing process of the emergence of the individual from his original ties, a process which we may call “individualism,” seems to have reached its peak in modern history in the centuries between the Reformation and the present.\n(C) To the degree to which the individual, figuratively speaking, has not yet completely severed the (a)__________ cord which fastens him to the outside world, he lacks freedom; but these ties give him security and a feeling of belonging and of being rooted somewhere.\nI wish to call these ties that exist before the process of individuation has resulted in the complete emergence of an individual “primary ties.” They are organic in the sense that they are a part of normal human development; they imply a lack of individuality, but they also give security and orientation to the individual.\nThey are the ties that connect the child with its mother, the member of a primitive community with his clan and nature, or the medieval man with the Church and his social caste.\nOnce the stage of complete individuation is reached and the individual is free from these primary ties, he is confronted with a new task: to orient and root himself in the world and to find security in other ways than those which were characteristic of his (b)__________ existence.\nFreedom then has a different meaning from the one it had before this stage of evolution is reached.",
+     "options": [
+      "navel ― egocentric",
+      "spinal ― epistemological",
+      "funiculus ― ontological",
+      "umbilical ― preindividualistic"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2022-b34",
+   "passage": "A tree’s annual growth rings reveal how it has flourished—or floundered—over time, with the size of the rings indicating years of health or hardship.\nBut sometimes nature (A) throws a wrench into the works, and a tree will form more than one growth ring in a year.\nNow, such “false rings,” found in trees along the U.S. Gulf Coast, have been linked to hurricanes, researchers report recently.\nWith tree ring records stretching back more than 1,000 years, the team is preparing to examine how the frequency of historic storms compares with our modern, warming world.\nClay Tucker, a geographer and his colleagues spent much of 2020 and this year wading and canoeing through stands of bald cypress trees across three river basins in coastal Mississippi, Alabama, and Florida.\nThe team extracted pencil-width cores of wood from roughly 120 trees—a way to exhume a tree ring record (B) without hurting the trees, Tucker says.\n“A woodpecker would do more damage.” Back in the laboratory, the researchers examined the cores under a microscope to look for false rings, which form when a tree that’s stopped growing for the season is suddenly kick-started out of dormancy.\nOne common trigger for a secondary growth spurt is flooding, Tucker says.\n“The tree doesn’t know it’s not spring.” Next, Tucker and his colleagues linked 20 instances of false rings since 1932 with big floods, as recorded by stream gauges.\nRoughly 80% of those “flood years” had also experienced an accompanying tropical storm or hurricane, the team reports.\nThat makes sense, Tucker says, because streamflow is (C) rarely linked to storm-related rainfall.\n“Water resources in the southeastern United States depend on hurricanes.” Dave Stahle, a geoscientist at the University of Arkansas, who was not involved in the find, says the strong association between false rings and storms will help scientists solve a fundamental question: Has the frequency of hurricanes making landfall gone up or down over time?\nSome research suggests we might see more hurricanes as the climate warms.\nBut firming up that hypothesis will require a hurricane record that goes further back in time, Stahle says.\nThe new bald cypress record should offer exactly that, Tucker says.\nThe team is about to start analyzing its core samples, some of which contain wood more than 1,000 years old.\nThe researchers are also looking forward to combining their measurements with another proxy record of hurricanes: storm-tossed sediments.\nTree rings have the advantage of being annual, but sediment records (D) stretch further into the past, Tucker says.\n“Maybe we can marry the two.”",
+   "items": [
+    {
+     "no": 39,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 논지의 흐름상 가장 적합하지 않은것을 고르시오.",
+     "passage": "A tree’s annual growth rings reveal how it has flourished—or floundered—over time, with the size of the rings indicating years of health or hardship.\nBut sometimes nature (A) throws a wrench into the works, and a tree will form more than one growth ring in a year.\nNow, such “false rings,” found in trees along the U.S. Gulf Coast, have been linked to hurricanes, researchers report recently.\nWith tree ring records stretching back more than 1,000 years, the team is preparing to examine how the frequency of historic storms compares with our modern, warming world.\nClay Tucker, a geographer and his colleagues spent much of 2020 and this year wading and canoeing through stands of bald cypress trees across three river basins in coastal Mississippi, Alabama, and Florida.\nThe team extracted pencil-width cores of wood from roughly 120 trees—a way to exhume a tree ring record (B) without hurting the trees, Tucker says.\n“A woodpecker would do more damage.” Back in the laboratory, the researchers examined the cores under a microscope to look for false rings, which form when a tree that’s stopped growing for the season is suddenly kick-started out of dormancy.\nOne common trigger for a secondary growth spurt is flooding, Tucker says.\n“The tree doesn’t know it’s not spring.” Next, Tucker and his colleagues linked 20 instances of false rings since 1932 with big floods, as recorded by stream gauges.\nRoughly 80% of those “flood years” had also experienced an accompanying tropical storm or hurricane, the team reports.\nThat makes sense, Tucker says, because streamflow is (C) rarely linked to storm-related rainfall.\n“Water resources in the southeastern United States depend on hurricanes.” Dave Stahle, a geoscientist at the University of Arkansas, who was not involved in the find, says the strong association between false rings and storms will help scientists solve a fundamental question: Has the frequency of hurricanes making landfall gone up or down over time?\nSome research suggests we might see more hurricanes as the climate warms.\nBut firming up that hypothesis will require a hurricane record that goes further back in time, Stahle says.\nThe new bald cypress record should offer exactly that, Tucker says.\nThe team is about to start analyzing its core samples, some of which contain wood more than 1,000 years old.\nThe researchers are also looking forward to combining their measurements with another proxy record of hurricanes: storm-tossed sediments.\nTree rings have the advantage of being annual, but sediment records (D) stretch further into the past, Tucker says.\n“Maybe we can marry the two.”",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 40,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": "A tree’s annual growth rings reveal how it has flourished—or floundered—over time, with the size of the rings indicating years of health or hardship.\nBut sometimes nature (A) throws a wrench into the works, and a tree will form more than one growth ring in a year.\nNow, such “false rings,” found in trees along the U.S. Gulf Coast, have been linked to hurricanes, researchers report recently.\nWith tree ring records stretching back more than 1,000 years, the team is preparing to examine how the frequency of historic storms compares with our modern, warming world.\nClay Tucker, a geographer and his colleagues spent much of 2020 and this year wading and canoeing through stands of bald cypress trees across three river basins in coastal Mississippi, Alabama, and Florida.\nThe team extracted pencil-width cores of wood from roughly 120 trees—a way to exhume a tree ring record (B) without hurting the trees, Tucker says.\n“A woodpecker would do more damage.” Back in the laboratory, the researchers examined the cores under a microscope to look for false rings, which form when a tree that’s stopped growing for the season is suddenly kick-started out of dormancy.\nOne common trigger for a secondary growth spurt is flooding, Tucker says.\n“The tree doesn’t know it’s not spring.” Next, Tucker and his colleagues linked 20 instances of false rings since 1932 with big floods, as recorded by stream gauges.\nRoughly 80% of those “flood years” had also experienced an accompanying tropical storm or hurricane, the team reports.\nThat makes sense, Tucker says, because streamflow is (C) rarely linked to storm-related rainfall.\n“Water resources in the southeastern United States depend on hurricanes.” Dave Stahle, a geoscientist at the University of Arkansas, who was not involved in the find, says the strong association between false rings and storms will help scientists solve a fundamental question: Has the frequency of hurricanes making landfall gone up or down over time?\nSome research suggests we might see more hurricanes as the climate warms.\nBut firming up that hypothesis will require a hurricane record that goes further back in time, Stahle says.\nThe new bald cypress record should offer exactly that, Tucker says.\nThe team is about to start analyzing its core samples, some of which contain wood more than 1,000 years old.\nThe researchers are also looking forward to combining their measurements with another proxy record of hurricanes: storm-tossed sediments.\nTree rings have the advantage of being annual, but sediment records (D) stretch further into the past, Tucker says.\n“Maybe we can marry the two.”",
+     "options": [
+      "False tree rings are important clues to years of health for the tree.",
+      "False tree rings could inform researchers of the geometrical information.",
+      "False tree rings could provide the record of historic hurricanes and floods.",
+      "False tree rings are resources indicating the track of the historic storms."
+     ],
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

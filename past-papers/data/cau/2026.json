@@ -1,0 +1,856 @@
+{
+ "school": "cau",
+ "schoolKo": "중앙대",
+ "year": 2026,
+ "kind": "학사·일반 공통",
+ "total": 40,
+ "minutes": 60,
+ "maxScore": 100,
+ "penalty": null,
+ "choices": 4,
+ "pointNote": "중앙대 편입 기출 원문 문제·정답",
+ "source": "중앙대 2026학년도 편입 영어",
+ "sourceDetail": "기출 원문 지문·선지·정답",
+ "answerGrade": "official",
+ "note": "",
+ "blocks": [
+  {
+   "id": "cau-2026-b1",
+   "passage": null,
+   "items": [
+    {
+     "no": 1,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Throughout prolonged negotiations, he remained notably [u]obdurate[/u] in his refusal to alter his position.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "circumspect",
+      "intransigent",
+      "conciliatory",
+      "introversive"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b2",
+   "passage": null,
+   "items": [
+    {
+     "no": 2,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "This was the second [u]munificent[/u] endowment that the gallery has received this year.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "mundane",
+      "generous",
+      "gorgeous",
+      "magnificent"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b3",
+   "passage": null,
+   "items": [
+    {
+     "no": 3,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "During ascent in the water column, the angular rough shark rapidly elevated the leading pectoral fin edge, and [u]undulated[/u] the posterior half of its body rapidly.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "waved",
+      "contracted",
+      "stiffened",
+      "straightened"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b4",
+   "passage": null,
+   "items": [
+    {
+     "no": 4,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The rest of the book is filled with a [u]diatribe[/u] against processed pet foods and popular dog trainers who have been on television.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "paean",
+      "panegyric",
+      "tirade",
+      "valedictory"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b5",
+   "passage": null,
+   "items": [
+    {
+     "no": 5,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Freed of print’s [u]strictures[/u], we are finding many new and sometimes better ways to gather and share information.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "accretions",
+      "proscriptions",
+      "contingencies",
+      "circumlocutions"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b6",
+   "passage": null,
+   "items": [
+    {
+     "no": 6,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "[u]Fatuous[/u] oratory and bombast are particularly good candidates for the cartoon’s brand of parody.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "inane",
+      "sententious",
+      "didactic",
+      "pretentious"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b7",
+   "passage": null,
+   "items": [
+    {
+     "no": 7,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The ambassador’s diplomatic rhetoric only resulted in [u]exacerbating[/u] the already fragile relationship.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "mollifying",
+      "absolving",
+      "prevaricating",
+      "embittering"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b8",
+   "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+   "items": [
+    {
+     "no": 8,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: Ever since the promotion, she’s really been feeling her oats. B: I know. She’s much more confident and assertive these days.",
+      "A: She finally let the cat out of the bag during the meeting. B: Well, secrets have a way of surfacing sooner or later.",
+      "A: You know, Sally’s always skating on thin ice with those remarks. B: Right. She’s been remarkably consistent in her judgment.",
+      "A: I wouldn’t count on her support. She tends to sit on the fence. B: Yes. She rarely commits herself until circumstances force her hand."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 9,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: You still haven’t told your girlfriend you lost her favorite necklace, have you? B: No... But tonight I’m finally going to come clean and face the music.",
+      "A: You look like you’re on cloud nine—what happened? B: I was trying to keep it secret, but fine, I’ll spill the beans: I got the job.",
+      "A: Why do you and your sister always end up arguing about politics every family dinner? B: Unfortunately, we don’t see eye to eye on anything.",
+      "A: They’re scraping the bottom of the barrel for new employees. B: That makes sense—they’re carefully selecting only the very best candidates."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b9",
+   "passage": null,
+   "items": [
+    {
+     "no": 10,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The demographic policy ① [u]offers[/u] a powerful few enormous influence, enabling them ② [u]to dispense with[/u] traditional forms of governance and ③ [u]buying off[/u] interfering government officials. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분 이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "offers",
+      "to dispense with",
+      "buying off",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b10",
+   "passage": null,
+   "items": [
+    {
+     "no": 11,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Those who ① [u]propagated[/u] ever more radical solutions were, like so many revolutionary zealots, ② [u]consumed by[/u] the forces they ③ [u]had been unleashed[/u]. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분 이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "propagated",
+      "consumed by",
+      "had been unleashed",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b11",
+   "passage": null,
+   "items": [
+    {
+     "no": 12,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "In contemporary books about language, writers often warn that certain words, whose meanings ① [u]appear fixed[/u], ② [u]shifts[/u] over time, so that their original sense is not only eroded but also ③ [u]occasionally subverted[/u]. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분 이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "appear fixed",
+      "shifts",
+      "occasionally subverted",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b12",
+   "passage": null,
+   "items": [
+    {
+     "no": 13,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Kant maintained that the human mind does not merely register sensory data but actively organizes experience through innate cognitive frameworks.\nKnowledge, therefore, is __________ rather than passively accumulated.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "fortuitous",
+      "constitutive",
+      "derivative",
+      "phenomenal"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b13",
+   "passage": null,
+   "items": [
+    {
+     "no": 14,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Although modern machine-learning models can outperform humans in specific domains, they remain fundamentally __________, excelling under constrained conditions while failing to adapt across contexts.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "poignant",
+      "circumscribed",
+      "epiphanic",
+      "ostracized"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b14",
+   "passage": null,
+   "items": [
+    {
+     "no": 15,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Gothic cathedrals employed soaring verticality and intricate structural systems to evoke a sense of the __________, directing the viewer’s gaze beyond the material realm.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "quotidianity",
+      "jurisprudence",
+      "transcendence",
+      "egocentricity"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b15",
+   "passage": null,
+   "items": [
+    {
+     "no": 16,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "I remember the bouquet of that wine as though I had discovered it this very moment—__________ of wood violets, with a ruby-jewel color and a silky, velvet, wrap-around taste.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "redolent",
+      "emblematic",
+      "mercurial",
+      "apocryphal"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b16",
+   "passage": null,
+   "items": [
+    {
+     "no": 17,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Wildflowers compete with grass for growing space, and so we first needed to reduce the amount of grass in the area, so it was mowed and __________ by a contractor.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "scarified",
+      "fertilized",
+      "compacted",
+      "irrigated"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b17",
+   "passage": null,
+   "items": [
+    {
+     "no": 18,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The video pulled back the curtain, exposing the backstage __________ characteristic of politics behind closed doors.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "epitaphs",
+      "machicolations",
+      "epicenes",
+      "machinations"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b18",
+   "passage": null,
+   "items": [
+    {
+     "no": 19,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "When there are no arguments with which to impugn a doctrine, it is easy to attack it with ridicule and __________.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "sagacity",
+      "candor",
+      "probity",
+      "scurrility"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b19",
+   "passage": null,
+   "items": [
+    {
+     "no": 20,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Employers can hire migrants on open work visas while on the stand-down list.\nWhen the stand-down ends, the employers must show they have __________ the matter and done what is needed to stop it from happening again.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "rectified",
+      "redacted",
+      "resented",
+      "reasserted"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b20",
+   "passage": null,
+   "items": [
+    {
+     "no": 21,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Many who pride themselves on refined judgment mistake familiarity for depth.\nThey accumulate opinions and conventions, displaying an apparent __________ for what is celebrated, yet their understanding remains curiously untouched by inward transformation.\nTheir refinement is often __________, confined to isolated areas of expertise, leaving the broader moral sensibility undeveloped.\nAs a result, they fail to recognize that genuine form arises not from external arrangement alone but from an intimate correspondence between idea and expression.\nIn such minds, the material realm is treated as autonomous, severed from the operations of thought and intention.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "penchant — corporealized",
+      "intuition — consensual",
+      "reverence — coincidental",
+      "predilection — compartmentalized"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b21",
+   "passage": null,
+   "items": [
+    {
+     "no": 22,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Early structural linguistics treated language as a self-contained system governed by internal rules, largely independent of social context or speaker intention.\nMeaning was assumed to arise from the formal relations among linguistic elements rather than from usage.\nLater approaches, however, challenged this view by emphasizing the __________ nature of language, arguing that linguistic forms take shape through interaction and practice.\nFrom this perspective, grammar is not a fixed blueprint but a __________ outcome of repeated communicative activity.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "derivative — substituted",
+      "endogamous — predictive",
+      "emergent — sedimented",
+      "stipulative — prescriptive"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b22",
+   "passage": null,
+   "items": [
+    {
+     "no": 23,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Classical sociologists were deeply concerned with the ways in which modern social structures shape individual consciousness and constrain personal agency.\nRather than conceiving social order as the cumulative outcome of individual preferences, thinkers such as Émile Durkheim argued that social facts possess an objective existence independent of personal will.\nThese facts, manifested in norms, institutions, and collective representations, exercise a __________ influence over individuals, compelling conformity even in the absence of overt enforcement.\nIn highly differentiated societies, this influence rarely appears as external constraint.\nInstead, it becomes progressively __________, embedded within habitual practices, linguistic conventions, and taken-for-granted expectations that come to appear natural rather than socially constructed.\nConsequently, individuals often experience social constraints not as imposed limitations but as a(n) __________ dimension of everyday life, one that structures perception and action without attracting conscious scrutiny.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "coercive — internalized — unreflective",
+      "volitional — ostensible — contingent",
+      "fragmentary — discursive — unconscious",
+      "repressive — reified — contestable"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b23",
+   "passage": null,
+   "items": [
+    {
+     "no": 24,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Long retired as I have been, from the ways of intriguing, ambitious men, I have still Sir, in my retirement, a longing after a good name;―nay, it is the “immediate jewel of my soul,” and as an injured man, a __________ Whig, and a Gentleman, I hope your Excellency will deliver up to Justice, and to shame, the branders of my reputation, the filchers of my good name, so that I may strike at the root of the slander, and thereby be enabled to do myself Justice, by removing the __________, and convincing your Excellency and the world, of my innocence, and the purity of my principles, and the baseness and depravity of those of my enemies.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "felicitated — odium",
+      "traduced — opprobrium",
+      "sanctified — ignominy",
+      "sublimed — approbation"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b24",
+   "passage": null,
+   "items": [
+    {
+     "no": 25,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "There are, of course, Medieval, Renaissance and Orientalist Qurans that we will―we must―dismiss out of hand because their translators actually had an __________ reason behind the task, namely, to assure their fellow Christians of the superiority of Christianity over Islam.\nIn fact, Martin Luther, the German theologian who was the __________ of the 16th century Protestant Reformation, encouraged his followers to study the Quran in order to “read the writings of the enemy.”",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "invidious — catalyst",
+      "amenable — harbinger",
+      "impartial — incendiary",
+      "altruistic — detractor"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b25",
+   "passage": null,
+   "items": [
+    {
+     "no": 26,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The history of architecture can become a story about different styles of building.\nOne set of shapes gradually transformed into another over the course of time.\nThis type of history makes it sound as if there is in architectural forms a will to evolve and develop.\nTraditions grow up, and the architects keep trying out new possibilities, some of which are seen as improvements and are copied by others, before being improved upon in their turn.\nThis approach can lead to a __________ with stylistic analysis that can lose sight of the fact that there is a practical rationale to building.\nIt can also lead to the setting aside of the social and economic issues, which can be interesting, and which are sometimes certainly the most important aspects of a building.\nThere is also the complicating fact that things look different from close at hand and from a distance.\nWhat looks to us like a gradual change across the course of centuries might well have been a much less __________ process at the time.\nIt is always unusual for people to change their ways of doing things, and often what happens when a new idea takes over is that a generation of people grows old and inactive, while younger people inculcated with the new idea take up the tools.\nWhether the change looks gradual or abrupt may depend on how far we are from the event.\nTragedy is farce in __________.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "familiarity — ill-founded — distance",
+      "self-absorption — irregular — afterthought",
+      "preoccupation — even-tempered — close-up",
+      "co-optation — gradual — here-and-now"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b26",
+   "passage": null,
+   "items": [
+    {
+     "no": 27,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "David Hockney’s move to Los Angeles in the 1960s was pivotal.\nThe city’s sunlight, architecture, and lifestyle provided a fresh perspective that fueled his creativity.\n(A) His swimming pool paintings, such as A Bigger Splash, captured the fluidity and stillness of water with remarkable precision.\nThese works inspired his additional Pool Made with Paper series and Lithograph of Water Made with Blue Lines series.\nThroughout the 1970s and 1980s, Hockney expanded his artistic reach, moving beyond poolside imagery to focus on portraiture and experimental photography.\nHis Joiners series, which stitched together multiple Polaroid photographs to create composite images, challenged traditional notions of perspective and time.\nHe also experimented with landscapes, producing intricate works inspired by the Yorkshire countryside.\n(B) Hockney’s later career has been defined by an embrace of digital technology.\nHis iPad paintings, particularly those depicting the changing seasons in Yorkshire, showcase his continued interest in color, light, and the passage of time.\nWorks like The Arrival of Spring highlight his ability to blend traditional landscape painting with modern digital tools.\n(C) Additionally, his Yosemite series, created using an iPad, captures the grandeur of nature in a way that remains both innovative and deeply connected to artistic traditions.\nHis flower compositions further illustrate his mastery of color and form, reinforcing his status as a pioneering force in contemporary art.\n(D)",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 아래의 문장이 들어가기에 가장 적합한 곳을 고르시오. These periods solidified Hockney’s reputation as an artist unafraid to push the boundaries of representation and perception.",
+     "passage": null,
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b27",
+   "passage": null,
+   "items": [
+    {
+     "no": 28,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "William Gibson’s writing is extraordinarily prescient about the impact of technologically produced virtual spaces on notions of identity and reality coming, as Neuromancer and the early stories and novels do, before the spread of computing technology and the inauguration of the World Wide Web.\nIt is only subsequently that Gibson’s cyberspace has become synonymous with the electrical-digital zone in which much of the world’s commerce, communication, information and leisure is conducted.\nThe questioning of identity that is central to Gibson’s work can be equated with the questioning that Baudrillard raises with his assertion of the ‘screen and network’ as the crucial sites of postmodern identity.\nThis is what Scott Bukatman describes as ‘terminal identity,’ the interface with the screen at which and through which traditional conceptions of identity are disrupted and reconfigured.\nAll identity in Gibson’s cyberpunk writing is constructed through technology, the technological medium of communication and commerce determines identity and, as Baudrillard puts it, ‘being is convertible into infinite forms, and values of identity are constituted primarily through the manipulation of technology.’",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 주제로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "An analysis of narrative techniques and genre conventions in cyberpunk literature.",
+      "An exploration of how technologically produced virtual spaces reshape concepts of human identity.",
+      "A critical evaluation of Baudrillard’s screen theory and its influence on Gibson’s postmodern identity.",
+      "A historical overview of the evolution of personal identity in the context of advancing digital commerce and global networks."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b28",
+   "passage": "Weight-loss pills that harness the same mechanism as the wildly popular drugs Wegovy and Ozempic are coming to the U.S. On Monday Novo Nordisk announced that the U.S. Food and Drug Administration (FDA) approved its oral glucagon-like peptide 1 (GLP-1) medication for weight loss and obesity in adults.\nIt’s a milestone for the industry, which has struggled to make effective pill versions of the weight-loss injections for years.\nMost people are more comfortable taking a pill than regularly injecting themselves, says Daniel Drucker, an endocrinologist at the University of Toronto, who previously consulted for Novo Nordisk.\n“It’s just good to have more options for people,” he says.\n(A)At the same time, the pills could greatly improve access to the medication by lowering costs—the injections can cost hundreds of dollars per month out of pocket.\n“Pills are also easier to transport and produce,” says Rozalina McCoy, an endocrinologist and internist at the University of Maryland, adding that she hopes the new FDA approval will increase access to the drugs.\nPrior to that approval, Novo Nordisk, which also makes the injectable semaglutide drugs Ozempic and Wegovy, had seen promising results from its trials of the weight-loss pill, which will also be sold under the brand name Wegovy.\nIn the company’s latest phase 3 clinical trial, the highest dose of the pill resulted in a 16.6 percent weight loss at 64 weeks compared with a 2.7 percent loss among those who took a placebo.\n(B)For comparison, trials of 2.4 milligrams of Wegovy injections showed up to 17.4 percent weight reduction. (The injection and pill were not compared in a head-to-head trial.) GLP-1 drugs have transformed the weight-loss industry and revolutionized the treatment of metabolic disease.\nBut until now, they have largely been available in the U.S. only as injections.\n(C)“We believe this is the most affordable self-pay price to date for a GLP-1 for weight loss,” the spokesperson said.\nThe Wegovy pill, taken once a day, works similarly to the weekly injections—mimicking the activity of a gut hormone that slows down the speed at which people’s stomach empties and that makes them feel fuller.\nPeople who take the pills tend to eat less overall.\n(D)The side effects are pretty similar to those of injections of the drug, and they can include nausea, diarrhea and vomiting.\nThe pills must also be taken on an empty stomach to work effectively.",
+   "items": [
+    {
+     "no": 29,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 가장 적합하지 않은 문장을 고르시오.",
+     "passage": "Weight-loss pills that harness the same mechanism as the wildly popular drugs Wegovy and Ozempic are coming to the U.S. On Monday Novo Nordisk announced that the U.S. Food and Drug Administration (FDA) approved its oral glucagon-like peptide 1 (GLP-1) medication for weight loss and obesity in adults.\nIt’s a milestone for the industry, which has struggled to make effective pill versions of the weight-loss injections for years.\nMost people are more comfortable taking a pill than regularly injecting themselves, says Daniel Drucker, an endocrinologist at the University of Toronto, who previously consulted for Novo Nordisk.\n“It’s just good to have more options for people,” he says.\n(A)At the same time, the pills could greatly improve access to the medication by lowering costs—the injections can cost hundreds of dollars per month out of pocket.\n“Pills are also easier to transport and produce,” says Rozalina McCoy, an endocrinologist and internist at the University of Maryland, adding that she hopes the new FDA approval will increase access to the drugs.\nPrior to that approval, Novo Nordisk, which also makes the injectable semaglutide drugs Ozempic and Wegovy, had seen promising results from its trials of the weight-loss pill, which will also be sold under the brand name Wegovy.\nIn the company’s latest phase 3 clinical trial, the highest dose of the pill resulted in a 16.6 percent weight loss at 64 weeks compared with a 2.7 percent loss among those who took a placebo.\n(B)For comparison, trials of 2.4 milligrams of Wegovy injections showed up to 17.4 percent weight reduction. (The injection and pill were not compared in a head-to-head trial.) GLP-1 drugs have transformed the weight-loss industry and revolutionized the treatment of metabolic disease.\nBut until now, they have largely been available in the U.S. only as injections.\n(C)“We believe this is the most affordable self-pay price to date for a GLP-1 for weight loss,” the spokesperson said.\nThe Wegovy pill, taken once a day, works similarly to the weekly injections—mimicking the activity of a gut hormone that slows down the speed at which people’s stomach empties and that makes them feel fuller.\nPeople who take the pills tend to eat less overall.\n(D)The side effects are pretty similar to those of injections of the drug, and they can include nausea, diarrhea and vomiting.\nThe pills must also be taken on an empty stomach to work effectively.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 30,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하지 않는 것을 고르시오.",
+     "passage": "Weight-loss pills that harness the same mechanism as the wildly popular drugs Wegovy and Ozempic are coming to the U.S. On Monday Novo Nordisk announced that the U.S. Food and Drug Administration (FDA) approved its oral glucagon-like peptide 1 (GLP-1) medication for weight loss and obesity in adults.\nIt’s a milestone for the industry, which has struggled to make effective pill versions of the weight-loss injections for years.\nMost people are more comfortable taking a pill than regularly injecting themselves, says Daniel Drucker, an endocrinologist at the University of Toronto, who previously consulted for Novo Nordisk.\n“It’s just good to have more options for people,” he says.\n(A)At the same time, the pills could greatly improve access to the medication by lowering costs—the injections can cost hundreds of dollars per month out of pocket.\n“Pills are also easier to transport and produce,” says Rozalina McCoy, an endocrinologist and internist at the University of Maryland, adding that she hopes the new FDA approval will increase access to the drugs.\nPrior to that approval, Novo Nordisk, which also makes the injectable semaglutide drugs Ozempic and Wegovy, had seen promising results from its trials of the weight-loss pill, which will also be sold under the brand name Wegovy.\nIn the company’s latest phase 3 clinical trial, the highest dose of the pill resulted in a 16.6 percent weight loss at 64 weeks compared with a 2.7 percent loss among those who took a placebo.\n(B)For comparison, trials of 2.4 milligrams of Wegovy injections showed up to 17.4 percent weight reduction. (The injection and pill were not compared in a head-to-head trial.) GLP-1 drugs have transformed the weight-loss industry and revolutionized the treatment of metabolic disease.\nBut until now, they have largely been available in the U.S. only as injections.\n(C)“We believe this is the most affordable self-pay price to date for a GLP-1 for weight loss,” the spokesperson said.\nThe Wegovy pill, taken once a day, works similarly to the weekly injections—mimicking the activity of a gut hormone that slows down the speed at which people’s stomach empties and that makes them feel fuller.\nPeople who take the pills tend to eat less overall.\n(D)The side effects are pretty similar to those of injections of the drug, and they can include nausea, diarrhea and vomiting.\nThe pills must also be taken on an empty stomach to work effectively.",
+     "options": [
+      "The FDA approval represents a significant advance after years of failed oral alternatives.",
+      "Unlike injections, the pill functions through a critically different physiological mechanism.",
+      "The result of Wegovy pill experiment cannot be directly compared to that of Wegovy injection.",
+      "Oral GLP-1 drugs are expected to expand accessibility through lower costs and convenience."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b29",
+   "passage": "Archaeologists have identified an unknown area rich in Stone Age rock paintings near the municipality of Tingvoll in Møre og Romsdal, western Norway, opening up a new chapter in one of Northern Europe’s most important prehistoric art landscapes.\nTingvoll is an area rich in rock art, with 25 documented panels spread across two main locations.\nThe new discovery, however, represents a separate and distinct rock art area that had not been recognized before.\nThese paintings were observed during recent fieldwork by researchers from the Norwegian Institute for Cultural Heritage Research and the NTNU University Museum.\nWhile the initial goal of the team was to record and assess known sites at Hunnhammar, they were able to observe faint traces of pigment on a rock surface in difficult terrain, which were confirmed to be deliberate human paintings made thousands of years ago.\nIn contrast to petroglyphs, which are rock carvings, the Tingvoll images are rock paintings created by applying pigment, often red ochre, to the rock surface.\nWhile it is challenging to date rock paintings accurately, it is believed that paintings of this kind in Scandinavia are typically between 3,000 and 7,000 years old, dating to the Stone Age.\nThe recently identified motifs include a fish figure, likely representing salmon or halibut, and geometric symbols believed to depict a boat.\nThese images suggest that fishing and maritime activities had great significance in the lives and beliefs of the region’s prehistoric communities. __________ Through the manipulation of color and the enhancement of contrast in high-resolution images, researchers were able to distinguish painted lines from natural cracks and mineral staining in the rock.\nSuch processes are indicative of modern shifts that have occurred in the search for and identification of rock art.\nInstead of focusing only on large cliff faces, artworks are now known to also exist on smaller rock surfaces, often near ancient shorelines.",
+   "items": [
+    {
+     "no": 31,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 제목으로 가장 적합한 것을 고르시오.",
+     "passage": "Archaeologists have identified an unknown area rich in Stone Age rock paintings near the municipality of Tingvoll in Møre og Romsdal, western Norway, opening up a new chapter in one of Northern Europe’s most important prehistoric art landscapes.\nTingvoll is an area rich in rock art, with 25 documented panels spread across two main locations.\nThe new discovery, however, represents a separate and distinct rock art area that had not been recognized before.\nThese paintings were observed during recent fieldwork by researchers from the Norwegian Institute for Cultural Heritage Research and the NTNU University Museum.\nWhile the initial goal of the team was to record and assess known sites at Hunnhammar, they were able to observe faint traces of pigment on a rock surface in difficult terrain, which were confirmed to be deliberate human paintings made thousands of years ago.\nIn contrast to petroglyphs, which are rock carvings, the Tingvoll images are rock paintings created by applying pigment, often red ochre, to the rock surface.\nWhile it is challenging to date rock paintings accurately, it is believed that paintings of this kind in Scandinavia are typically between 3,000 and 7,000 years old, dating to the Stone Age.\nThe recently identified motifs include a fish figure, likely representing salmon or halibut, and geometric symbols believed to depict a boat.\nThese images suggest that fishing and maritime activities had great significance in the lives and beliefs of the region’s prehistoric communities. __________ Through the manipulation of color and the enhancement of contrast in high-resolution images, researchers were able to distinguish painted lines from natural cracks and mineral staining in the rock.\nSuch processes are indicative of modern shifts that have occurred in the search for and identification of rock art.\nInstead of focusing only on large cliff faces, artworks are now known to also exist on smaller rock surfaces, often near ancient shorelines.",
+     "options": [
+      "From Petroglyphs to Pigment: Rethinking Methods of Dating Scandinavian Rock Art",
+      "Environmental Threats to Ancient Rock Art Along Northern Europe’s Coastal Regions",
+      "Revealing an Unrecognized Stone Age Rock-Painting Landscape in Western Scandinavia",
+      "Archaeological Imaging and the Rediscovery of Prehistoric Maritime Symbolism in Norway"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 32,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "Archaeologists have identified an unknown area rich in Stone Age rock paintings near the municipality of Tingvoll in Møre og Romsdal, western Norway, opening up a new chapter in one of Northern Europe’s most important prehistoric art landscapes.\nTingvoll is an area rich in rock art, with 25 documented panels spread across two main locations.\nThe new discovery, however, represents a separate and distinct rock art area that had not been recognized before.\nThese paintings were observed during recent fieldwork by researchers from the Norwegian Institute for Cultural Heritage Research and the NTNU University Museum.\nWhile the initial goal of the team was to record and assess known sites at Hunnhammar, they were able to observe faint traces of pigment on a rock surface in difficult terrain, which were confirmed to be deliberate human paintings made thousands of years ago.\nIn contrast to petroglyphs, which are rock carvings, the Tingvoll images are rock paintings created by applying pigment, often red ochre, to the rock surface.\nWhile it is challenging to date rock paintings accurately, it is believed that paintings of this kind in Scandinavia are typically between 3,000 and 7,000 years old, dating to the Stone Age.\nThe recently identified motifs include a fish figure, likely representing salmon or halibut, and geometric symbols believed to depict a boat.\nThese images suggest that fishing and maritime activities had great significance in the lives and beliefs of the region’s prehistoric communities. __________ Through the manipulation of color and the enhancement of contrast in high-resolution images, researchers were able to distinguish painted lines from natural cracks and mineral staining in the rock.\nSuch processes are indicative of modern shifts that have occurred in the search for and identification of rock art.\nInstead of focusing only on large cliff faces, artworks are now known to also exist on smaller rock surfaces, often near ancient shorelines.",
+     "options": [
+      "Digital documentation methods were crucial for confirming this discovery.",
+      "The paintings were immediately visible without technological assistance.",
+      "Advanced chemical dating techniques established the precise age of the pigments.",
+      "Local historians initially underestimated the significance of the rock surface."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b30",
+   "passage": "The challenge for understanding what is “racial” about “racial achievement” gaps comes in part from the challenge of keeping the larger history of race in mind when we are trying to understand daily processes.\n(A)This is the challenge of paying attention simultaneously to the very bigness and the very smallness of its effects and to the connections between the two.\n(B)As Matthew Hughey argues in his work White Bound, “Dominant meanings of race organize our social relations... [and] this social order works to reproduce racist schema and racial inequality through the mundane activities of everyday life.” (C)When racial categories are (even subconsciously) assigned in daily interactions, entrenched cultural belief systems get primed, cultural belief systems that emerged and evolved across long histories.\n(D)It is not clear what is “racial” about this ancient construct and what makes it specifically Western: did other civilizations not inferiorize women, laborers, and assorted ethnic outsiders?\nThus, if blacks or whites or Latina/os or Asians at Riverview or elsewhere are thought of as more or less criminal, more or less intelligent, more or less athletically inclined, more or less trustworthy, it is because of how racial thinking and our ideas about different groups developed and evolved across time.\nHow we keep track of and make sense of connections between our daily living and this larger structure and history of race is no small task.",
+   "items": [
+    {
+     "no": 33,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 가장 적합하지 않은 문장을 고르시오.",
+     "passage": "The challenge for understanding what is “racial” about “racial achievement” gaps comes in part from the challenge of keeping the larger history of race in mind when we are trying to understand daily processes.\n(A)This is the challenge of paying attention simultaneously to the very bigness and the very smallness of its effects and to the connections between the two.\n(B)As Matthew Hughey argues in his work White Bound, “Dominant meanings of race organize our social relations... [and] this social order works to reproduce racist schema and racial inequality through the mundane activities of everyday life.” (C)When racial categories are (even subconsciously) assigned in daily interactions, entrenched cultural belief systems get primed, cultural belief systems that emerged and evolved across long histories.\n(D)It is not clear what is “racial” about this ancient construct and what makes it specifically Western: did other civilizations not inferiorize women, laborers, and assorted ethnic outsiders?\nThus, if blacks or whites or Latina/os or Asians at Riverview or elsewhere are thought of as more or less criminal, more or less intelligent, more or less athletically inclined, more or less trustworthy, it is because of how racial thinking and our ideas about different groups developed and evolved across time.\nHow we keep track of and make sense of connections between our daily living and this larger structure and history of race is no small task.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 34,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": "The challenge for understanding what is “racial” about “racial achievement” gaps comes in part from the challenge of keeping the larger history of race in mind when we are trying to understand daily processes.\n(A)This is the challenge of paying attention simultaneously to the very bigness and the very smallness of its effects and to the connections between the two.\n(B)As Matthew Hughey argues in his work White Bound, “Dominant meanings of race organize our social relations... [and] this social order works to reproduce racist schema and racial inequality through the mundane activities of everyday life.” (C)When racial categories are (even subconsciously) assigned in daily interactions, entrenched cultural belief systems get primed, cultural belief systems that emerged and evolved across long histories.\n(D)It is not clear what is “racial” about this ancient construct and what makes it specifically Western: did other civilizations not inferiorize women, laborers, and assorted ethnic outsiders?\nThus, if blacks or whites or Latina/os or Asians at Riverview or elsewhere are thought of as more or less criminal, more or less intelligent, more or less athletically inclined, more or less trustworthy, it is because of how racial thinking and our ideas about different groups developed and evolved across time.\nHow we keep track of and make sense of connections between our daily living and this larger structure and history of race is no small task.",
+     "options": [
+      "Modern societies have moved beyond racial thinking and achieved genuine equality.",
+      "Everyday interactions are largely independent of the historical development of racial ideas.",
+      "Racial inequality mainly results from individuals’ lack of personal effort and responsibility.",
+      "Racial beliefs are shaped by the interaction between long historical processes and daily social practices."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b31",
+   "passage": "Unlike the other romances, whether historical or sensational, the philosophical romance shows a striking willingness to stretch out or defer the action.\nIn Pym, Poe induces claustrophobia in his readers by elongating each scene of Pym’s suffering to an almost unbearable length.\nSimilarly, Melville’s “Benito Cereno” achieves a protracted suspense by deferring the revelation of the slaves’ mutiny until the end of the main narrative.\nAnticipating a kindred effect in Henry James’s fiction, Hawthorne’s novel The House of the Seven Gables spends chapter after chapter in the emotionally and psychologically saturated description of the Pyncheon house, its inhabitants, and its grounds.\n(A)This deferral of action suggests that these narratives are more interested in how the main characters act than in how they feel or what they perceive and think.\nThe slower pace of these novels is often complemented by an inconclusive or open-ended conclusion.\nWhat Pym sees at the end of his narrative is never fully explained.\n(B)What Dimmesdale exposes in the climax of The Scarlet Letter almost immediately becomes a subject of dispute among the witnesses.\nMiles Coverdale’s confession of love for Priscilla in the very last line of The Blithedale Romance does not so much end the tale as suggest a tale that could never begin because of the protagonist’s radical inability to act.\n(C)Stories such as “Benito Cereno” and “Bartleby, the Scrivener” reach endings fraught with significance of uncertain scope and direction.\nWhat do we finally learn from Cereno’s depression and Babo’s mute death?\nDoes the Wall Street lawyer’s final ejaculation of “Ah, Bartleby!\nAh, humanity!” resolve any of the ambiguities surrounding the strange life and death of his clerk?\nEven in The Confidence-Man, which drives to as final an ending as any nineteenth-century novel, Melville cannot resist cryptically reopening the drama in the last line: “Something further may follow of this Masquerade.” This statement does not indicate a forthcoming sequel (Melville would not write another novel for decades); instead, (D)it suggests the impracticability of freezing this shifting and carnival-like society in any ending.",
+   "items": [
+    {
+     "no": 35,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 논지의 흐름상 가장 적합하지 않은 문장을 고르시오.",
+     "passage": "Unlike the other romances, whether historical or sensational, the philosophical romance shows a striking willingness to stretch out or defer the action.\nIn Pym, Poe induces claustrophobia in his readers by elongating each scene of Pym’s suffering to an almost unbearable length.\nSimilarly, Melville’s “Benito Cereno” achieves a protracted suspense by deferring the revelation of the slaves’ mutiny until the end of the main narrative.\nAnticipating a kindred effect in Henry James’s fiction, Hawthorne’s novel The House of the Seven Gables spends chapter after chapter in the emotionally and psychologically saturated description of the Pyncheon house, its inhabitants, and its grounds.\n(A)This deferral of action suggests that these narratives are more interested in how the main characters act than in how they feel or what they perceive and think.\nThe slower pace of these novels is often complemented by an inconclusive or open-ended conclusion.\nWhat Pym sees at the end of his narrative is never fully explained.\n(B)What Dimmesdale exposes in the climax of The Scarlet Letter almost immediately becomes a subject of dispute among the witnesses.\nMiles Coverdale’s confession of love for Priscilla in the very last line of The Blithedale Romance does not so much end the tale as suggest a tale that could never begin because of the protagonist’s radical inability to act.\n(C)Stories such as “Benito Cereno” and “Bartleby, the Scrivener” reach endings fraught with significance of uncertain scope and direction.\nWhat do we finally learn from Cereno’s depression and Babo’s mute death?\nDoes the Wall Street lawyer’s final ejaculation of “Ah, Bartleby!\nAh, humanity!” resolve any of the ambiguities surrounding the strange life and death of his clerk?\nEven in The Confidence-Man, which drives to as final an ending as any nineteenth-century novel, Melville cannot resist cryptically reopening the drama in the last line: “Something further may follow of this Masquerade.” This statement does not indicate a forthcoming sequel (Melville would not write another novel for decades); instead, (D)it suggests the impracticability of freezing this shifting and carnival-like society in any ending.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 36,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": "Unlike the other romances, whether historical or sensational, the philosophical romance shows a striking willingness to stretch out or defer the action.\nIn Pym, Poe induces claustrophobia in his readers by elongating each scene of Pym’s suffering to an almost unbearable length.\nSimilarly, Melville’s “Benito Cereno” achieves a protracted suspense by deferring the revelation of the slaves’ mutiny until the end of the main narrative.\nAnticipating a kindred effect in Henry James’s fiction, Hawthorne’s novel The House of the Seven Gables spends chapter after chapter in the emotionally and psychologically saturated description of the Pyncheon house, its inhabitants, and its grounds.\n(A)This deferral of action suggests that these narratives are more interested in how the main characters act than in how they feel or what they perceive and think.\nThe slower pace of these novels is often complemented by an inconclusive or open-ended conclusion.\nWhat Pym sees at the end of his narrative is never fully explained.\n(B)What Dimmesdale exposes in the climax of The Scarlet Letter almost immediately becomes a subject of dispute among the witnesses.\nMiles Coverdale’s confession of love for Priscilla in the very last line of The Blithedale Romance does not so much end the tale as suggest a tale that could never begin because of the protagonist’s radical inability to act.\n(C)Stories such as “Benito Cereno” and “Bartleby, the Scrivener” reach endings fraught with significance of uncertain scope and direction.\nWhat do we finally learn from Cereno’s depression and Babo’s mute death?\nDoes the Wall Street lawyer’s final ejaculation of “Ah, Bartleby!\nAh, humanity!” resolve any of the ambiguities surrounding the strange life and death of his clerk?\nEven in The Confidence-Man, which drives to as final an ending as any nineteenth-century novel, Melville cannot resist cryptically reopening the drama in the last line: “Something further may follow of this Masquerade.” This statement does not indicate a forthcoming sequel (Melville would not write another novel for decades); instead, (D)it suggests the impracticability of freezing this shifting and carnival-like society in any ending.",
+     "options": [
+      "Philosophical romances follow the traditional structure of historical romances to ensure clear moral lessons.",
+      "The lack of a definitive resolution in Melville and Poe’s works was a result of the authors’ inability to reconcile plot contradictions.",
+      "Philosophical romances focus on psychological depth and interpretive ambiguity by deferring action and employing inconclusive endings.",
+      "The primary structural difference between historical and philosophical romances lies in the protagonist’s ability to overcome psychological trauma."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b32",
+   "passage": "For Merleau-Ponty the ‘body-subject’, an essentially embodied consciousness, replaces the Cartesian ego as the standpoint from which to overcome the fallacies of what he calls “Objective Thought”, a view that treats the world in a fragmented way as a collection of things standing in external causal relations to each other.\nThis conception of the world generates conflicting approaches to reality: in one, consciousness is just one of the many things that exist, and the other things that exist do so independently of consciousness; in the other, consciousness constitutes the world, and therefore exists outside it.\nThe first view he calls ‘empiricism’, the second ‘idealism’.\nBoth are mistaken, he says; and the fact that we alternate between these inconsistent viewpoints is what generates scepticism and prevents us from gaining a proper understanding of intentionality.\nIn place of both he argues for a holistic conception, an integration of the world and consciousness as indissolubly interdependent.\n“Flesh is at the heart of the world” is a much quoted dictum of Merleau-Ponty’s; it encapsulates his idea that body is a form of consciousness, and is the place where perception and action coexist so intimately that perceiving already carries within itself a sense of what action that perception invites.\nWhat we perceive is in significant part conditioned by what we can do about it; to perceive is to see a range of possibilities of action.\nBecause action is a bodily function, and action and perception are essentially linked, it follows that the subject of experience is essentially embodied.\nFor example, seeing the face of a loved one prompts one to act in a certain way towards him.\nAn interesting component of Merleau-Ponty’s view is that because it sees thought as bodily expression (private thought is imagined bodily expression, he says), we can see dance, mime, painting, and music as expressions of thought, as forms of thinking.\nThe meaning of expressions is conferred upon them by the contexts in which they are used, the contexts consisting in shared forms of life.\nMerleau-Ponty’s educational work on child pedagogy at the Sorbonne contributed an interest in language-learning to his theory of expression, and in particular to the arena where language both acquires sense and in doing so marks the birth of a thought.\nThis is ‘speaking language’, le langage parlant, the primary mode of expression, to be distinguished from spoken language, le langage parlé, secondary expression, the repository of culture and the established relations of signs and significations.\nHis chief interest lay with the former.",
+   "items": [
+    {
+     "no": 37,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "For Merleau-Ponty the ‘body-subject’, an essentially embodied consciousness, replaces the Cartesian ego as the standpoint from which to overcome the fallacies of what he calls “Objective Thought”, a view that treats the world in a fragmented way as a collection of things standing in external causal relations to each other.\nThis conception of the world generates conflicting approaches to reality: in one, consciousness is just one of the many things that exist, and the other things that exist do so independently of consciousness; in the other, consciousness constitutes the world, and therefore exists outside it.\nThe first view he calls ‘empiricism’, the second ‘idealism’.\nBoth are mistaken, he says; and the fact that we alternate between these inconsistent viewpoints is what generates scepticism and prevents us from gaining a proper understanding of intentionality.\nIn place of both he argues for a holistic conception, an integration of the world and consciousness as indissolubly interdependent.\n“Flesh is at the heart of the world” is a much quoted dictum of Merleau-Ponty’s; it encapsulates his idea that body is a form of consciousness, and is the place where perception and action coexist so intimately that perceiving already carries within itself a sense of what action that perception invites.\nWhat we perceive is in significant part conditioned by what we can do about it; to perceive is to see a range of possibilities of action.\nBecause action is a bodily function, and action and perception are essentially linked, it follows that the subject of experience is essentially embodied.\nFor example, seeing the face of a loved one prompts one to act in a certain way towards him.\nAn interesting component of Merleau-Ponty’s view is that because it sees thought as bodily expression (private thought is imagined bodily expression, he says), we can see dance, mime, painting, and music as expressions of thought, as forms of thinking.\nThe meaning of expressions is conferred upon them by the contexts in which they are used, the contexts consisting in shared forms of life.\nMerleau-Ponty’s educational work on child pedagogy at the Sorbonne contributed an interest in language-learning to his theory of expression, and in particular to the arena where language both acquires sense and in doing so marks the birth of a thought.\nThis is ‘speaking language’, le langage parlant, the primary mode of expression, to be distinguished from spoken language, le langage parlé, secondary expression, the repository of culture and the established relations of signs and significations.\nHis chief interest lay with the former.",
+     "options": [
+      "Merleau-Ponty understands experience as a conceptual relation between consciousness and the world, mediated by reflective thought.",
+      "As a result, bodily movement consistently occurs prior to cognitive judgment, determining the structure of mental processes.",
+      "Therefore, consciousness can be accounted for in theoretical terms without making essential reference to bodily action or embodiment.",
+      "This is further shown by the way emotion expresses itself bodily, and by the fact that feeling a certain way about something colors how one perceives it."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 38,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 없는 것을 고르시오.",
+     "passage": "For Merleau-Ponty the ‘body-subject’, an essentially embodied consciousness, replaces the Cartesian ego as the standpoint from which to overcome the fallacies of what he calls “Objective Thought”, a view that treats the world in a fragmented way as a collection of things standing in external causal relations to each other.\nThis conception of the world generates conflicting approaches to reality: in one, consciousness is just one of the many things that exist, and the other things that exist do so independently of consciousness; in the other, consciousness constitutes the world, and therefore exists outside it.\nThe first view he calls ‘empiricism’, the second ‘idealism’.\nBoth are mistaken, he says; and the fact that we alternate between these inconsistent viewpoints is what generates scepticism and prevents us from gaining a proper understanding of intentionality.\nIn place of both he argues for a holistic conception, an integration of the world and consciousness as indissolubly interdependent.\n“Flesh is at the heart of the world” is a much quoted dictum of Merleau-Ponty’s; it encapsulates his idea that body is a form of consciousness, and is the place where perception and action coexist so intimately that perceiving already carries within itself a sense of what action that perception invites.\nWhat we perceive is in significant part conditioned by what we can do about it; to perceive is to see a range of possibilities of action.\nBecause action is a bodily function, and action and perception are essentially linked, it follows that the subject of experience is essentially embodied.\nFor example, seeing the face of a loved one prompts one to act in a certain way towards him.\nAn interesting component of Merleau-Ponty’s view is that because it sees thought as bodily expression (private thought is imagined bodily expression, he says), we can see dance, mime, painting, and music as expressions of thought, as forms of thinking.\nThe meaning of expressions is conferred upon them by the contexts in which they are used, the contexts consisting in shared forms of life.\nMerleau-Ponty’s educational work on child pedagogy at the Sorbonne contributed an interest in language-learning to his theory of expression, and in particular to the arena where language both acquires sense and in doing so marks the birth of a thought.\nThis is ‘speaking language’, le langage parlant, the primary mode of expression, to be distinguished from spoken language, le langage parlé, secondary expression, the repository of culture and the established relations of signs and significations.\nHis chief interest lay with the former.",
+     "options": [
+      "Merleau-Ponty regards language as playing a role in the emergence of thought.",
+      "According to Merleau-Ponty, perception is closely connected to possibilities for action.",
+      "Merleau-Ponty understands experience as emerging from the embodied interdependence of consciousness and the world.",
+      "This shows that perception operates primarily as a passive reception of sensory information, with little active involvement from the perceiving subject."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2026-b33",
+   "passage": "There is a well-known problem in physics and applied mathematics.\nThis is the problem of modeling across scales.\nMany systems, say a steel girder, manifest radically different, dominant behaviors in different length scales.\nAt the scale of meters, we are interested in its bending properties, its buckling strength, etc. At the scale of nanometers or smaller, it is composed of many atoms, and features of interest include lattice properties, ionic bonding strengths, etc. To design advanced materials (such as certain kinds of steel), materials scientists must attempt to deal with physical phenomena across a staggering range of scales.\nAccording to a recent National Science Foundation research report, this “tyranny of scales” renders conventional modeling and simulation methods useless as they are typically tied to particular scales: “Confounding matters further, the principal physics governing events often changes with scale, so the models themselves must change in structure as the ramifications of events pass from one scale to another.” Thus, even though we often have good models for material behaviors at small and large scales, it is often hard to relate these scale-based models to each other.\nMacroscale models represent the integrated effects of very subtle factors that are practically invisible at the smallest, atomic, scales.\nFor this reason, it has been notoriously difficult to model realistic materials with a simple bottom-up from the atoms strategy.\nA response to the problem of the “tyranny of scales” would attempt to exploit our rather rich knowledge of intermediate micro- (or meso-) scale behaviors in a manner that would allow us to bridge between these two dominant methodologies.\nMacroscopic scale behaviors often fall into large common classes of behaviors, such as the class of isotropic elastic solids, characterized by two phenomenological parameters— so-called elastic moduli.\nCan we employ knowledge of lower-scale behaviors to understand this universality—to determine the moduli and to group the systems into classes exhibiting similar behavior?\nThis is related to engineering concerns as well: Can we employ our smaller-scale knowledge to better design systems for optimal macroscopic performance characteristics?\nThese are the important questions that many theorists of our time are still grappling with.",
+   "items": [
+    {
+     "no": 39,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 제목으로 가장 적합한 것을 고르시오.",
+     "passage": "There is a well-known problem in physics and applied mathematics.\nThis is the problem of modeling across scales.\nMany systems, say a steel girder, manifest radically different, dominant behaviors in different length scales.\nAt the scale of meters, we are interested in its bending properties, its buckling strength, etc. At the scale of nanometers or smaller, it is composed of many atoms, and features of interest include lattice properties, ionic bonding strengths, etc. To design advanced materials (such as certain kinds of steel), materials scientists must attempt to deal with physical phenomena across a staggering range of scales.\nAccording to a recent National Science Foundation research report, this “tyranny of scales” renders conventional modeling and simulation methods useless as they are typically tied to particular scales: “Confounding matters further, the principal physics governing events often changes with scale, so the models themselves must change in structure as the ramifications of events pass from one scale to another.” Thus, even though we often have good models for material behaviors at small and large scales, it is often hard to relate these scale-based models to each other.\nMacroscale models represent the integrated effects of very subtle factors that are practically invisible at the smallest, atomic, scales.\nFor this reason, it has been notoriously difficult to model realistic materials with a simple bottom-up from the atoms strategy.\nA response to the problem of the “tyranny of scales” would attempt to exploit our rather rich knowledge of intermediate micro- (or meso-) scale behaviors in a manner that would allow us to bridge between these two dominant methodologies.\nMacroscopic scale behaviors often fall into large common classes of behaviors, such as the class of isotropic elastic solids, characterized by two phenomenological parameters— so-called elastic moduli.\nCan we employ knowledge of lower-scale behaviors to understand this universality—to determine the moduli and to group the systems into classes exhibiting similar behavior?\nThis is related to engineering concerns as well: Can we employ our smaller-scale knowledge to better design systems for optimal macroscopic performance characteristics?\nThese are the important questions that many theorists of our time are still grappling with.",
+     "options": [
+      "Issues in Continuum Mechanics",
+      "Challenges in Multiscale Modeling",
+      "Parameter Reduction in Material Modeling",
+      "The Tyranny of Scales in the Steel Industry"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 40,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것 을 고르시오.",
+     "passage": "There is a well-known problem in physics and applied mathematics.\nThis is the problem of modeling across scales.\nMany systems, say a steel girder, manifest radically different, dominant behaviors in different length scales.\nAt the scale of meters, we are interested in its bending properties, its buckling strength, etc. At the scale of nanometers or smaller, it is composed of many atoms, and features of interest include lattice properties, ionic bonding strengths, etc. To design advanced materials (such as certain kinds of steel), materials scientists must attempt to deal with physical phenomena across a staggering range of scales.\nAccording to a recent National Science Foundation research report, this “tyranny of scales” renders conventional modeling and simulation methods useless as they are typically tied to particular scales: “Confounding matters further, the principal physics governing events often changes with scale, so the models themselves must change in structure as the ramifications of events pass from one scale to another.” Thus, even though we often have good models for material behaviors at small and large scales, it is often hard to relate these scale-based models to each other.\nMacroscale models represent the integrated effects of very subtle factors that are practically invisible at the smallest, atomic, scales.\nFor this reason, it has been notoriously difficult to model realistic materials with a simple bottom-up from the atoms strategy.\nA response to the problem of the “tyranny of scales” would attempt to exploit our rather rich knowledge of intermediate micro- (or meso-) scale behaviors in a manner that would allow us to bridge between these two dominant methodologies.\nMacroscopic scale behaviors often fall into large common classes of behaviors, such as the class of isotropic elastic solids, characterized by two phenomenological parameters— so-called elastic moduli.\nCan we employ knowledge of lower-scale behaviors to understand this universality—to determine the moduli and to group the systems into classes exhibiting similar behavior?\nThis is related to engineering concerns as well: Can we employ our smaller-scale knowledge to better design systems for optimal macroscopic performance characteristics?\nThese are the important questions that many theorists of our time are still grappling with.",
+     "options": [
+      "The transition from atomic models to macroscale properties is hindered by the emergence of new physical principles at different scales.",
+      "Knowledge of intermediate scale phenomena is largely irrelevant to understanding macroscopic material properties and does not serve theoretical interests.",
+      "If microscopic physical laws are understood, macroscopic material behavior can be derived directly without recourse to alternative modeling strategies.",
+      "The behaviors observed at different scales reflect merely variations in magnitude, not qualitatively distinct regimes that require shifts in modeling methodology."
+     ],
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

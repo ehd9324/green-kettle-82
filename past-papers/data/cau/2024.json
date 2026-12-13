@@ -1,0 +1,856 @@
+{
+ "school": "cau",
+ "schoolKo": "중앙대",
+ "year": 2024,
+ "kind": "학사·일반 공통",
+ "total": 40,
+ "minutes": 60,
+ "maxScore": 100,
+ "penalty": null,
+ "choices": 4,
+ "pointNote": "중앙대 편입 기출 원문 문제·정답",
+ "source": "중앙대 2024학년도 편입 영어",
+ "sourceDetail": "기출 원문 지문·선지·정답",
+ "answerGrade": "official",
+ "note": "",
+ "blocks": [
+  {
+   "id": "cau-2024-b1",
+   "passage": null,
+   "items": [
+    {
+     "no": 1,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "As we walked together, she’d now and then [u]lurch[/u] into me.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "stagger",
+      "jive",
+      "saunter",
+      "glide"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b2",
+   "passage": null,
+   "items": [
+    {
+     "no": 2,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "We manufacture in quality and, relatively speaking, in price the finest and best value [u]crockery[/u] in the world.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "cutlery",
+      "dish",
+      "glassware",
+      "silverware"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b3",
+   "passage": null,
+   "items": [
+    {
+     "no": 3,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "If citizens respond in a negative way to what we are saying, we should be the last people to [u]reprehend[/u] them.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "fulminate",
+      "approve",
+      "eulogize",
+      "override"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b4",
+   "passage": null,
+   "items": [
+    {
+     "no": 4,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Development programs have been [u]vitiated[/u] by the rise in population.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "vilified",
+      "accentuated",
+      "invalidated",
+      "correctified"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b5",
+   "passage": null,
+   "items": [
+    {
+     "no": 5,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I am very happy to be able to provide you with this [u]victual[/u].",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "ticket",
+      "food",
+      "truce",
+      "freshet"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b6",
+   "passage": null,
+   "items": [
+    {
+     "no": 6,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The centurion found the wells in this area were [u]brackish[/u].",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "gooey",
+      "palatable",
+      "saline",
+      "soporific"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b7",
+   "passage": null,
+   "items": [
+    {
+     "no": 7,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The difficulties anticipated by the doctors at [u]parturition[/u] did not materialize.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "diagnosis",
+      "delivery",
+      "operation",
+      "postmortem"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b8",
+   "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+   "items": [
+    {
+     "no": 8,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: No one is likely to buy it anymore. B: We’d better phase it out immediately.",
+      "A: When are we going to open? B: Christmas day. The schedule is tight, but we can pull this down.",
+      "A: Welcome to my office. How was the weather getting in? B: I am in a hurry. Let’s cut to the chase.",
+      "A: Is that pizza place legit? B: Do you doubt it?"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 9,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: I have to wade through the hefty document. B: That is right. You need to skim the surface of the subject.",
+      "A: For her re-election, Sam must have pulled up her socks and decided to go the extra mile. B: You bet. Every dog has its day.",
+      "A: I am sure I will hit the jackpot this time. B: Wait. Don’t count your chickens before they hatch.",
+      "A: He’s fallen head over heel about her. B: No wonder. She is a knockout."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b9",
+   "passage": null,
+   "items": [
+    {
+     "no": 10,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "For companies like FedEx, the ① [u]optimization[/u] problem of efficiently ② [u]routing[/u] holiday packages is so complicated that they often employ highly ③ [u]specializing[/u] software to find a solution. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "optimization",
+      "routing",
+      "specializing",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b10",
+   "passage": null,
+   "items": [
+    {
+     "no": 11,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "This concept was developed ① [u]in the 1970[/u] by a group of Dutch women dissatisfied with ② [u]the increasing[/u] importation of food and the decreasing number of farms and farmers in ③ [u]their communities[/u]. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "in the 1970",
+      "the increasing",
+      "their communities",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b11",
+   "passage": null,
+   "items": [
+    {
+     "no": 12,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Lewis Rutherford ① [u]was educated[/u] as a lawyer, and among his inventions ② [u]was a micrometer[/u] for the ③ [u]measure[/u] of astronomical photographs. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "was educated",
+      "was a micrometer",
+      "measure",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b12",
+   "passage": null,
+   "items": [
+    {
+     "no": 13,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "He was sickened by __________ and panegyrics expressed by speakers who had previously been among the first to slander the man.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "anecdotes",
+      "stipends",
+      "encomiums",
+      "homilies"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b13",
+   "passage": null,
+   "items": [
+    {
+     "no": 14,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Even though the king was a(n) __________ man, the sudden attack took him by surprise, and his resistance was short-lived.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "inane",
+      "germinal",
+      "congenial",
+      "redoubtable"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b14",
+   "passage": null,
+   "items": [
+    {
+     "no": 15,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "In 1633, the inquisition of the Roman Catholic Church forced Galileo Galilei to __________ his theory that the Earth moves around the Sun.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "recant",
+      "retard",
+      "beatify",
+      "buttress"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b15",
+   "passage": null,
+   "items": [
+    {
+     "no": 16,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The cycles include a wide variety of factors that cause the economy to go from recession to __________ to recession over a period of years.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "anomaly i",
+      "obloquy",
+      "expansion",
+      "depression"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b16",
+   "passage": null,
+   "items": [
+    {
+     "no": 17,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The prominence of the independent filmmaker at this time underscores the fact that filmmaking largely remained an individual enterprise at the outset of the twentieth century, __________ the corporatist structure of film production that became synonymous with Hollywood and the studio system by the 1920s.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "removed from",
+      "associated with",
+      "resulted from",
+      "collaborated with"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b17",
+   "passage": null,
+   "items": [
+    {
+     "no": 18,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Arriving in New Orleans days after Hurricane Katrina had passed and without an adequate number of vehicles of its own, the armed forces began to __________ any working form of transportation they could find.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "abrogate i",
+      "encumber",
+      "rehabilitate",
+      "commandeer"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b18",
+   "passage": null,
+   "items": [
+    {
+     "no": 19,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Some anthropologists contend that the ancient Egyptians switched from grain production to barley after excessive irrigation and salt accumulation made the soil __________ to grains.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "inhospitable",
+      "acrimonious",
+      "evanescent",
+      "benignant"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b19",
+   "passage": null,
+   "items": [
+    {
+     "no": 20,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Because mercury has a variety of innocuous uses, including in thermometers and dental fillings, few people realize that it is one of the most __________ substances on the planet.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "congenital",
+      "deleterious",
+      "antiquated",
+      "rudimentary"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b20",
+   "passage": null,
+   "items": [
+    {
+     "no": 21,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The government of Madagascar has recently designated portions of the territory and the surrounding islands as protected reserves for wildlife.\nMadagascar is home to a vast array of unique, exotic creatures.\nOne such animal is the aye-aye.\nInitially categorized as a member of the order Rodentia, the aye-aye is more closely related to the lemur, a member of the primate order.\nSince the aye-aye is so different from its fellow primates, however, it was given its own family: Daubento-niidae.\nThe aye-aye is perhaps best known for its large, round eyes and long, extremely thin middle finger.\nThese __________ are quite sensible, allowing the aye-aye to be awake at night and retrieve grubs, which are one of its primary food sources, from deep within hollow branches.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "adaptations",
+      "similitudes",
+      "prototypes",
+      "nomenclatures"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b21",
+   "passage": null,
+   "items": [
+    {
+     "no": 22,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "By the late 1880s and early 1890s, Impressionism was a firmly established feature of the art landscape, familiar even outside France, and was continually attracting new followers.\nIts fate was that of every modern creative concept: on the one hand, traditionalists continued to combat the movement, accusing it of __________ aesthetic norms and, in the broadest of political terms, of undermining the existing order; on the other hand, Impressionism had itself become the target of newer movements with their own new scales of values.\nAny style is necessarily one-sided and will offer opponents a purchase if they choose to highlight its shortcomings.\nThe Impressionists no longer saw any point in __________ with academic views in order to gain entry to the Salon.\nIndeed, certain aspects of the Impressionist programme had meanwhile __________ the art that was given official support.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "adhering to — aligning — mirrored",
+      "embracing — opposing — contrasted",
+      "challenging — departing — superseded",
+      "abandoning — compromising — influenced"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b22",
+   "passage": null,
+   "items": [
+    {
+     "no": 23,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Medical practice at the beginning of the 17th century was still largely based on the system of medicine introduced by Hippocrates.\nThis had been consolidated as a comprehensive theoretical system of treatment by Galen in the 2nd century.\nIt was believed that disease was caused by the __________ of the body's four humours.\nPhysicians examined their patients to determine which humour was in excess and prescribed accordingly.\nMany of the treatments involved bleeding, purgatives, diaphoretics and clysters (enemas) to rid the body of these __________ influences.\nIt was not unusual for heroic treatment to further weaken an already weak patient, although presumably those of a more robust constitution took such medicine in their stride.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "proportion — neutral",
+      "composition — natural",
+      "imbalance — noxious",
+      "alignment — beneficial"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b23",
+   "passage": null,
+   "items": [
+    {
+     "no": 24,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Microbes probably took root on land early in Earth history, but it is plants that changed the world, providing both food and physical structure for complex terrestrial ecosystems.\nToday, some 400,000 species of land plant account for half of Earth’s photosynthesis and an estimated 80 percent of our planet’s total biomass.\nIndeed, Earth’s resplendent robe of green is such a __________ feature of our planet that it can be detected from space.\nIn 1990, as NASA’s Galileo spacecraft winged toward Jupiter, it trained its mechanical eyes on the distant Earth, revealing in our planet’s reflected light a distinctive peak in the so-called Vegetation Red Edge.\nThis signature arises because land vegetation strongly absorbs incoming visible radiation but reflects __________ wavelengths back to space.\nVisitors to the early Earth would have observed no such feature.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "lugubrious — radioactive",
+      "clairvoyant — embellished",
+      "pervasive — infrared",
+      "indigenous — isotopic"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b24",
+   "passage": null,
+   "items": [
+    {
+     "no": 25,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The importance of language becomes evident when looking at names and terminology, which carry surprisingly strong meanings.\nFor example, recent research shows that the language used to describe health threats can affect people’s memory and risk perceptions.\nFurthermore, the words we choose can influence how well our listeners __________ new information.\nThe use of figurative speech and metaphors, for example, can make abstract concepts easier to grasp.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "hand in",
+      "take in",
+      "give in",
+      "barge in"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b25",
+   "passage": null,
+   "items": [
+    {
+     "no": 26,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Saltwater fish drink water through their gills, where it is __________ the bloodstream.\nSince seawater has a high level of salinity, saltwater fish are at risk of having too much salt in their system.\nThis problem is overcome by using special cells in the gills and scales that excrete excess salt.\nThe other main difficulty that saltwater fish face is that they dehydrate easily.\nThe relative salinity of the seawater that surrounds them is much higher than the water inside their own body, so they are constantly __________ water through osmosis—the process by which water naturally goes from an area of low to high density.\nTo make up for this, saltwater fish urinate infrequently, and in small and highly concentrated amounts.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 및 구문을 고르 시오.",
+     "passage": null,
+     "options": [
+      "passed through — ensuring",
+      "infiltrated in — inhaling",
+      "enlivened by — keeping",
+      "diffused into — losing"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b26",
+   "passage": null,
+   "items": [
+    {
+     "no": 27,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "To go into solitude, a man needs to retire as much from his chamber as from society.\nI am not solitary whilst I read and write, though nobody is with me.\nBut if a man would be alone, let him look at the stars.\n(A) The stars awaken a certain reverence, because though always present, they are inaccessible; but all natural objects make a kindred impression, when the mind is open to their influence.\nNature never wears a mean appearance.\nNeither does the wisest man extort her secret, and lose his curiosity by finding out all her perfection.\nNature never became a toy to a wise spirit.\nThe flowers, the animals, the mountains, reflected the wisdom of his best hour, as much as they had delighted the simplicity of his childhood.\n(B) When we speak of nature in this manner, we have a distinct but most poetical sense in the mind.\nWe mean the integrity of impression made by manifold natural objects.\nIt is this which distinguishes the stick of timber of the wood-cutter, from the tree of the poet.\nThe charming landscape which I saw this morning, is indubitably made up of some twenty or thirty farms.\nMiller owns this field, Locke that, and Manning the woodland beyond.\nBut none of them owns the landscape.\nThere is a property in the horizon which no man has but he whose eye can integrate all the parts, that is, the poet.\nThis is the best part of these men’s farms, yet to this their warranty-deeds give no title.\n(C) The rays that come from those heavenly worlds, will separate between him and what he touches.\nOne might think the atmosphere was made transparent with this design, to give man, in the heavenly bodies, the perpetual presence of the sublime.\nSeen in the streets of cities, how great they are!\nIf the stars should appear one night in a thousand years, how would men believe and adore; and preserve for many generations the remembrance of the city of God which had been shown!\nBut every night come out these envoys of beauty, and light the universe with their admonishing smile.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것 으로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "B) →(A) →(C)",
+      "B) →(C) →(A)",
+      "C) →(B) →(A)",
+      "C) →(A) →(B)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b27",
+   "passage": null,
+   "items": [
+    {
+     "no": 28,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The layer of air next to the earth, which extends toward for about 10 miles, is known as the troposphere.\nOn the whole, the troposphere makes up about 75% of all the weight of atmosphere.\nIt is the warmest part of the atmosphere because most of the solar radiation is absorbed by the earth’s surface, which warms the air immediately surrounding it.\nA steady decrease of temperature with increasing elevation is a most striking characteristic of this region, whose upper layers are colder because of their greater distance from the earth’s surface and because of the rapid radiation of heat into space.\nTemperatures within the troposphere decrease about 3.5∘ per 1,000-foot increase in altitude.\nWithin the troposphere, winds and air currents distribute heat and moisture.\nStrong winds, called jet streams, are located at the upper levels of the troposphere.\nThese jet streams are both complex and widespread in occurrence.\nThey normally show a wave-shaped pattern and move from west to east at velocities of 150 mph, but velocities as high as 400 mph have been noted.\nThe influences of changing locations and strengths of jet streams upon weather conditions and patterns are no doubt considerable.\nCurrent intensive research may eventually reveal their true significance.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "On average, the velocities in the jet streams within the troposphere are around 275 mph.",
+      "The atmosphere is thicker than the remaining 25% of the troposphere for its proximity to the earth.",
+      "A jet plane will usually have its better rate of speed on its run from Seoul to Washington DC than the other way round.",
+      "At the top of Jungfrau, about 12,000 feet above the town of Interlaken in Switzerland, the temperature is usually 42∘colder than on the ground."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b28",
+   "passage": "While the 20th century was the century of physics, electronics, and communication, the years to come are considered to be mainly dominated by the biological revolution that already started in the second half of the 20th century as well as nanotechnology.\nIt is an exciting new front that deals with minuscule nanometer-scaled assemblies and devices.\nTraditionally, miniaturization was a process in which devices became smaller and smaller by continuous improvement of existing techniques.\nYet, we rapidly approach the limits of miniaturization using the conventional top-down fabrication tools.\nOne of the key futuristic ways of making tiny machines will be to scale them up from __________.\nFor that purpose, many lessons could be learned about the arrangement of nano-scale machines as occurs in each and every biological system.\nThe living cell is actually the only place in which genuine functional molecular machines, as often described in futuristic presentations of nanotechnology, could actually be found.\nMolecular motors, ultrasensitive nano-scale sensors, DNA replication machines, protein synthesis machines, and many other miniature devices exist even in the very simple early pre-bacterial cells that evolved more than 3 billion years ago.\nWhen we climb higher on the evolution tree, the nanomachines of course become more sophisticated and powerful.\nYet, only billions of years after life emerged, we are beginning to utilize the concepts of recognition and assembly that lead to the formation of nano-scale machines for our technological needs.\nOn the other hand many principles and applications of nano-technology that were developed for non-biological systems could be very useful for immediate biological applications such as advanced sensors and molecular scaffolds for tissue engineering as well as long-term prospects such as in situ modifications at the protein and DNA levels.\nWhile the fields of nanobiotechnology and bionanotechnology are very new, their prospects are immense.\nThe marriage between biotechnology and nanotechnology could lead to a dramatic advancement in the medical sciences.\nIt may well be a place in which many of the current diseases and human disorders will be eradicated.\nIn a reasonable time-scale, cancer and AIDS may be regarded in the same way that polio and tuberculosis are being considered now.\nGenetic defects could be identified and corrected already even before birth.\nNano-scale robots that may be inserted into our body could perform very complicated surgical tasks such as a brain surgery.",
+   "items": [
+    {
+     "no": 29,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "While the 20th century was the century of physics, electronics, and communication, the years to come are considered to be mainly dominated by the biological revolution that already started in the second half of the 20th century as well as nanotechnology.\nIt is an exciting new front that deals with minuscule nanometer-scaled assemblies and devices.\nTraditionally, miniaturization was a process in which devices became smaller and smaller by continuous improvement of existing techniques.\nYet, we rapidly approach the limits of miniaturization using the conventional top-down fabrication tools.\nOne of the key futuristic ways of making tiny machines will be to scale them up from __________.\nFor that purpose, many lessons could be learned about the arrangement of nano-scale machines as occurs in each and every biological system.\nThe living cell is actually the only place in which genuine functional molecular machines, as often described in futuristic presentations of nanotechnology, could actually be found.\nMolecular motors, ultrasensitive nano-scale sensors, DNA replication machines, protein synthesis machines, and many other miniature devices exist even in the very simple early pre-bacterial cells that evolved more than 3 billion years ago.\nWhen we climb higher on the evolution tree, the nanomachines of course become more sophisticated and powerful.\nYet, only billions of years after life emerged, we are beginning to utilize the concepts of recognition and assembly that lead to the formation of nano-scale machines for our technological needs.\nOn the other hand many principles and applications of nano-technology that were developed for non-biological systems could be very useful for immediate biological applications such as advanced sensors and molecular scaffolds for tissue engineering as well as long-term prospects such as in situ modifications at the protein and DNA levels.\nWhile the fields of nanobiotechnology and bionanotechnology are very new, their prospects are immense.\nThe marriage between biotechnology and nanotechnology could lead to a dramatic advancement in the medical sciences.\nIt may well be a place in which many of the current diseases and human disorders will be eradicated.\nIn a reasonable time-scale, cancer and AIDS may be regarded in the same way that polio and tuberculosis are being considered now.\nGenetic defects could be identified and corrected already even before birth.\nNano-scale robots that may be inserted into our body could perform very complicated surgical tasks such as a brain surgery.",
+     "options": [
+      "the bacterial level i",
+      "the physical level",
+      "the molecular level",
+      "the atomic level"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 30,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 없는 것을 고르시오.",
+     "passage": "While the 20th century was the century of physics, electronics, and communication, the years to come are considered to be mainly dominated by the biological revolution that already started in the second half of the 20th century as well as nanotechnology.\nIt is an exciting new front that deals with minuscule nanometer-scaled assemblies and devices.\nTraditionally, miniaturization was a process in which devices became smaller and smaller by continuous improvement of existing techniques.\nYet, we rapidly approach the limits of miniaturization using the conventional top-down fabrication tools.\nOne of the key futuristic ways of making tiny machines will be to scale them up from __________.\nFor that purpose, many lessons could be learned about the arrangement of nano-scale machines as occurs in each and every biological system.\nThe living cell is actually the only place in which genuine functional molecular machines, as often described in futuristic presentations of nanotechnology, could actually be found.\nMolecular motors, ultrasensitive nano-scale sensors, DNA replication machines, protein synthesis machines, and many other miniature devices exist even in the very simple early pre-bacterial cells that evolved more than 3 billion years ago.\nWhen we climb higher on the evolution tree, the nanomachines of course become more sophisticated and powerful.\nYet, only billions of years after life emerged, we are beginning to utilize the concepts of recognition and assembly that lead to the formation of nano-scale machines for our technological needs.\nOn the other hand many principles and applications of nano-technology that were developed for non-biological systems could be very useful for immediate biological applications such as advanced sensors and molecular scaffolds for tissue engineering as well as long-term prospects such as in situ modifications at the protein and DNA levels.\nWhile the fields of nanobiotechnology and bionanotechnology are very new, their prospects are immense.\nThe marriage between biotechnology and nanotechnology could lead to a dramatic advancement in the medical sciences.\nIt may well be a place in which many of the current diseases and human disorders will be eradicated.\nIn a reasonable time-scale, cancer and AIDS may be regarded in the same way that polio and tuberculosis are being considered now.\nGenetic defects could be identified and corrected already even before birth.\nNano-scale robots that may be inserted into our body could perform very complicated surgical tasks such as a brain surgery.",
+     "options": [
+      "The 21st century is dominated by biological revolution and nanotechnology, a shift from traditional sciences.",
+      "Nanobiotechnology barely promises treatments for diseases such as cancer and AIDS, similar to the way cures were found for polio and tuberculosis.",
+      "Miniaturization approaches its limits; future technology focuses on nano-scale machine development.",
+      "Nano-scale robots and machines could revolutionize the medical technologies, performing intricate surgeries and cellular-level manipulations."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b29",
+   "passage": "In Baltimore, as in many communities with a lot of drug addicts, the city sends out a van stocked with thousands of clean syringes to certain street corners in its inner-city neighborhoods at certain times in a week.\nThe idea is that for every dirty, used needle that addicts hand over, they can get a free clean needle in return.\n(A)In principle, needle exchange sounds like a good way to fight AIDS, since the reuse of old HIV-infected needles is responsible for so much of the virus’s spread.\nBut, at least on first examination, it seems to have some (B)obvious limitations.\nAddicts, for one, aren’t the most organized and reliable of people.\nSo what guarantee is there that they are going to be able to regularly (C)break into the needle van?\nSecond, most heroin addicts go through about one needle a day, shooting up at least five or six times—if not more—until the tip of the syringe becomes so blunt that it is __________.\nThey need a lot of needles.\nHow can a van, coming by once a week, serve the needs of addicts who are shooting up (D)around the clock?\nWhat if the van comes by on Tuesday, and by Saturday night an addict has run out?\nTo analyze how well the needle program was working, researchers at Johns Hopkins University began to ride along with the vans in order to talk to the people handing in needles.",
+   "items": [
+    {
+     "no": 31,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "In Baltimore, as in many communities with a lot of drug addicts, the city sends out a van stocked with thousands of clean syringes to certain street corners in its inner-city neighborhoods at certain times in a week.\nThe idea is that for every dirty, used needle that addicts hand over, they can get a free clean needle in return.\n(A)In principle, needle exchange sounds like a good way to fight AIDS, since the reuse of old HIV-infected needles is responsible for so much of the virus’s spread.\nBut, at least on first examination, it seems to have some (B)obvious limitations.\nAddicts, for one, aren’t the most organized and reliable of people.\nSo what guarantee is there that they are going to be able to regularly (C)break into the needle van?\nSecond, most heroin addicts go through about one needle a day, shooting up at least five or six times—if not more—until the tip of the syringe becomes so blunt that it is __________.\nThey need a lot of needles.\nHow can a van, coming by once a week, serve the needs of addicts who are shooting up (D)around the clock?\nWhat if the van comes by on Tuesday, and by Saturday night an addict has run out?\nTo analyze how well the needle program was working, researchers at Johns Hopkins University began to ride along with the vans in order to talk to the people handing in needles.",
+     "options": [
+      "effective",
+      "useless",
+      "refined",
+      "weighty"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 32,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 논지의 흐름상 가장 적합하지 않은 것을 고르시오.",
+     "passage": "In Baltimore, as in many communities with a lot of drug addicts, the city sends out a van stocked with thousands of clean syringes to certain street corners in its inner-city neighborhoods at certain times in a week.\nThe idea is that for every dirty, used needle that addicts hand over, they can get a free clean needle in return.\n(A)In principle, needle exchange sounds like a good way to fight AIDS, since the reuse of old HIV-infected needles is responsible for so much of the virus’s spread.\nBut, at least on first examination, it seems to have some (B)obvious limitations.\nAddicts, for one, aren’t the most organized and reliable of people.\nSo what guarantee is there that they are going to be able to regularly (C)break into the needle van?\nSecond, most heroin addicts go through about one needle a day, shooting up at least five or six times—if not more—until the tip of the syringe becomes so blunt that it is __________.\nThey need a lot of needles.\nHow can a van, coming by once a week, serve the needs of addicts who are shooting up (D)around the clock?\nWhat if the van comes by on Tuesday, and by Saturday night an addict has run out?\nTo analyze how well the needle program was working, researchers at Johns Hopkins University began to ride along with the vans in order to talk to the people handing in needles.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b30",
+   "passage": "The mental health movement in the United States began with a period of considerable enlightenment.\nDorothea Dix was shocked to find the mentally ill in jails and almshouses and crusaded for the establishment of asylums in which people could receive humane care in hospital-like environments and treatment which might help restore them to sanity.\nBy the mid 1800s, 20 states had established asylums, but during the late 1800s and early 1900s, in the face of economic depression, legislatures were unable to appropriate sufficient funds for decent care.\n(A) Asylums became overcrowded and prison-like.\nAdditionally, patients were more resistant to treatment than the pioneers in the mental health field had anticipated, and security and restraints were needed to protect patients and others.\nMental institutions became frightening and depressing places in which the rights of patients were all but forgotten.\nThese conditions continued until after World War II.\nAt that time, new treatments were discovered for some major mental illnesses theretofore considered untreatable (penicillin for syphilis of the brain and insulin treatment for schizophrenia and depressions), and a succession of books, motion pictures, and newspaper exposés called attention to the plight of the mentally ill.\n(B) Improvements were made, and Dr. David Vail’s Humane Practices Program became a beacon for today.\nBut changes were slow in coming until the early 1960s.\nAt that time, the Civil Rights movement led lawyers to investigate America’s prisons, which were disproportionately populated by blacks, and they in turn followed prisoners into the only institutions that were worse than the prisons—the hospitals for the criminally insane.\nThe prisons were filled with angry young men who, encouraged by legal support, were quick to demand their rights.\n(C) The young cadre of public interest lawyers liked their role in the mental hospitals.\nThe lawyers found a population that was both passive and easy to champion.\nThese were, after all, people who, unlike criminals, had done nothing wrong.\nAnd in many states, they were being kept in horrendous institutions, an injustice, which once exposed, was bound to shock the public and, particularly, the judicial conscience.\nPatients’ rights groups successfully encouraged reform by lobbying in state legislatures.\nJudicial interventions have had some definite positive effects, but there is growing awareness that courts cannot provide the standards and the review mechanisms that assure good patient care.\n(D) The details of providing day-to-day care simply cannot be mandated by a court, so it is time to take from the courts the responsibility for delivery of mental health care and assurance of patients rights and return it to the state mental health administrators to whom the mandate was originally given.",
+   "items": [
+    {
+     "no": 33,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n아래의 문장이 들어갈 위치로 가장 적합한 곳을 고르 시오. The hospitals for the criminally insane, by contrast, were populated with people who were considered “crazy” and who were often kept obediently in the place through the use of severe bodily restraints and large doses of major tranquilizers.",
+     "passage": "The mental health movement in the United States began with a period of considerable enlightenment.\nDorothea Dix was shocked to find the mentally ill in jails and almshouses and crusaded for the establishment of asylums in which people could receive humane care in hospital-like environments and treatment which might help restore them to sanity.\nBy the mid 1800s, 20 states had established asylums, but during the late 1800s and early 1900s, in the face of economic depression, legislatures were unable to appropriate sufficient funds for decent care.\n(A) Asylums became overcrowded and prison-like.\nAdditionally, patients were more resistant to treatment than the pioneers in the mental health field had anticipated, and security and restraints were needed to protect patients and others.\nMental institutions became frightening and depressing places in which the rights of patients were all but forgotten.\nThese conditions continued until after World War II.\nAt that time, new treatments were discovered for some major mental illnesses theretofore considered untreatable (penicillin for syphilis of the brain and insulin treatment for schizophrenia and depressions), and a succession of books, motion pictures, and newspaper exposés called attention to the plight of the mentally ill.\n(B) Improvements were made, and Dr. David Vail’s Humane Practices Program became a beacon for today.\nBut changes were slow in coming until the early 1960s.\nAt that time, the Civil Rights movement led lawyers to investigate America’s prisons, which were disproportionately populated by blacks, and they in turn followed prisoners into the only institutions that were worse than the prisons—the hospitals for the criminally insane.\nThe prisons were filled with angry young men who, encouraged by legal support, were quick to demand their rights.\n(C) The young cadre of public interest lawyers liked their role in the mental hospitals.\nThe lawyers found a population that was both passive and easy to champion.\nThese were, after all, people who, unlike criminals, had done nothing wrong.\nAnd in many states, they were being kept in horrendous institutions, an injustice, which once exposed, was bound to shock the public and, particularly, the judicial conscience.\nPatients’ rights groups successfully encouraged reform by lobbying in state legislatures.\nJudicial interventions have had some definite positive effects, but there is growing awareness that courts cannot provide the standards and the review mechanisms that assure good patient care.\n(D) The details of providing day-to-day care simply cannot be mandated by a court, so it is time to take from the courts the responsibility for delivery of mental health care and assurance of patients rights and return it to the state mental health administrators to whom the mandate was originally given.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 34,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 제목으로 가장 적합한 것을 고르시오.",
+     "passage": "The mental health movement in the United States began with a period of considerable enlightenment.\nDorothea Dix was shocked to find the mentally ill in jails and almshouses and crusaded for the establishment of asylums in which people could receive humane care in hospital-like environments and treatment which might help restore them to sanity.\nBy the mid 1800s, 20 states had established asylums, but during the late 1800s and early 1900s, in the face of economic depression, legislatures were unable to appropriate sufficient funds for decent care.\n(A) Asylums became overcrowded and prison-like.\nAdditionally, patients were more resistant to treatment than the pioneers in the mental health field had anticipated, and security and restraints were needed to protect patients and others.\nMental institutions became frightening and depressing places in which the rights of patients were all but forgotten.\nThese conditions continued until after World War II.\nAt that time, new treatments were discovered for some major mental illnesses theretofore considered untreatable (penicillin for syphilis of the brain and insulin treatment for schizophrenia and depressions), and a succession of books, motion pictures, and newspaper exposés called attention to the plight of the mentally ill.\n(B) Improvements were made, and Dr. David Vail’s Humane Practices Program became a beacon for today.\nBut changes were slow in coming until the early 1960s.\nAt that time, the Civil Rights movement led lawyers to investigate America’s prisons, which were disproportionately populated by blacks, and they in turn followed prisoners into the only institutions that were worse than the prisons—the hospitals for the criminally insane.\nThe prisons were filled with angry young men who, encouraged by legal support, were quick to demand their rights.\n(C) The young cadre of public interest lawyers liked their role in the mental hospitals.\nThe lawyers found a population that was both passive and easy to champion.\nThese were, after all, people who, unlike criminals, had done nothing wrong.\nAnd in many states, they were being kept in horrendous institutions, an injustice, which once exposed, was bound to shock the public and, particularly, the judicial conscience.\nPatients’ rights groups successfully encouraged reform by lobbying in state legislatures.\nJudicial interventions have had some definite positive effects, but there is growing awareness that courts cannot provide the standards and the review mechanisms that assure good patient care.\n(D) The details of providing day-to-day care simply cannot be mandated by a court, so it is time to take from the courts the responsibility for delivery of mental health care and assurance of patients rights and return it to the state mental health administrators to whom the mandate was originally given.",
+     "options": [
+      "Development of Mental Health Treatment in Correctional Facilities",
+      "Reform of Asylums after the Civil Rights Movement",
+      "Long-term Care of the Mentally Ill for the Benefit of Community",
+      "Role of the Judicial Interventions in Improving the Mental Institutions"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b31",
+   "passage": "By 1829 Lyell was beginning to formulate an idea that would occupy him all his life, namely that present day natural forces could explain all geological events and there was no need for catastrophes in the geologic past.\nCuvier and Brongniart had published an important study of the sediments and fossils of the Paris basin in 1811.\nThey saw that freshwater shells alternated with marine shells, and they interpreted this to be due to revolutions in Earth history, but Lyell thought the pattern could also be explained by slow alternation between freshwater and marine conditions.\nHe saw a similarity between present-day Scottish lake sediments that he had studied earlier and the older Paris sediments, and saw no need to invoke Earth revolutions.\nHis travels to volcanic areas in Italy led him to the same conclusion.\nLyell practiced law from 1825 to 1827 but poor eyesight suggested he needed a different career, and he chose geology.\nHe was elected a fellow of the Geological Society in 1826.\nIn 1828 he visited the Auvergne volcanic region in south-central France with Murchison.\nIn 1831 he was appointed professor at King's College London where he lectured in geology, but did not remain there for long.\nHis interests turned to publishing a book on geology, possibly for better financial gain compared to that of academia.\nHe published the first edition of his most important work, Principles of Geology, in three volumes between 1830 and 1833; it was very popular among the general public and underwent twelve editions (the last edition being posthumous).\nFor Lyell, not only were presently operative causes able to explain past events, but __________.\nThis made his book quite controversial, especially among catastrophists such as Sedgwick and Conybeare.\nLyell also did not accept that the Earth was undergoing long-term cooling, which would have invalidated his uniformity of nature assumption.\nLord Kelvin, the English physicist repeatedly pointed out that Lyell’s view violated the second law of thermodynamics.\nCharles Darwin and Lyell became good friends: “I saw more of Lyell than of any other man both before and after my marriage.\nHis mind was characterized, as it appeared to me, by clearness, caution, sound judgment and a good deal of originality.” Lyell welcomed Darwin’s new theory on coral reefs but was much less enthusiastic about Darwin’s natural selection theory in Origin of the Species (1859).\nFor Lyell, the evolution of the species implied a progressive path which was inconsistent with his repetitive cyclic approach and his concept of uniformity in nature.",
+   "items": [
+    {
+     "no": 35,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "By 1829 Lyell was beginning to formulate an idea that would occupy him all his life, namely that present day natural forces could explain all geological events and there was no need for catastrophes in the geologic past.\nCuvier and Brongniart had published an important study of the sediments and fossils of the Paris basin in 1811.\nThey saw that freshwater shells alternated with marine shells, and they interpreted this to be due to revolutions in Earth history, but Lyell thought the pattern could also be explained by slow alternation between freshwater and marine conditions.\nHe saw a similarity between present-day Scottish lake sediments that he had studied earlier and the older Paris sediments, and saw no need to invoke Earth revolutions.\nHis travels to volcanic areas in Italy led him to the same conclusion.\nLyell practiced law from 1825 to 1827 but poor eyesight suggested he needed a different career, and he chose geology.\nHe was elected a fellow of the Geological Society in 1826.\nIn 1828 he visited the Auvergne volcanic region in south-central France with Murchison.\nIn 1831 he was appointed professor at King's College London where he lectured in geology, but did not remain there for long.\nHis interests turned to publishing a book on geology, possibly for better financial gain compared to that of academia.\nHe published the first edition of his most important work, Principles of Geology, in three volumes between 1830 and 1833; it was very popular among the general public and underwent twelve editions (the last edition being posthumous).\nFor Lyell, not only were presently operative causes able to explain past events, but __________.\nThis made his book quite controversial, especially among catastrophists such as Sedgwick and Conybeare.\nLyell also did not accept that the Earth was undergoing long-term cooling, which would have invalidated his uniformity of nature assumption.\nLord Kelvin, the English physicist repeatedly pointed out that Lyell’s view violated the second law of thermodynamics.\nCharles Darwin and Lyell became good friends: “I saw more of Lyell than of any other man both before and after my marriage.\nHis mind was characterized, as it appeared to me, by clearness, caution, sound judgment and a good deal of originality.” Lyell welcomed Darwin’s new theory on coral reefs but was much less enthusiastic about Darwin’s natural selection theory in Origin of the Species (1859).\nFor Lyell, the evolution of the species implied a progressive path which was inconsistent with his repetitive cyclic approach and his concept of uniformity in nature.",
+     "options": [
+      "he thought cataclysmic events played a significant role in the formation of the Earth’s surface.",
+      "he implausibly maintained their intensity was the same as today.",
+      "he firmly believed the laws that govern geologic processes had changed during Earth’s history.",
+      "he argued that the Earth had largely been shaped by sudden, short-lived, and violent events."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 36,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하지 않는 것을 고르시오.",
+     "passage": "By 1829 Lyell was beginning to formulate an idea that would occupy him all his life, namely that present day natural forces could explain all geological events and there was no need for catastrophes in the geologic past.\nCuvier and Brongniart had published an important study of the sediments and fossils of the Paris basin in 1811.\nThey saw that freshwater shells alternated with marine shells, and they interpreted this to be due to revolutions in Earth history, but Lyell thought the pattern could also be explained by slow alternation between freshwater and marine conditions.\nHe saw a similarity between present-day Scottish lake sediments that he had studied earlier and the older Paris sediments, and saw no need to invoke Earth revolutions.\nHis travels to volcanic areas in Italy led him to the same conclusion.\nLyell practiced law from 1825 to 1827 but poor eyesight suggested he needed a different career, and he chose geology.\nHe was elected a fellow of the Geological Society in 1826.\nIn 1828 he visited the Auvergne volcanic region in south-central France with Murchison.\nIn 1831 he was appointed professor at King's College London where he lectured in geology, but did not remain there for long.\nHis interests turned to publishing a book on geology, possibly for better financial gain compared to that of academia.\nHe published the first edition of his most important work, Principles of Geology, in three volumes between 1830 and 1833; it was very popular among the general public and underwent twelve editions (the last edition being posthumous).\nFor Lyell, not only were presently operative causes able to explain past events, but __________.\nThis made his book quite controversial, especially among catastrophists such as Sedgwick and Conybeare.\nLyell also did not accept that the Earth was undergoing long-term cooling, which would have invalidated his uniformity of nature assumption.\nLord Kelvin, the English physicist repeatedly pointed out that Lyell’s view violated the second law of thermodynamics.\nCharles Darwin and Lyell became good friends: “I saw more of Lyell than of any other man both before and after my marriage.\nHis mind was characterized, as it appeared to me, by clearness, caution, sound judgment and a good deal of originality.” Lyell welcomed Darwin’s new theory on coral reefs but was much less enthusiastic about Darwin’s natural selection theory in Origin of the Species (1859).\nFor Lyell, the evolution of the species implied a progressive path which was inconsistent with his repetitive cyclic approach and his concept of uniformity in nature.",
+     "options": [
+      "Lyell’s view of constant past and present natural forces clashed with catastrophists and violated thermodynamics principles.",
+      "Lyell argued that slow and continuous natural forces could explain Earth’s geological history.",
+      "Lyell, initially a lawyer, became a renowned geologist and authored Principles of Geology.",
+      "Darwin and Lyell were close; Lyell admired Darwin’s coral reef theory, agreeing with his concept of natural selection."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b32",
+   "passage": "Let’s ask the deceptively simple question, What is artificial intelligence?\nIf you ask someone in the street, they might mention Apple’s Siri, Amazon’s cloud service, Tesla’s cars, or Google’s search algorithm.\nIf you ask experts in deep learning, they might give you a technical response about how neural nets are organized into dozens of layers that receive labeled data, are assigned weights and thresholds, and can classify data in ways that cannot yet be fully explained.\n(A) In 1978, when discussing expert systems, Professor Donald Michie described AI as knowledge refining, where “a reliability and competence of codification can be produced which far surpasses the highest level that the unaided human expert has ever, perhaps even could ever, attain.” In one of the most popular textbooks on the subject, Stuart Russell and Peter Norvig state that AI is the attempt to understand and build intelligent entities.\n“Intelligence is concerned mainly with rational action,“ they claim.\n“Ideally, an intelligent agent takes the best possible action in a situation.” (B) What are the social and material consequences of including AI and related algorithmic systems into the decision-making systems of social institutions like education and health care, finance, government operations, workplace interactions and hiring, communication systems, and the justice system?\nThere are a lot of issues on code and algorithms or the latest thinking in computer vision or natural language processing or reinforcement learning.\n(C) Each way of defining artificial intelligence is doing work, setting a frame for how it will be understood, measured, valued, and governed.\nIf Al is defined by consumer brands for corporate infrastructure, then marketing and advertising have predetermined the horizon.\nIf AI systems are seen as more reliable or rational than any human expert, able to take the “best possible action,” then it suggests that they should be trusted to make high-stakes decisions in health, education, and criminal justice.\n(D) When specific algorithmic techniques are the sole focus, it suggests that only continual technical progress matters, with no consideration of the computational cost of those approaches and their far-reaching impacts on a planet under strain.",
+   "items": [
+    {
+     "no": 37,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 논지의 흐름상 가장 적합하지 않은 것을 고르시오.",
+     "passage": "Let’s ask the deceptively simple question, What is artificial intelligence?\nIf you ask someone in the street, they might mention Apple’s Siri, Amazon’s cloud service, Tesla’s cars, or Google’s search algorithm.\nIf you ask experts in deep learning, they might give you a technical response about how neural nets are organized into dozens of layers that receive labeled data, are assigned weights and thresholds, and can classify data in ways that cannot yet be fully explained.\n(A) In 1978, when discussing expert systems, Professor Donald Michie described AI as knowledge refining, where “a reliability and competence of codification can be produced which far surpasses the highest level that the unaided human expert has ever, perhaps even could ever, attain.” In one of the most popular textbooks on the subject, Stuart Russell and Peter Norvig state that AI is the attempt to understand and build intelligent entities.\n“Intelligence is concerned mainly with rational action,“ they claim.\n“Ideally, an intelligent agent takes the best possible action in a situation.” (B) What are the social and material consequences of including AI and related algorithmic systems into the decision-making systems of social institutions like education and health care, finance, government operations, workplace interactions and hiring, communication systems, and the justice system?\nThere are a lot of issues on code and algorithms or the latest thinking in computer vision or natural language processing or reinforcement learning.\n(C) Each way of defining artificial intelligence is doing work, setting a frame for how it will be understood, measured, valued, and governed.\nIf Al is defined by consumer brands for corporate infrastructure, then marketing and advertising have predetermined the horizon.\nIf AI systems are seen as more reliable or rational than any human expert, able to take the “best possible action,” then it suggests that they should be trusted to make high-stakes decisions in health, education, and criminal justice.\n(D) When specific algorithmic techniques are the sole focus, it suggests that only continual technical progress matters, with no consideration of the computational cost of those approaches and their far-reaching impacts on a planet under strain.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 38,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 주제로 가장 적합한 것을 고르시오.",
+     "passage": "Let’s ask the deceptively simple question, What is artificial intelligence?\nIf you ask someone in the street, they might mention Apple’s Siri, Amazon’s cloud service, Tesla’s cars, or Google’s search algorithm.\nIf you ask experts in deep learning, they might give you a technical response about how neural nets are organized into dozens of layers that receive labeled data, are assigned weights and thresholds, and can classify data in ways that cannot yet be fully explained.\n(A) In 1978, when discussing expert systems, Professor Donald Michie described AI as knowledge refining, where “a reliability and competence of codification can be produced which far surpasses the highest level that the unaided human expert has ever, perhaps even could ever, attain.” In one of the most popular textbooks on the subject, Stuart Russell and Peter Norvig state that AI is the attempt to understand and build intelligent entities.\n“Intelligence is concerned mainly with rational action,“ they claim.\n“Ideally, an intelligent agent takes the best possible action in a situation.” (B) What are the social and material consequences of including AI and related algorithmic systems into the decision-making systems of social institutions like education and health care, finance, government operations, workplace interactions and hiring, communication systems, and the justice system?\nThere are a lot of issues on code and algorithms or the latest thinking in computer vision or natural language processing or reinforcement learning.\n(C) Each way of defining artificial intelligence is doing work, setting a frame for how it will be understood, measured, valued, and governed.\nIf Al is defined by consumer brands for corporate infrastructure, then marketing and advertising have predetermined the horizon.\nIf AI systems are seen as more reliable or rational than any human expert, able to take the “best possible action,” then it suggests that they should be trusted to make high-stakes decisions in health, education, and criminal justice.\n(D) When specific algorithmic techniques are the sole focus, it suggests that only continual technical progress matters, with no consideration of the computational cost of those approaches and their far-reaching impacts on a planet under strain.",
+     "options": [
+      "The primary reason for focusing on AI’s rational and intelligent action",
+      "The various ways of defining and understanding AI as an intelligent system",
+      "The importance of human experts in managing AI systems",
+      "The computational impacts on AI’s high-stakes decisions"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2024-b33",
+   "passage": "It has been a long-held belief within the field of biology that our DNA is fixed and unchangeable.\nWhile environmental factors may cause us to gain weight, lose a limb, or contract a virus, our underlying genetic sequence will remain constant.\n(A)However, this popular view among scientists is beginning to shift towards a more fluid definition of the human genome; a new subfield within genetics, epigenetics, is exploring how environmental factors can actually change the expression of our genetic code throughout the course of our lives.\nEpigenetics is the study of heritable changes to the cellular phenotypes of the DNA sequence, changes that have occurred as a result of external environmental factors after conception.\n(B)Environmental factors are able to stimulate a particular gene, switching it on or off or altering it in some way.\nThrough cellular division, the changes to the gene then have the potential to be passed on as heritable traits in subsequent generations.\nOne way that scientists are delving into epigenetic inquiry is by studying heritability in animals.\n(C)Scientists have been able to show that when a rat is subjected to a stressful environment during pregnancy, epigenetic changes to the fetus can engender behavioral problems in the rat’s progeny as they mature and reach adulthood.\nScientists are also using human twins to better understand epigenetics and a related process called DNA methylation.\nDNA methylation causes genes to be expressed either stronger or weaker.\nBy testing DNA samples taken from identical twins, scientists are able to identify areas where DNA methylation has impacted the expression of a particular gene in the sequence.\n(D)Since identical twins have identical DNA, creating a methylation profile for each twin allows scientists to account for any subtle to extreme differences in behavior, closing the window to understanding how epigenetic processes affect both our personalities and our genetic code.\nEpigenetics is still in the nascent stages of its development as a field of biological study, but it is nonetheless an incredibly exciting and groundbreaking area.\nIt throws a wrench into Darwin’s theory of evolution since it demonstrates how evolutionary changes can occur within one generation instead of spanning thousands of years.\nThe possibility of such rapid evolutionary changes has major implications for how we think of not only life on earth but also the power we have to impact it, for better or worse.",
+   "items": [
+    {
+     "no": 39,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 가장 적합하지 않은 것을 고르시오.",
+     "passage": "It has been a long-held belief within the field of biology that our DNA is fixed and unchangeable.\nWhile environmental factors may cause us to gain weight, lose a limb, or contract a virus, our underlying genetic sequence will remain constant.\n(A)However, this popular view among scientists is beginning to shift towards a more fluid definition of the human genome; a new subfield within genetics, epigenetics, is exploring how environmental factors can actually change the expression of our genetic code throughout the course of our lives.\nEpigenetics is the study of heritable changes to the cellular phenotypes of the DNA sequence, changes that have occurred as a result of external environmental factors after conception.\n(B)Environmental factors are able to stimulate a particular gene, switching it on or off or altering it in some way.\nThrough cellular division, the changes to the gene then have the potential to be passed on as heritable traits in subsequent generations.\nOne way that scientists are delving into epigenetic inquiry is by studying heritability in animals.\n(C)Scientists have been able to show that when a rat is subjected to a stressful environment during pregnancy, epigenetic changes to the fetus can engender behavioral problems in the rat’s progeny as they mature and reach adulthood.\nScientists are also using human twins to better understand epigenetics and a related process called DNA methylation.\nDNA methylation causes genes to be expressed either stronger or weaker.\nBy testing DNA samples taken from identical twins, scientists are able to identify areas where DNA methylation has impacted the expression of a particular gene in the sequence.\n(D)Since identical twins have identical DNA, creating a methylation profile for each twin allows scientists to account for any subtle to extreme differences in behavior, closing the window to understanding how epigenetic processes affect both our personalities and our genetic code.\nEpigenetics is still in the nascent stages of its development as a field of biological study, but it is nonetheless an incredibly exciting and groundbreaking area.\nIt throws a wrench into Darwin’s theory of evolution since it demonstrates how evolutionary changes can occur within one generation instead of spanning thousands of years.\nThe possibility of such rapid evolutionary changes has major implications for how we think of not only life on earth but also the power we have to impact it, for better or worse.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 40,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하는 것을 고르시오.",
+     "passage": "It has been a long-held belief within the field of biology that our DNA is fixed and unchangeable.\nWhile environmental factors may cause us to gain weight, lose a limb, or contract a virus, our underlying genetic sequence will remain constant.\n(A)However, this popular view among scientists is beginning to shift towards a more fluid definition of the human genome; a new subfield within genetics, epigenetics, is exploring how environmental factors can actually change the expression of our genetic code throughout the course of our lives.\nEpigenetics is the study of heritable changes to the cellular phenotypes of the DNA sequence, changes that have occurred as a result of external environmental factors after conception.\n(B)Environmental factors are able to stimulate a particular gene, switching it on or off or altering it in some way.\nThrough cellular division, the changes to the gene then have the potential to be passed on as heritable traits in subsequent generations.\nOne way that scientists are delving into epigenetic inquiry is by studying heritability in animals.\n(C)Scientists have been able to show that when a rat is subjected to a stressful environment during pregnancy, epigenetic changes to the fetus can engender behavioral problems in the rat’s progeny as they mature and reach adulthood.\nScientists are also using human twins to better understand epigenetics and a related process called DNA methylation.\nDNA methylation causes genes to be expressed either stronger or weaker.\nBy testing DNA samples taken from identical twins, scientists are able to identify areas where DNA methylation has impacted the expression of a particular gene in the sequence.\n(D)Since identical twins have identical DNA, creating a methylation profile for each twin allows scientists to account for any subtle to extreme differences in behavior, closing the window to understanding how epigenetic processes affect both our personalities and our genetic code.\nEpigenetics is still in the nascent stages of its development as a field of biological study, but it is nonetheless an incredibly exciting and groundbreaking area.\nIt throws a wrench into Darwin’s theory of evolution since it demonstrates how evolutionary changes can occur within one generation instead of spanning thousands of years.\nThe possibility of such rapid evolutionary changes has major implications for how we think of not only life on earth but also the power we have to impact it, for better or worse.",
+     "options": [
+      "Epigenetics is a subfield of biological study focusing on the variability of heritability.",
+      "Darwin’s theory illustrates the way evolutionary changes go along with epigenetics.",
+      "DNA methylation profiles show where DNA structures have affected the environmental factors.",
+      "Biological changes are not determined by the function of DNA in both animals and humans."
+     ],
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,862 @@
+{
+ "school": "cau",
+ "schoolKo": "중앙대",
+ "year": 2020,
+ "kind": "학사·일반 공통",
+ "total": 40,
+ "minutes": 60,
+ "maxScore": 100,
+ "penalty": null,
+ "choices": 4,
+ "pointNote": "중앙대 편입 기출 원문 문제·정답",
+ "source": "중앙대 2020학년도 편입 영어",
+ "sourceDetail": "기출 원문 지문·선지·정답",
+ "answerGrade": "official",
+ "note": "",
+ "blocks": [
+  {
+   "id": "cau-2020-b1",
+   "passage": null,
+   "items": [
+    {
+     "no": 1,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I wonder why the manager maintained such an [u]intransigent[/u] position.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "noncommittal",
+      "flatfooted",
+      "squalid",
+      "amicable"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b2",
+   "passage": null,
+   "items": [
+    {
+     "no": 2,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The whole region has become a [u]tinderbox[/u] since the new king was inaugurated.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "powder keg",
+      "black sheep",
+      "red herring",
+      "barren tract"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b3",
+   "passage": null,
+   "items": [
+    {
+     "no": 3,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Perhaps it was the flaring sunlight that [u]addled[/u] his mind.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "demesmerized",
+      "muddled",
+      "dulcified",
+      "meddled"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b4",
+   "passage": null,
+   "items": [
+    {
+     "no": 4,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Many are shacks of corrugated iron over a [u]rickety[/u] timber frame.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "extravagant",
+      "slippery",
+      "solid",
+      "decrepit"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b5",
+   "passage": null,
+   "items": [
+    {
+     "no": 5,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I knew that she was [u]bridled[/u] by the news of my staying.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "relieved",
+      "surprised",
+      "offended",
+      "saddened"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b6",
+   "passage": null,
+   "items": [
+    {
+     "no": 6,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Once you know what question you want to answer, it’s time to [u]scour[/u] the book for things that will help you answer the question.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "comb",
+      "swathe",
+      "carve",
+      "rectify"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b7",
+   "passage": null,
+   "items": [
+    {
+     "no": 7,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "As the [u]giddiness[/u] of the Roaring Twenties dissolved into the bleakness of the Great Depression, he battled alcoholism, which hampered his writing.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "dizziness",
+      "rabidity",
+      "equilibrium",
+      "sparseness"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b8",
+   "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+   "items": [
+    {
+     "no": 8,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: I can’t understand why so many people think that Sam and Jack are a lot alike. B: I don’t see it either. Actually, I think that they are poles apart.",
+      "A: Sorry to hear that your friend left you high and dry. B: Yeah. I’m not going to let this destroy me. I’m going to make the best of it.",
+      "A: My sister got so angry with me, but I guess I had it coming. B: Yes, I’ll be bitter if I were you.",
+      "A: Come in. Have a seat and take the load off. B: Thanks. I’ve been on my feet all day long."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 9,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: You don’t know how hard it is to run a restaurant in the city. B: I’ve been there. You don’t need to spell it out.",
+      "A: How does a nice hot chocolate sound? B: Wow, I think that would hit the spot.",
+      "A: Is that the right answer? B: No, now you’re getting colder.",
+      "A: I always see eye to eye with him. B: Oh, he’s really hard to work with."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b9",
+   "passage": null,
+   "items": [
+    {
+     "no": 10,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Not only is the prose-account obsessed with ① [u]circumstantial detail[/u], but that detail also happens ② [u]to be extremely apologetic[/u], explaining whatever it ③ [u]could happen[/u] that a man gets trapped by the criminal. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "circumstantial detail",
+      "to be extremely apologetic",
+      "could happen",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b10",
+   "passage": null,
+   "items": [
+    {
+     "no": 11,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "In the process of helping us perceive the world ① [u]a little differently[/u], poets often compare one thing ② [u]we readily recognize[/u] with another, ③ [u]present us[/u] with quite an attention-grabbing surprise. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "a little differently",
+      "we readily recognize",
+      "present us",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b11",
+   "passage": null,
+   "items": [
+    {
+     "no": 12,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "It is said that under no previous historical system ① [u]did people live[/u] ② [u]as comfortable a material life[/u] or have such a range of alternative life-experiences ③ [u]at their disposal[/u] as in this present system. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하 지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "did people live",
+      "as comfortable a material life",
+      "at their disposal",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b12",
+   "passage": null,
+   "items": [
+    {
+     "no": 13,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The __________, whom many kids in the town believe not to be awakened from the winter sleep, pretends that the eminence is not worth attaining, declines altogether the struggle, and calls himself a philosopher.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "sluggard",
+      "gopher",
+      "ratter",
+      "elf"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b13",
+   "passage": null,
+   "items": [
+    {
+     "no": 14,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Asked by our senior officers to pull together this South Yorkshire Police evidence for the Taylor inquiry, we are willing to __________ a story that all of the Liverpool fans were drunk, and that we were afraid they were going to break down the gates so we decided to open them.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "punctuate",
+      "appraise",
+      "concoct",
+      "abscond"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b14",
+   "passage": null,
+   "items": [
+    {
+     "no": 15,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Love and politics are no more __________ than water and oil especially if the politics is rancid.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "congenial",
+      "callous",
+      "congenital",
+      "calefactory"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b15",
+   "passage": null,
+   "items": [
+    {
+     "no": 16,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "For their study, researchers implemented four initiatives that included ongoing education for operating room staff on __________ technique, sterility and standardization of skin-site preparation.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "acid",
+      "toxic",
+      "nitrous",
+      "aseptic"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b16",
+   "passage": null,
+   "items": [
+    {
+     "no": 17,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The old general used to make extremely dull speeches.\nHe churns out lots of __________ stories on military matters and can be considered an official mouthpiece of the country.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "turgid",
+      "vitriolic",
+      "ablative",
+      "blithe"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b17",
+   "passage": null,
+   "items": [
+    {
+     "no": 18,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Our modern, low-floor bus fleet offers access to all those with impaired mobility and provides one __________ wheelchair space in the lower saloon.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "desiccated",
+      "discharged",
+      "dedicated",
+      "distributed"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b18",
+   "passage": null,
+   "items": [
+    {
+     "no": 19,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "There are various ways of making a charm more efficient, and the most common method is by __________.\nWhen a hunter of the Tanala tribe wants to make his hunting successful, he cuts his lip and puts a charm mixture in the cut.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "inculcation",
+      "inoculation",
+      "extirpation",
+      "innervation"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b19",
+   "passage": null,
+   "items": [
+    {
+     "no": 20,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Her poetry requires repeated and careful readings.\nHer __________ syntax occasionally departs from the normal pattern.\nReaders must consequently fill in the gaps her language creates.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "ornamental",
+      "archaic",
+      "loquacious",
+      "elliptical"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b20",
+   "passage": null,
+   "items": [
+    {
+     "no": 21,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "In describing the ideal type of “primary friendship,” Aristotle proposed three kinds of friendship.\nThe first two are friendship for the sake of utility and friendship for the sake of pleasure.\nThose who form friendships for the sake of utility do so because they are useful for themselves.\nSimilarly, those who form friendships for the sake of pleasure do so because they are pleasurable for themselves.\nBecause of the __________ nature of these types of friendships, Aristotle regarded them as imperfect ones.\nIn contrast, he viewed the third type of friendship as perfect.\nPerfect friendship is the friendship of people who are good and alike in virtue.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "egocentric",
+      "debonaire",
+      "amorphous",
+      "caviling"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b21",
+   "passage": null,
+   "items": [
+    {
+     "no": 22,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "For 10 years, central Chile has been gripped by unrelenting drought.\nWith 30% less rainfall than normal, verdant landscapes have withered, reservoirs are low, and more than 100,000 farm animals have died.\nThe dry spell has lasted so long that researchers are calling it a “megadrought,” rivaling dry stretches centuries ago.\nIt __________ the decade-long drought that California, some 8000 kilometers away, endured until this year.\nBy analyzing tree ring records, scientists have now found evidence that such tandem droughts __________: They are surprisingly common over the past 1200 years, and they may often — share a common cause an abnormally cool state of the eastern Pacific Ocean known as La Niña.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "is caused by — may cause the disastrous rainfall",
+      "is traced to — would persist for a specific period",
+      "is not so different from — are more than a coincidence",
+      "is not so relevant to — historically show the similar pattern"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b22",
+   "passage": null,
+   "items": [
+    {
+     "no": 23,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Major literary figures, such as Alexander Pope, Jonathan Swift, Samuel Butler, and Samuel Johnson, became increasingly critical of the moral failings they saw as being engendered by the very success of the new science.\nFirst, resurrecting the Faustus image, they believed that scientists were attempting to discover more than it was proper for humanity to know.\nSecond, they shared a barely suppressed anger at what they saw as the __________ of scientists, especially the proponents of Baconian method, with its assumption that eventually man will fully understand and exploit the mysteries of the universe.\nHere, again, there are echoes of Faustus the overreacher, particularly in the implications of Bacon’s dictum that knowledge is power.\nThe third and essentially new component in the eighteenth-century criticism of scientists was the __________ that science might indeed succeed in deriving a self-sufficient, purely mechanistic system, with no moral dimension and no need of God.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "audacity — hope",
+      "irresolution — nonsense",
+      "impatience — expectation",
+      "arrogance — fear"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b23",
+   "passage": null,
+   "items": [
+    {
+     "no": 24,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "My father expressed a wish that I should attend a course of lectures upon natural philosophy, to which I cheerfully consented.\nSome accident prevented my attending these lectures until the course was nearly finished.\nThe lecture, being therefore one of the last, was entirely incomprehensible to me.\nThe professor discoursed with the greatest __________ of potassium and boron, of sulphates and oxyds, terms to which I could __________ no idea; and I became disgusted with the science of natural philosophy, although I still read Pliny and Buffon with delight, authors, in my estimation, of nearly equal interest and utility.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "interest — have",
+      "knowledge — invoke",
+      "concern — ascribe",
+      "fluency — affix"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b24",
+   "passage": null,
+   "items": [
+    {
+     "no": 25,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "A system of free markets seems to promise not merely liberty but equality of an important sort as well, since everyone in a free market is given an equal right to transact and participate in market arrangements.\nThis form of equality should not be __________.\nFor example, race and sex discrimination has often consisted of exclusions of certain classes of people from the market domain.\nIn both South Africa and the United States, discriminatory practices frequently took the form of incursions on free markets in employment.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "lauded",
+      "disparaged",
+      "embellished",
+      "defalcated"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b25",
+   "passage": null,
+   "items": [
+    {
+     "no": 26,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Consider a simple experiment.\nHalf the students in a class are given coffee mugs with the insignia of their home university embossed on it.\nThe students who do not get a mug are asked to examine their neighbor’s mugs.\nThen mug owners are invited to sell their mugs and nonowners are invited to buy them.\nThey do so by answering the question “At each of the following prices, indicate whether you would be willing to (give up your mug/buy a mug).” The results show that those with mugs demand roughly twice as much to give up their mugs as others are willing to pay to get one.\nThousands of mugs have been used in dozens of replications of this experiment, but the results are nearly always the same.\nOnce I have a mug, I don’t want to give it up.\nBut if I don’t have one, I don’t feel an urgent need to buy one.\nWhat this means is that __________.\nWhen they have to give something up, they are hurt more than they are pleased if they acquire the very same thing.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "people are less reluctant to give up specific objects",
+      "people do not assign specific values to objects",
+      "people tend to have doubt about their choice",
+      "people have a more general tendency to choose for themselves"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b26",
+   "passage": null,
+   "items": [
+    {
+     "no": 27,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The results of a new survey indicate that most people are not motivated to work hard.\nThe survey suggests that most full-time workers do not wish to work harder than they do at present, and are interested in more leisure rather than extra money.\nThis is shown by the fact that 51% of those questioned said they would not work longer hours even for more money.\nThe majority of workers, 56%, said that they could not work more efficiently than at present, but over four out of ten admitted that it would be possible for them to do so.\nOver half the employees said that they had no ambition to be rich, and 45% did not regard themselves as having any ambition at all.\nThis suggests that a substantial number of workers could work harder than they do, but have little drive or ambition and would not work harder even if they were paid much more.\nHowever, there is serious evidence for the view that this lack of motivation is not due to boredom or low wages.\nOnly 5% of workers, for instance, found their jobs boring or hated their work, while only 10% gave low wages as a reason for lack of effort.\nA significantly larger proportion of workers, in contrast, blamed old fashioned equipment, while three out of ten workers identified inefficiency with poor management or bad organization.\nBy far the largest proportion of workers, however, put the blame on heavy taxation.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합하지 않은 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "The main reasons for the lack of will to work are to be found in external factors rather than in dissatisfaction with the job itself.",
+      "More effort should be put into improving working conditions in the factories and making their organization more efficient.",
+      "Introducing a new monetary reward seems to be urgent rather than improving the working environment.",
+      "Reducing taxation might do more than an increase in wages to improve workers’ motivation."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b27",
+   "passage": null,
+   "items": [
+    {
+     "no": 28,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "In the 1950s, Festinger proposed his theories of social comparison and cognitive dissonance, suggesting that others can play a (A)substantial role in the development of opinions and needs as well as reduction of dissonant cognitions.\nThese theories focus on the fact that people look to others in their environment in order to evaluate their own opinions, beliefs, and attitudes.\nThrough this process, one can evaluate where one stands with reference to the opinions and attitudes of an appropriate comparison group, composed of others similar to oneself.\nWith regard to abilities, one may compare performance on a given task to (B)a standard(e.g., how fast one can run the mile can be compared to an average time for a runner of the same age).\nHowever, evaluation of one’s opinions or attitudes has (C)incompatible reference and yields information that is relative only to the anchor provided by the comparison group that one chooses.\nEssentially, researchers have determined that individuals evaluate their opinions, beliefs, and attitudes through comparison with similar others and, partly as a result of such findings, propositions have been made that social support may (D)be derived from the social comparison process.\nMore specifically, it is possible that the processes involved in social comparison provide a basis for the beneficial action of social support.",
+     "stem": "다음 글을 읽고 물음에 답하시오.",
+     "passage": null,
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b28",
+   "passage": null,
+   "items": [
+    {
+     "no": 29,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Clive Bell was one of the major apologists at the beginning of this century for those revolutionary movements in postimpressionistic painting and sculpture that gave up the old ideal of “imitating nature,” not out of incompetence, but on principle.\nThese movements went from the wilful “distortion” of the objects of ordinary experience, as in Cubism, to their elimination, as in Mondrian, to the uninhibited squiggles and splashes of pigments in the “action painting” and “abstract expressionism” of our own day.\n(A) It is fair to say that Bell’s theory has not been widely accepted among aestheticians.\nThe wholesale exclusion of representation from the definition of “art” ― is thought too extreme as I suggested earlier, it misses the point to think that this is a matter of “mere ― definition” and Bell’s injunction that we should “look through” the person or event depicted in the painting, to the form, is too expensive.\n(B) Bell’s strategy was his legislative use of the term “art”: story-telling and description on canvas are not, as has been generally thought, art at all; only its organization of the elements of line, mass, and color, or what Bell calls “significant form,” entitles a painting or sculpture to be called a “work of art.” (C) Bell’s formalism is extreme, and yet it is not a lunatic fringe theory of the sort that can comfortably be ignored.\nIf you read at all widely in recent aesthetics and criticism, you find Bell being “refuted” at almost every turn.\nThose who will not believe him have had to come to terms with him.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것 으로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "B) → (A) → (C)",
+      "B) → (C) → (A)",
+      "C) → (A) → (B)",
+      "C) → (B) → (A)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b29",
+   "passage": null,
+   "items": [
+    {
+     "no": 30,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Laboratories and discoveries are correlative terms; if you suppress laboratories, physical science will become stricken with barrenness and death; it will become mere powerless information instead of a science of progress and futurity; give it back its laboratories, and life, fecundity and power will reappear.\nAway from their laboratories, physicists and chemists are but disarmed soldiers on a battlefield.\nThe deduction from these principles is evident: if the ― conquests useful to humanity touch your heart if you remain confounded before the marvels of electric telegraphy, of anaesthesia, of the daguerreotype and ― many other admirable discoveries if you are jealous of ― the share your country may boast in these wonders then, I implore you, take some interest in those sacred dwellings meaningly described as laboratories.\nAsk that they may be multiplied and completed.\nThey are the temples of the future, of riches and of comfort.\nThere humanity grows greater, better, stronger.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "Life, fecundity and power would be impossible without laboratories.",
+      "Laboratories are sacred dwellings.",
+      "The future of science depends on laboratories.",
+      "Physicists and chemists are almost like soldiers on a battlefield."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b30",
+   "passage": "When walking forward, Spanish desert ants (Cataglyphis velox) use a strategy called “path integration”: They remember the feeling of the twists and turns they took and how many steps they are from the nest, which they use to compute the fastest route back home.\nThey also rely on the angle of the Sun to get their bearings, and they look around at the passing scenery and remember certain landmarks that can help them on their return journey.\nBut how they know where they’re going while walking backward is less clear.\nWhile it has been observed that the ants sometimes drop their food and ― turn around to see the path ahead a behavior called ― peeking before picking up the crumb again and trudging along on their backward way, it is not certain that the ants generally use such a path integration skill.\nIn order to figure out if the ants recognize anything visually while they’re walking backwards, Schwarz and his research team selected ants that had already walked to a feeder from their nest in the desert so they knew where they were.\n(In other words, they had their path integration information already.) They deposited the ants some distance away from their nest with a giant crumb of ant-approved cookie.\nAs the ants began to drag the cookie back to the nest, the researchers would sometimes change the scenery around them, mimicking strange mountains by adding black plastic bags and tarps alongside the path.\nWhen confronted with such new landmarks, the ants peeked after walking only 3.2 meters along the 8-meter path, whereas ants on familiar paths could go nearly 6 meters without turning around.\nThe observations reveal that the insects were taking in their surroundings as they walked backward and using them to navigate and decide when to peek.\nAs expected, __________.\nThey could walk for longer distances before they peeked behind them, and more of them made it home with their cookie.\nA few “clueless” ants got lost, but surprisingly, others were able to find their way back to the nest even when they hadn’t previously tracked where they walked using path integration, which means they must have only been using their visual memories of their surroundings and possibly the angle of the Sun.",
+   "items": [
+    {
+     "no": 31,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3점)\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것 을 고르시오.",
+     "passage": "When walking forward, Spanish desert ants (Cataglyphis velox) use a strategy called “path integration”: They remember the feeling of the twists and turns they took and how many steps they are from the nest, which they use to compute the fastest route back home.\nThey also rely on the angle of the Sun to get their bearings, and they look around at the passing scenery and remember certain landmarks that can help them on their return journey.\nBut how they know where they’re going while walking backward is less clear.\nWhile it has been observed that the ants sometimes drop their food and ― turn around to see the path ahead a behavior called ― peeking before picking up the crumb again and trudging along on their backward way, it is not certain that the ants generally use such a path integration skill.\nIn order to figure out if the ants recognize anything visually while they’re walking backwards, Schwarz and his research team selected ants that had already walked to a feeder from their nest in the desert so they knew where they were.\n(In other words, they had their path integration information already.) They deposited the ants some distance away from their nest with a giant crumb of ant-approved cookie.\nAs the ants began to drag the cookie back to the nest, the researchers would sometimes change the scenery around them, mimicking strange mountains by adding black plastic bags and tarps alongside the path.\nWhen confronted with such new landmarks, the ants peeked after walking only 3.2 meters along the 8-meter path, whereas ants on familiar paths could go nearly 6 meters without turning around.\nThe observations reveal that the insects were taking in their surroundings as they walked backward and using them to navigate and decide when to peek.\nAs expected, __________.\nThey could walk for longer distances before they peeked behind them, and more of them made it home with their cookie.\nA few “clueless” ants got lost, but surprisingly, others were able to find their way back to the nest even when they hadn’t previously tracked where they walked using path integration, which means they must have only been using their visual memories of their surroundings and possibly the angle of the Sun.",
+     "options": [
+      "Spanish desert ants use olfactory sensation in memorizing the route.",
+      "Many researchers clarified what navigation skills the ants use when they walk backward.",
+      "The research team gave a small snack to see how the ants can hold it aloft in their tiny jaws.",
+      "Changing scenery around the ants notably affects the frequency of their peeking."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 32,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3점)\n빈 칸에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "When walking forward, Spanish desert ants (Cataglyphis velox) use a strategy called “path integration”: They remember the feeling of the twists and turns they took and how many steps they are from the nest, which they use to compute the fastest route back home.\nThey also rely on the angle of the Sun to get their bearings, and they look around at the passing scenery and remember certain landmarks that can help them on their return journey.\nBut how they know where they’re going while walking backward is less clear.\nWhile it has been observed that the ants sometimes drop their food and ― turn around to see the path ahead a behavior called ― peeking before picking up the crumb again and trudging along on their backward way, it is not certain that the ants generally use such a path integration skill.\nIn order to figure out if the ants recognize anything visually while they’re walking backwards, Schwarz and his research team selected ants that had already walked to a feeder from their nest in the desert so they knew where they were.\n(In other words, they had their path integration information already.) They deposited the ants some distance away from their nest with a giant crumb of ant-approved cookie.\nAs the ants began to drag the cookie back to the nest, the researchers would sometimes change the scenery around them, mimicking strange mountains by adding black plastic bags and tarps alongside the path.\nWhen confronted with such new landmarks, the ants peeked after walking only 3.2 meters along the 8-meter path, whereas ants on familiar paths could go nearly 6 meters without turning around.\nThe observations reveal that the insects were taking in their surroundings as they walked backward and using them to navigate and decide when to peek.\nAs expected, __________.\nThey could walk for longer distances before they peeked behind them, and more of them made it home with their cookie.\nA few “clueless” ants got lost, but surprisingly, others were able to find their way back to the nest even when they hadn’t previously tracked where they walked using path integration, which means they must have only been using their visual memories of their surroundings and possibly the angle of the Sun.",
+     "options": [
+      "ants that already knew where they were did much better regardless of the scenery",
+      "ants vigorously safeguarded their fodder from the natural enemies",
+      "ants had difficulty in finding the ways even in the familiar environment",
+      "ants were eager to find clues which help them find cookie with their companions"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b31",
+   "passage": "To find out how a concept like love varies from language to language, Joshua Conrad Jackson, a cultural psychologist, tried a new approach using statistics.\nHe teamed up with Johann-Mattis List, a computational linguist, who manages the Database of Cross-Linguistic Colexifications(CLICS).\nCLICS uses data from field linguists and anthropologists to catalog relationships between concepts and the words that represent them in nearly 3000 languages.\n(A) People generally believed that a universally-accepted concept about an emotion such as love might be implicitly and explicitly observed in every language.\nImportantly, CLICS can take words that represent more than one concept, like “dull,” and reveal other words that express the same concepts in all languages in the database.\nOver 2 years, Jackson and List assembled a team of statisticians, psychologists, and linguists to analyze the CLICS data in the largest ever study of its kind.\nThey started with 24 emotional concepts and used multiple statistical methods to map how they were related to different words in 2474 languages in 20 language families.\n(B) The more words the two concepts had in common, the closer their relationship.\nFor example, the concepts love and pity are both expressed by the subtle Hawaiian expression “aloha.” (That connection between “pity” and “love” seemed to be particularly strong in the Austronesian language family.) After aggregating the data, the researchers visualized ― these connections in 21 networks one for each of the different language families and one that aggregated all findings into a universal network.\n(C) When the researchers analyzed the networks, they found that the links between emotional concepts differed even more than expected across language families.\nAnd when they repeated the process with 13 concepts related to color ― which are already known to be relatively culture ― specific they found that the emotional concepts had three times as much variability by language family.\n(D) For example, Persian uses one term, ænduh, to express both grief and regret, but the Dargwa word for grief, dard, also expresses not regret, but anxiety.\nWhat’s more, geographically close language families have more closely aligned networks than distant ones, suggesting ― that culture either through shared experiences or ― ancestry may be responsible for the evolution of some of these terms.",
+   "items": [
+    {
+     "no": 33,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3점)\n위 글의 내용과 일치하는 것을 고르시오.",
+     "passage": "To find out how a concept like love varies from language to language, Joshua Conrad Jackson, a cultural psychologist, tried a new approach using statistics.\nHe teamed up with Johann-Mattis List, a computational linguist, who manages the Database of Cross-Linguistic Colexifications(CLICS).\nCLICS uses data from field linguists and anthropologists to catalog relationships between concepts and the words that represent them in nearly 3000 languages.\n(A) People generally believed that a universally-accepted concept about an emotion such as love might be implicitly and explicitly observed in every language.\nImportantly, CLICS can take words that represent more than one concept, like “dull,” and reveal other words that express the same concepts in all languages in the database.\nOver 2 years, Jackson and List assembled a team of statisticians, psychologists, and linguists to analyze the CLICS data in the largest ever study of its kind.\nThey started with 24 emotional concepts and used multiple statistical methods to map how they were related to different words in 2474 languages in 20 language families.\n(B) The more words the two concepts had in common, the closer their relationship.\nFor example, the concepts love and pity are both expressed by the subtle Hawaiian expression “aloha.” (That connection between “pity” and “love” seemed to be particularly strong in the Austronesian language family.) After aggregating the data, the researchers visualized ― these connections in 21 networks one for each of the different language families and one that aggregated all findings into a universal network.\n(C) When the researchers analyzed the networks, they found that the links between emotional concepts differed even more than expected across language families.\nAnd when they repeated the process with 13 concepts related to color ― which are already known to be relatively culture ― specific they found that the emotional concepts had three times as much variability by language family.\n(D) For example, Persian uses one term, ænduh, to express both grief and regret, but the Dargwa word for grief, dard, also expresses not regret, but anxiety.\nWhat’s more, geographically close language families have more closely aligned networks than distant ones, suggesting ― that culture either through shared experiences or ― ancestry may be responsible for the evolution of some of these terms.",
+     "options": [
+      "List manages CLICS which includes data from field linguists of more than 3000 languages.",
+      "Using one statistical method, the research team show how emotional concepts are connected to different words in various languages.",
+      "Emotional concepts vary widely in their meaning from language family to language family.",
+      "Geographical distance does not contribute to forming the homogeneity of the language network."
+     ],
+     "answer": 1
+    },
+    {
+     "no": 34,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3점)\n위 글의 흐름상 가장 적합하지 않은 것을 고르시오.",
+     "passage": "To find out how a concept like love varies from language to language, Joshua Conrad Jackson, a cultural psychologist, tried a new approach using statistics.\nHe teamed up with Johann-Mattis List, a computational linguist, who manages the Database of Cross-Linguistic Colexifications(CLICS).\nCLICS uses data from field linguists and anthropologists to catalog relationships between concepts and the words that represent them in nearly 3000 languages.\n(A) People generally believed that a universally-accepted concept about an emotion such as love might be implicitly and explicitly observed in every language.\nImportantly, CLICS can take words that represent more than one concept, like “dull,” and reveal other words that express the same concepts in all languages in the database.\nOver 2 years, Jackson and List assembled a team of statisticians, psychologists, and linguists to analyze the CLICS data in the largest ever study of its kind.\nThey started with 24 emotional concepts and used multiple statistical methods to map how they were related to different words in 2474 languages in 20 language families.\n(B) The more words the two concepts had in common, the closer their relationship.\nFor example, the concepts love and pity are both expressed by the subtle Hawaiian expression “aloha.” (That connection between “pity” and “love” seemed to be particularly strong in the Austronesian language family.) After aggregating the data, the researchers visualized ― these connections in 21 networks one for each of the different language families and one that aggregated all findings into a universal network.\n(C) When the researchers analyzed the networks, they found that the links between emotional concepts differed even more than expected across language families.\nAnd when they repeated the process with 13 concepts related to color ― which are already known to be relatively culture ― specific they found that the emotional concepts had three times as much variability by language family.\n(D) For example, Persian uses one term, ænduh, to express both grief and regret, but the Dargwa word for grief, dard, also expresses not regret, but anxiety.\nWhat’s more, geographically close language families have more closely aligned networks than distant ones, suggesting ― that culture either through shared experiences or ― ancestry may be responsible for the evolution of some of these terms.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b32",
+   "passage": "(A) For, whether intended or not, the effect of obedience to the law is to uphold the authority of those who make decisions about what the law should be, and how it is to be enforced.\nTo uphold this authority is to aid in maintaining aspects of the distribution of power to make decisions for society.\nSimilarly, all violations of the law constitute political behavior; every violation of law is ipso facto a defiance of constituted authority.\nIt threatens the maintenance of the existing pattern of distribution of the power to make decisions for society.\nIf the incidence of violations of law continues to increase, political authority eventually atrophies; that is axiomatic.\n(B) An attempt to define political stability must begin by clarifying the concepts of politics and political structure.\nPolitical behavior is any act by any member of a society that affects the distribution of the power to make decisions for that society.\nPolitical behavior is ubiquitous.\nMembers of society behave politically insofar as, in obeying or disobeying the laws of the society, they support or undermine the power stratification system.\nObedience to the law constitutes political behavior just as much as contesting elections does.\n(C) We have clearly not defined the political in the usual sense of demarcating particular acts that are political from those that are not.\nNor do we intend to offer such a definition, because it is misleading to delineate the political in that fashion.\nStrictly speaking, there is no human act, even so simple as wearing hair long, that is intrinsically nonpolitical.\nThis is true because the “politicalness” of an act is not a quality inherent in that act but rather a characterization of it according to the context in which we study it, and the context in which it occurs.\n(D) To illustrate, we would not ordinarily consider long hair a form of political behavior.\nYet a puritanical despot might decide that this act corrupts and consequently command everyone to cut his hair short.\nSuppose that shortly after such a decree has been widely and intensively publicized, all the men invited by the despot to a state ceremony arrive with long hair.\nIn the circumstances, we would legitimately conclude that these men were committing a very bold act of political disobedience.",
+   "items": [
+    {
+     "no": 35,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3.5점)\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오.",
+     "passage": "(A) For, whether intended or not, the effect of obedience to the law is to uphold the authority of those who make decisions about what the law should be, and how it is to be enforced.\nTo uphold this authority is to aid in maintaining aspects of the distribution of power to make decisions for society.\nSimilarly, all violations of the law constitute political behavior; every violation of law is ipso facto a defiance of constituted authority.\nIt threatens the maintenance of the existing pattern of distribution of the power to make decisions for society.\nIf the incidence of violations of law continues to increase, political authority eventually atrophies; that is axiomatic.\n(B) An attempt to define political stability must begin by clarifying the concepts of politics and political structure.\nPolitical behavior is any act by any member of a society that affects the distribution of the power to make decisions for that society.\nPolitical behavior is ubiquitous.\nMembers of society behave politically insofar as, in obeying or disobeying the laws of the society, they support or undermine the power stratification system.\nObedience to the law constitutes political behavior just as much as contesting elections does.\n(C) We have clearly not defined the political in the usual sense of demarcating particular acts that are political from those that are not.\nNor do we intend to offer such a definition, because it is misleading to delineate the political in that fashion.\nStrictly speaking, there is no human act, even so simple as wearing hair long, that is intrinsically nonpolitical.\nThis is true because the “politicalness” of an act is not a quality inherent in that act but rather a characterization of it according to the context in which we study it, and the context in which it occurs.\n(D) To illustrate, we would not ordinarily consider long hair a form of political behavior.\nYet a puritanical despot might decide that this act corrupts and consequently command everyone to cut his hair short.\nSuppose that shortly after such a decree has been widely and intensively publicized, all the men invited by the despot to a state ceremony arrive with long hair.\nIn the circumstances, we would legitimately conclude that these men were committing a very bold act of political disobedience.",
+     "options": [
+      "D) → (B) → (C) → (A)",
+      "B) → (A) → (C) → (D)",
+      "A) → (C) → (B) → (D)",
+      "B) → (A) → (D) → (C)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 36,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3.5점)\n위 글의 주제로 가장 적합한 것을 고르시오",
+     "passage": "(A) For, whether intended or not, the effect of obedience to the law is to uphold the authority of those who make decisions about what the law should be, and how it is to be enforced.\nTo uphold this authority is to aid in maintaining aspects of the distribution of power to make decisions for society.\nSimilarly, all violations of the law constitute political behavior; every violation of law is ipso facto a defiance of constituted authority.\nIt threatens the maintenance of the existing pattern of distribution of the power to make decisions for society.\nIf the incidence of violations of law continues to increase, political authority eventually atrophies; that is axiomatic.\n(B) An attempt to define political stability must begin by clarifying the concepts of politics and political structure.\nPolitical behavior is any act by any member of a society that affects the distribution of the power to make decisions for that society.\nPolitical behavior is ubiquitous.\nMembers of society behave politically insofar as, in obeying or disobeying the laws of the society, they support or undermine the power stratification system.\nObedience to the law constitutes political behavior just as much as contesting elections does.\n(C) We have clearly not defined the political in the usual sense of demarcating particular acts that are political from those that are not.\nNor do we intend to offer such a definition, because it is misleading to delineate the political in that fashion.\nStrictly speaking, there is no human act, even so simple as wearing hair long, that is intrinsically nonpolitical.\nThis is true because the “politicalness” of an act is not a quality inherent in that act but rather a characterization of it according to the context in which we study it, and the context in which it occurs.\n(D) To illustrate, we would not ordinarily consider long hair a form of political behavior.\nYet a puritanical despot might decide that this act corrupts and consequently command everyone to cut his hair short.\nSuppose that shortly after such a decree has been widely and intensively publicized, all the men invited by the despot to a state ceremony arrive with long hair.\nIn the circumstances, we would legitimately conclude that these men were committing a very bold act of political disobedience.",
+     "options": [
+      "Psychological effects of individual and group behaviors in organized society",
+      "Knowing the concepts of political election and obedience",
+      "The contribution of cultural power to stabilize society",
+      "Defining the political stability in the relations between politics and political structure"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b33",
+   "passage": "There is no lack of evidence of women’s participation in the history of arts of all forms, culture and periods, from ancient traditions, such as pottery and carving or silk-weaving and painting in China, to the present and numerous forms of artistic expression.\n(A) Yet traditional art history has kept us in systematic ignorance of the fact that women have always made art.\nIt took the emergence of feminism in the late 20th century to redress the almost complete neglect of women artists by art history and to undermine the stereotyped views of art made by women.\nWhen discussed, art by women was derogatively categorized as ‘women’s art’ in order to distinguish it from ‘art,’ which, despite its lack of adjectival qualification, had come to be exclusively identified with a canon of white men.\n(B) Since the 1960s many books have been published on the history of women in all areas of the visual arts in all periods and many cultures.\n(C) The evidence for women as artists is overwhelming, but the project of restoring women to the history of art has raised major historiographical, political and theoretical issues.\nIt has been shown that it is only in the 20th century, when art history was fully consolidated as an academic discipline, that women artists were systematically effaced from the record of the history of art.\n(D) It is necessary, therefore, to distinguish between the history of art as the field of historical artistic practice, and art history as the organized discipline that has studied this field in selective ways.",
+   "items": [
+    {
+     "no": 37,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3.5점)\n위 글의 제목으로 가장 적합한 것을 고르시오.",
+     "passage": "There is no lack of evidence of women’s participation in the history of arts of all forms, culture and periods, from ancient traditions, such as pottery and carving or silk-weaving and painting in China, to the present and numerous forms of artistic expression.\n(A) Yet traditional art history has kept us in systematic ignorance of the fact that women have always made art.\nIt took the emergence of feminism in the late 20th century to redress the almost complete neglect of women artists by art history and to undermine the stereotyped views of art made by women.\nWhen discussed, art by women was derogatively categorized as ‘women’s art’ in order to distinguish it from ‘art,’ which, despite its lack of adjectival qualification, had come to be exclusively identified with a canon of white men.\n(B) Since the 1960s many books have been published on the history of women in all areas of the visual arts in all periods and many cultures.\n(C) The evidence for women as artists is overwhelming, but the project of restoring women to the history of art has raised major historiographical, political and theoretical issues.\nIt has been shown that it is only in the 20th century, when art history was fully consolidated as an academic discipline, that women artists were systematically effaced from the record of the history of art.\n(D) It is necessary, therefore, to distinguish between the history of art as the field of historical artistic practice, and art history as the organized discipline that has studied this field in selective ways.",
+     "options": [
+      "The Emergence of Women’s Rights in the Early 20th Century Art",
+      "Women and Their Arts in the History of Art",
+      "Theory and Practice in Women’s Arts",
+      "Aftermath of Women’s Participation in Art"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 38,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 3.5점)\n아래의 문장이 들어갈 위치로 가장 적합한 곳을 고르시오. This raises the question of why this has happened and produces the second problem of whether art history as established can accommodate the different histories of art that alone would account for women’s experiences as artists and make legible what they produced.",
+     "passage": "There is no lack of evidence of women’s participation in the history of arts of all forms, culture and periods, from ancient traditions, such as pottery and carving or silk-weaving and painting in China, to the present and numerous forms of artistic expression.\n(A) Yet traditional art history has kept us in systematic ignorance of the fact that women have always made art.\nIt took the emergence of feminism in the late 20th century to redress the almost complete neglect of women artists by art history and to undermine the stereotyped views of art made by women.\nWhen discussed, art by women was derogatively categorized as ‘women’s art’ in order to distinguish it from ‘art,’ which, despite its lack of adjectival qualification, had come to be exclusively identified with a canon of white men.\n(B) Since the 1960s many books have been published on the history of women in all areas of the visual arts in all periods and many cultures.\n(C) The evidence for women as artists is overwhelming, but the project of restoring women to the history of art has raised major historiographical, political and theoretical issues.\nIt has been shown that it is only in the 20th century, when art history was fully consolidated as an academic discipline, that women artists were systematically effaced from the record of the history of art.\n(D) It is necessary, therefore, to distinguish between the history of art as the field of historical artistic practice, and art history as the organized discipline that has studied this field in selective ways.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2020-b34",
+   "passage": "Most critics, especially the highbrow kind, deplored the mass culture of the 1950s.\nAnd there was plenty to ― deplore.\nThe preponderance of popular fare Hollywood spectaculars, “horror” comics, hammering rock-and-roll ― music had only one redeeming virtue: transience.\nTelevision was everyone’s whipping boy; and in contemplating its fare, even middlebrow columnist Harriet Van Horne was crying cultural doom: “Our people are becoming less (A)__________ by the minute.\nAs old habits decline, such as reading books and thinking thoughts, TV will absorb their time.\nBy the 21st Century our people doubtless will be squint-eyed, s hunchbacked and fond of the dark.” There were real cultural dangers, no doubt of it.\nIn this age of economic boom and mass media, culture, like toothpaste, was produced and consumed at a fearful rate; and this (B)__________ pressure did tend to lower the quality of the product.\nYet the situation was not so dismal as the pessimists claimed.\nFor one thing, the much abused media seemed quite responsible at times.\nIn 1956, the National Broadcasting Company paid out $500,000 to present the premier of Laurence Olivier’s film version of Shakespeare’s Richard III.\nFifty million people tuned in, and about half of them stayed on through its entire three hours.\nLife magazine ― ― in 1952 regaled or challenged its several million readers by devoting a whole issue to the publication of Ernest Hemingway’s new novel, The Old Man and the Sea.\nThere were other oases in the cultural wasteland.\nIn painting, a group of innovators led by Jackson Pollock moved the capital of the art world from Paris to New York.\nEgghead humor, as purveyed by sharp-tongued satirists such as Mort Sahl, graduated from small clubs to big audiences on network variety shows.\nPaperback publishers propagated millions of copies of standard classics at prices low enough($0.25 to $1.35) to attract cultural window-shoppers.\nClassical music was riding a spectacular wave of national interest.\nIn mid-decade the country boasted some 200 symphony orchestras, up 80 per cent since 1940, and 2,500 towns offered concert series, an increase of 150 per cent in the same period.\nMusic, in fact, went a long way toward proving that America’s cultural oases might yet become bigger than the wasteland itself: in 1955 some 35 million people ― went to classical music performances more than twice the year’s attendance at major league baseball games.",
+   "items": [
+    {
+     "no": 39,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 2.5점)\n빈 칸 (A)와 (B)에 들어가기에 가장 적합한 것을 고르시오.",
+     "passage": "Most critics, especially the highbrow kind, deplored the mass culture of the 1950s.\nAnd there was plenty to ― deplore.\nThe preponderance of popular fare Hollywood spectaculars, “horror” comics, hammering rock-and-roll ― music had only one redeeming virtue: transience.\nTelevision was everyone’s whipping boy; and in contemplating its fare, even middlebrow columnist Harriet Van Horne was crying cultural doom: “Our people are becoming less (A)__________ by the minute.\nAs old habits decline, such as reading books and thinking thoughts, TV will absorb their time.\nBy the 21st Century our people doubtless will be squint-eyed, s hunchbacked and fond of the dark.” There were real cultural dangers, no doubt of it.\nIn this age of economic boom and mass media, culture, like toothpaste, was produced and consumed at a fearful rate; and this (B)__________ pressure did tend to lower the quality of the product.\nYet the situation was not so dismal as the pessimists claimed.\nFor one thing, the much abused media seemed quite responsible at times.\nIn 1956, the National Broadcasting Company paid out $500,000 to present the premier of Laurence Olivier’s film version of Shakespeare’s Richard III.\nFifty million people tuned in, and about half of them stayed on through its entire three hours.\nLife magazine ― ― in 1952 regaled or challenged its several million readers by devoting a whole issue to the publication of Ernest Hemingway’s new novel, The Old Man and the Sea.\nThere were other oases in the cultural wasteland.\nIn painting, a group of innovators led by Jackson Pollock moved the capital of the art world from Paris to New York.\nEgghead humor, as purveyed by sharp-tongued satirists such as Mort Sahl, graduated from small clubs to big audiences on network variety shows.\nPaperback publishers propagated millions of copies of standard classics at prices low enough($0.25 to $1.35) to attract cultural window-shoppers.\nClassical music was riding a spectacular wave of national interest.\nIn mid-decade the country boasted some 200 symphony orchestras, up 80 per cent since 1940, and 2,500 towns offered concert series, an increase of 150 per cent in the same period.\nMusic, in fact, went a long way toward proving that America’s cultural oases might yet become bigger than the wasteland itself: in 1955 some 35 million people ― went to classical music performances more than twice the year’s attendance at major league baseball games.",
+     "options": [
+      "A) obdurate — (B) opportune",
+      "A) thoughtful — (B) facilitative",
+      "A) literate — (B) relentless",
+      "A) impulsive — (B) unremitting"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 40,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오. (각 2.5점)\n위 글을 통해 추론할 수 있는 것으로 가장 적합 한 것을 고르시오.",
+     "passage": "Most critics, especially the highbrow kind, deplored the mass culture of the 1950s.\nAnd there was plenty to ― deplore.\nThe preponderance of popular fare Hollywood spectaculars, “horror” comics, hammering rock-and-roll ― music had only one redeeming virtue: transience.\nTelevision was everyone’s whipping boy; and in contemplating its fare, even middlebrow columnist Harriet Van Horne was crying cultural doom: “Our people are becoming less (A)__________ by the minute.\nAs old habits decline, such as reading books and thinking thoughts, TV will absorb their time.\nBy the 21st Century our people doubtless will be squint-eyed, s hunchbacked and fond of the dark.” There were real cultural dangers, no doubt of it.\nIn this age of economic boom and mass media, culture, like toothpaste, was produced and consumed at a fearful rate; and this (B)__________ pressure did tend to lower the quality of the product.\nYet the situation was not so dismal as the pessimists claimed.\nFor one thing, the much abused media seemed quite responsible at times.\nIn 1956, the National Broadcasting Company paid out $500,000 to present the premier of Laurence Olivier’s film version of Shakespeare’s Richard III.\nFifty million people tuned in, and about half of them stayed on through its entire three hours.\nLife magazine ― ― in 1952 regaled or challenged its several million readers by devoting a whole issue to the publication of Ernest Hemingway’s new novel, The Old Man and the Sea.\nThere were other oases in the cultural wasteland.\nIn painting, a group of innovators led by Jackson Pollock moved the capital of the art world from Paris to New York.\nEgghead humor, as purveyed by sharp-tongued satirists such as Mort Sahl, graduated from small clubs to big audiences on network variety shows.\nPaperback publishers propagated millions of copies of standard classics at prices low enough($0.25 to $1.35) to attract cultural window-shoppers.\nClassical music was riding a spectacular wave of national interest.\nIn mid-decade the country boasted some 200 symphony orchestras, up 80 per cent since 1940, and 2,500 towns offered concert series, an increase of 150 per cent in the same period.\nMusic, in fact, went a long way toward proving that America’s cultural oases might yet become bigger than the wasteland itself: in 1955 some 35 million people ― went to classical music performances more than twice the year’s attendance at major league baseball games.",
+     "options": [
+      "The prevailing mood of the 1950s was pessimism, as there was much more talk of avant-garde in literary and intellectual circles.",
+      "Despite the decadence of the mass culture, the culture of the 1950s was not so bleak.",
+      "During the 1950s, a number of people found their oases in new and controversial styles of music like rock-and-roll.",
+      "As the popularity of television and three penny magazines grew, movie lost viewers."
+     ],
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,862 @@
+{
+ "school": "cau",
+ "schoolKo": "중앙대",
+ "year": 2021,
+ "kind": "학사·일반 공통",
+ "total": 40,
+ "minutes": 60,
+ "maxScore": 100,
+ "penalty": null,
+ "choices": 4,
+ "pointNote": "중앙대 편입 기출 원문 문제·정답",
+ "source": "중앙대 2021학년도 편입 영어",
+ "sourceDetail": "기출 원문 지문·선지·정답",
+ "answerGrade": "official",
+ "note": "",
+ "blocks": [
+  {
+   "id": "cau-2021-b1",
+   "passage": null,
+   "items": [
+    {
+     "no": 1,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The food company has [u]beefed up[/u] its technical and new product development services.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "redirected",
+      "reclaimed",
+      "reinforced",
+      "rebooted"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b2",
+   "passage": null,
+   "items": [
+    {
+     "no": 2,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The meeting of the World Health Organization was marked with such [u]acerbity[/u] that little hope of reaching any useful settlement of the problem could be held.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "equivalency",
+      "wimpishness",
+      "mordancy",
+      "costiveness"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b3",
+   "passage": null,
+   "items": [
+    {
+     "no": 3,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "I am acting in my [u]tutelary[/u] capacity when I refuse to grant you permission to leave the campus.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "untoward",
+      "protective",
+      "statutory",
+      "jejune"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b4",
+   "passage": null,
+   "items": [
+    {
+     "no": 4,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Both sides were eager to effect a [u]rapprochement[/u] but did not know how to undertake a program designed to bring about it.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "reconciliation",
+      "refection",
+      "recourse",
+      "rehabilitation"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b5",
+   "passage": null,
+   "items": [
+    {
+     "no": 5,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Tea has complex compounds called polyphenols which are believed to help the arteries to [u]dilate[/u].",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "coagulate",
+      "precipitate",
+      "straighten",
+      "expand"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b6",
+   "passage": null,
+   "items": [
+    {
+     "no": 6,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Even though some genetic mutations may be useful under some circumstances, most are unconditionally [u]noxious[/u] in all existing environment.",
+     "stem": "다음 문장의 밑줄 친 부분과 가장 가까운 의미를 지닌 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "deleterious",
+      "decrepit",
+      "onerous",
+      "odious"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b7",
+   "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+   "items": [
+    {
+     "no": 7,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: Hey, Ryan. Can you do me a favor? B: I have a lot on my plate. But what is it?",
+      "A: Can you join us to play the games tonight? B: Sure, I’m so glad to know that you guys are totally screwed.",
+      "A: Maggie, you can earn a fortune if you invest your money in this sector at the stock market. B: Let’s not be naive here. Money doesn’t grow on trees.",
+      "A: Ma’am. You’re speeding at 150 miles here at Transnational Highway 1. B: Could you please let it aside, sir?"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 8,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "passage": "다음의 대화들 중 흐름이 가장 적절하지 않은 것을 고르시오.",
+     "options": [
+      "A: I wonder how she came up with such a peculiar idea! B: I think some of her ideas are often off the wall.",
+      "A: He skived off as he does everyday. B: Yes, he always wants to help clean up.",
+      "A: He scoffed a dish of noodle at lunch time. B: Probably, he didn’t eat breakfast this morning.",
+      "A: I faffed around in the library. B: Did you find the book you wanted?"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b8",
+   "passage": null,
+   "items": [
+    {
+     "no": 9,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The accident was a particularly sad one, ① [u]inasmuch as[/u] the drowned men were quite young and ② [u]lived with their families[/u] in town, and all were intimate friends out on a day of pleasure, ③ [u]who had been arranged[/u] for some time past. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "inasmuch as",
+      "lived with their families",
+      "who had been arranged",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b9",
+   "passage": null,
+   "items": [
+    {
+     "no": 10,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "The sudden disruption of the pandemic ① [u]arose fears[/u] of panic buying in British supermarkets, as a nation ② [u]already rattled[/u] by a mysterious new strain of the virus now had to worry about running out of fresh food ③ [u]in the days before Christmas[/u]. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "arose fears",
+      "already rattled",
+      "in the days before Christmas",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b10",
+   "passage": null,
+   "items": [
+    {
+     "no": 11,
+     "points": 2.5,
+     "type": "어휘",
+     "part": "어휘",
+     "text": "Not until the next day ① [u]did she learn[/u] that her acting ② [u]was so lackluster[/u] that the management had fired her, but other actors ③ [u]had been silent[/u] out of embarrassment. ④ [u]No error.[/u]",
+     "stem": "다음 문장의 밑줄 친 부분 중 문법적으로 적절하지 않은 부분의 번호를 선택하시오. 문장의 밑줄 친 부분이 문 법적으로 모두 옳다면 번호 ④를 선택하시오.",
+     "passage": null,
+     "options": [
+      "did she learn",
+      "was so lackluster",
+      "had been silent",
+      "No error"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b11",
+   "passage": null,
+   "items": [
+    {
+     "no": 12,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The American singer died in July at 83, leaving a complicated legacy that includes incredible songs and philanthropy as well as hateful and reactionary __________.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "plaudits",
+      "diatribes",
+      "oracles",
+      "jubilations"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b12",
+   "passage": null,
+   "items": [
+    {
+     "no": 13,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Officially, __________ first appeared in a 14th century text by a physician from Padova describing how to treat bites or stings from venomous animals and insects.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "somnambulism",
+      "tarantism",
+      "epilepsy",
+      "amnesia"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b13",
+   "passage": null,
+   "items": [
+    {
+     "no": 14,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Typically, the head and limbs of someone in an advanced state of the Huntington’s disease are jerked about as though manipulated by a(n) __________ puppeteer.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "jovial",
+      "irksome",
+      "mawkish",
+      "inebriated"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b14",
+   "passage": null,
+   "items": [
+    {
+     "no": 15,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "I’m afraid you will have to alter your __________ views in the light of the tragic news that has just been reported in the website today.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "odoriferous",
+      "roseate",
+      "slack",
+      "brackish"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b15",
+   "passage": null,
+   "items": [
+    {
+     "no": 16,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The attorney protested that the testimony being provided was not __________ to the case and asked that it be stricken from the court record as irrelevant.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "antithetical",
+      "accustomed",
+      "incongruent",
+      "germane"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b16",
+   "passage": null,
+   "items": [
+    {
+     "no": 17,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Nepal’s new constitution, adopted in 2015, directed that remote villages be served by roads, but the __________ terrain makes building them difficult.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "unflinching",
+      "vertiginous",
+      "extraneous",
+      "querulous"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b17",
+   "passage": null,
+   "items": [
+    {
+     "no": 18,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The actress is willing to __________ a character inscribed in the text: she assembles a role, a series of actions, attentive to her interactions with other actors, to the mood of the developing event, and from this process of working with the text a “true, newly-born, and living character” might emerge.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "reinterpret",
+      "replicate",
+      "privatize",
+      "patternize"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b18",
+   "passage": null,
+   "items": [
+    {
+     "no": 19,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "It is incumbent upon all users of this equipment to __________ themselves with the safety procedure.",
+     "stem": "다음 빈 칸에 가장 적합한 단어를 고르시오.",
+     "passage": null,
+     "options": [
+      "upbraid",
+      "indulge",
+      "expedite",
+      "familiarize"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b19",
+   "passage": null,
+   "items": [
+    {
+     "no": 20,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "This is a delicious evening, when the whole body is one sense, and imbibes delight through every pore.\nI go and come with a strange liberty in Nature, a part of herself.\nAs I walk along the stony shore of the pond in my shirt sleeves, though it is cool as well as cloudy and windy, and I see nothing special to attract me, all the elements are unusually congenial to me.\nThe bullfrogs trump to usher in the night, and the note of the whippoorwill is borne on the rippling wind from over the water. __________ with the fluttering alder and poplar leaves almost takes away my breath; yet, like the lake, my serenity is rippled but not ruffled.\nThese small waves raised by the evening wind are as remote from storm as the smooth reflecting surface.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "Apathy",
+      "Myopathy",
+      "Sympathy",
+      "Dyspathy"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b20",
+   "passage": null,
+   "items": [
+    {
+     "no": 21,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The household rubbish was thrown out into the narrow streets and the air was filled with black smoke from the factories’ chimneys.\nDirty streets and __________ living was a perfect breeding ground for diseases.\nMore than 31,000 people died during an outbreak of cholera in 1832 and lots more were killed by typhus, smallpox and dysentery.\nPublic Health Act of 1875 banned open sewers, thanks to Joseph Bazalgette’s sewage system.\nHouses were made further apart, rubbish collection was introduced and public health inspectors had to be provided by the local council.\nThey basically had to go round whatever town or city they were employed in and check that sanitation and health of the people was alright.\nIn 1853, the tax on soap was __________, meaning poor people could buy it and become more hygienic by washing with it.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "institutional ― levied on",
+      "cramped ― taken off",
+      "stingy ― perked up",
+      "crowded ― put down"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b21",
+   "passage": null,
+   "items": [
+    {
+     "no": 22,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Perhaps literature is definable not according to whether it is fictional or ‘imaginative’, but because it uses language in peculiar ways.\nOn this theory, literature is a kind of writing which, in the words of the Russian critic Roman Jakobson, represents an ‘organized violence committed on ordinary speech’.\nLiterature transforms and intensifies ordinary language, deviates __________ from everyday speech.\nIf you approach me at the bus stop and murmur ‘Thou still unravished bride of quietness,’ then I am instantly aware that I am in the presence of the literary.\nI know this because the texture, rhythm and resonance of your words are in excess of their abstractable meaning―or, as linguists might more technically put it, there is a(n) __________ between the signifiers and the signifieds.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "systematically ― disproportion",
+      "quintessentially ― congeniality",
+      "logically ― parity",
+      "absurdly ― corroboration"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b22",
+   "passage": null,
+   "items": [
+    {
+     "no": 23,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "When action is given analytic priority, human beings are viewed as coming into contact with, and creating, their surroundings as well as themselves through the actions in which they engage.\nThus action, rather than human beings or the environment considered in isolation, provides the entry point into the analysis.\nThis contrasts on the one hand with approaches that treat the individual primarily as a passive recipient of information from the environment, and on the other hand with the approaches that focus on the individual and treat the environment as __________, serving merely as a device to trigger certain developmental processes.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "essential",
+      "spontaneous",
+      "nonchalant",
+      "secondary"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b23",
+   "passage": null,
+   "items": [
+    {
+     "no": 24,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Over the past decades, ski lifts helped transform __________, isolated mountain villages into lucrative tourism destinations.\nNow, their economic dependency on the upscale sport could be their ruin.\nBillions have already been lost since the resorts were closed in March.\nShould Tyrol’s entire ski season __________, as much as 3 percent of Austria’s Gross Domestic Product could be wiped out, according to the Austrian Institute of Economic Research.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "untrod ― surge",
+      "impoverished ― falter",
+      "primitive ― inflate",
+      "antiqued ― revive"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b24",
+   "passage": null,
+   "items": [
+    {
+     "no": 25,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The steam engine needs the fuel which the vegetable life yields, whether it be the still active life of the surrounding vegetation, or the extinct life which has produced the immense coal deposits in the depths of the earth.\nThe forces of man and animals must be restored by nourishment; all nourishment comes ultimately from the vegetable kingdom, and leads us back to the same source.\nYou see then that when we inquire into the origin of the moving forces which we take into our service, we are thrown back upon the __________ processes in the earth’s atmosphere, on the life of plants in general, and on the sun.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "paleontological",
+      "translocal",
+      "meteorological",
+      "geothermal"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b25",
+   "passage": null,
+   "items": [
+    {
+     "no": 26,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The term “agenda setting” was coined by McCombs and Shaw in their study of media coverage and voter attitudes.\nThey found that the media exerted a considerable impact on voters’ judgments of what were the salient issues of the campaign.\nOn the basis of this and similar studies, it is argued that, although the media might not be able to tell us what to think, they have an influence on what we think about.\nBut agenda setting has since been dismissed as “at best a hackneyed half-truth” on the grounds that it __________ the existence of multiple agendas by media organizations and voters alike.\nMcQuail notes that the direction of flow in the agenda-setting model could be reversed, raising the possibility that, rather than setting the agenda, the media merely reflect the attitudes of voters.\nFor him, agenda setting remains a(n) __________ idea.",
+     "stem": "다음 빈 칸에 가장 적합한 단어 또는 어구를 고 르시오.",
+     "passage": null,
+     "options": [
+      "sanctions ― fabricated",
+      "shatters ― corroborative",
+      "underlines ― plausible",
+      "downplays ― unproven"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b26",
+   "passage": null,
+   "items": [
+    {
+     "no": 27,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "The Fourth Industrial Revolution, a moniker initially coined by the World Economic Forum to refer to the newest innovations in labor and productivity, which can include near-future robotic and AI innovation, refers to an age when digital technology ceases to be trapped within the confines of a desktop computer.\nThe Internet of Things promises the insertion of computational technology in virtually all physical products.\nThe quantified self suggests the digital capture of every human sense and action, from heart rate and blush response to emotional fluency and activity tracking.\nDigital and physical surveillance unite to provide a complete picture of each person’s physical and online activities in a unified holistic picture.\nMassive networking promises that information is richly fused, creating secondary knowledge that was otherwise impossible to capture, such as demographic data, purchasing habits, and the chances of loan defaults.\nRobotic innovations threaten prevailing concepts of aging and injury, suggesting exoskeletons and other robotic orthotics that change how humans and machines can couple in the physical world.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "The revolution redefines our human relationship to the Internet of Things.",
+      "The revolution reduces our holistic relationship with computation and digital intelligence.",
+      "The revolution gives digital technology the chance to break out of the computer and pervade the entire world.",
+      "The revolution envisions the production of a computer and all its associated products and systems."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b27",
+   "passage": null,
+   "items": [
+    {
+     "no": 28,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Thus far we have been focusing on people’s attention to the thoughts and behavior of other people.\nClosely related work shows the power of “priming.” Priming refers to the somewhat mysterious workings of the Automatic System of the brain.\nResearch shows that subtle influences can increase the ease with which certain information comes to mind.\nImagine playing a word association game with Homer Simpson and you will get the idea.\nSometimes the merest hint of an idea or concept will trigger an association that can stimulate action.\nThese “primes” occur in social situations and their effects can be surprisingly powerful.\nIn surveys, people are often asked whether they are likely to engage in certain behavior—to vote, to lose weight, to purchase certain products.\nThose who engage in surveys want to catalogue behavior, not to influence it.\nBut social scientists have discovered an odd fact: when they measure people’s intentions, they affect people’s conduct.\nThe (A)__________ refers to the findings that when people are asked what they intend to do, they become more likely to act in accordance with their answers.\nThis finding can be found in many contexts.\nIf people are asked whether they intend to eat certain foods, to diet, or to exercise, their answers to the questions will affect their behavior.\nIn our parlance, the (A)__________ is a (B)__________, and it can be used by a private or public (B)__________.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상, 빈 칸 (A)와 (B)에 들어가기에 가장 적합 한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "A) mere-measurement effect (B) nudge",
+      "A) catalogue of behaviors (B) sneak attack",
+      "A) the priming effect (B) Gordian knot",
+      "A) the brain’s automatic system (B) conundrum"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b28",
+   "passage": null,
+   "items": [
+    {
+     "no": 29,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "In our brains, a neuron has a body, dendrites, and an axon.\nThe signal from one neuron travels down the axon and transfers to the dendrites of the next neuron.\nThat connection where the signal passes is called a synapse.\nNeurons by themselves are kind of useless.\nBut when you have lots of them, they work together to create some serious magic.\nThat’s the idea behind a deep learning algorithm!\nYou get input from observation and you put your input into one layer.\nThat layer creates an output which in turn becomes the input for the next layer, and so on.\nThis happens over and over until your final output signals.\nThink of the input layer as your senses: the things you see, smell, and feel, for example.\nThese are independent variables for one single observation.\nThis information is broken down into numbers and the bits of binary data that a computer can use.\nYou’ll need to either standardize or normalize these variables so that they’re within the same range.\nThey use many layers of nonlinear processing units for feature extraction and transformation.\nEach successive layer uses the output of the previous layer for its input.\nWhat they learn forms a hierarchy of concepts.\nIn this hierarchy, each level learns to transform its input data into a more and more abstract and composite representation.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것을 고르시오.",
+     "passage": null,
+     "options": [
+      "Deep learning process is an abstract collection of neurons.",
+      "Many layers of nonlinear processing units work independently for the next step.",
+      "The information collected from one single observation is converted into bits of binary data.",
+      "One layer deletes an input data by a repeated process of independent variables."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b29",
+   "passage": null,
+   "items": [
+    {
+     "no": 30,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": "Today there is a tendency to see human as standing somewhere between the ape and the computer.\nIt was never seriously denied that we were animals or had an animal aspect in behaving like animals in eating, excreting, procreating, breathing, sleeping, and dying.\n(A) We were esteemed as rational, spiritual, deliberative beings, made in the image of God, a little lower than the angels.\nThe biblical image of humanity is noble and inspiring.\nThe contemporary model of homo-computer is less inspiring.\n(B) Being mechanistic, we are seen as lacking a free will, hence as lacking responsibility and intrinsic value altogether.\nIndeed, all that marks us off from a moderately reliable computer is the animal in us, the nonrational elements of sensation, emotions, and consciousness.\n(C) If the latter model is closer to the truth, we will have to make the best of it.\nBut the question of our essential nature is worth asking and pursuing: Is there something special about us, a soul or mind which perdures through change and survives our death, something that constitutes our true identity and is the locus of eternal value?\n(D) Or is the mind simply a function of the body, in particular, of the brain?\nThe theory that there is a mind separate from the body is called dualism.\nThe theory that the mind is really an aspect or function of the brain is called materialism.",
+     "stem": "다음 글을 읽고 물음에 답하시오.\n아래의 문장이 들어갈 위치로 가장 적합한 곳을 고르시오. But there was something more.",
+     "passage": null,
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b30",
+   "passage": "(A) Beginning around 10,000 BCE in some places, the great First Society traditions that had sustained human life for so long began to change.\nInstead of hunting animals, humans began to herd them, and instead of gathering and tending plants, they began to domesticate a few chosen plants and grow them in organized fields.\nThese changes altered the imaginaries of the spirit world.\nCattle in particular were seen as living gods, requiring daily attendance and a culture of respect.\nThey were not killed for food but were sacrificed to mark special events in the life of the community.\nAmong the Dinka in the Sudan, a man knows his cattle by special names, sings songs to them, and sleeps next to them for long periods of time.\nCattle are sacrificed only on special occasions, such as at weddings or funerals.\nAlthough only a few cattle-centric societies remain today, the impact of this worldview can be felt even in modern religions.\n(B) The emerging great rain forests attracted human habitation to make the first settled communities, along with rivers and shores.\nThe Bambuti in Congo still today pay homage to a forest spirit, Jengi, whose power is thought to emanate through the world.\nJengi is seen as a parental figure and guardian.\nSociety is organized around individual households consisting of a husband, a wife, and their children, forming settlements that can number up to about fifty residents.\nThe women build the huts that, in the shape of upside-down baskets, are made out of a frame of saplings and clad with leaves.\nOther rain forest cultures developed in Central America, and Southeast Asia.\n(C) Just as important was the shift from gathering plants to farming.\nRice in southern China and eastern India, millet in Africa and northern China, wheat and barley in the Levant, and corn in Guatemala—all rose from being just one of thousands of plants that humans tended to the precious focus of effort and devotion.\nThe combined transformation of our relationship to animals and plants produced a new way of life: agropastoralism.\nWhile today we call this period the birth of agriculture, we have to remember that crops like rice and barley were not raised as food.\nThey were gods.\nWe have so secularized food production today that we forget that the birth of what we call agriculture coincided with profound transformations that deified certain foods and thus, it might be said, guaranteed the proper and complex work ethic needed for their production.",
+   "items": [
+    {
+     "no": 31,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오.",
+     "passage": "(A) Beginning around 10,000 BCE in some places, the great First Society traditions that had sustained human life for so long began to change.\nInstead of hunting animals, humans began to herd them, and instead of gathering and tending plants, they began to domesticate a few chosen plants and grow them in organized fields.\nThese changes altered the imaginaries of the spirit world.\nCattle in particular were seen as living gods, requiring daily attendance and a culture of respect.\nThey were not killed for food but were sacrificed to mark special events in the life of the community.\nAmong the Dinka in the Sudan, a man knows his cattle by special names, sings songs to them, and sleeps next to them for long periods of time.\nCattle are sacrificed only on special occasions, such as at weddings or funerals.\nAlthough only a few cattle-centric societies remain today, the impact of this worldview can be felt even in modern religions.\n(B) The emerging great rain forests attracted human habitation to make the first settled communities, along with rivers and shores.\nThe Bambuti in Congo still today pay homage to a forest spirit, Jengi, whose power is thought to emanate through the world.\nJengi is seen as a parental figure and guardian.\nSociety is organized around individual households consisting of a husband, a wife, and their children, forming settlements that can number up to about fifty residents.\nThe women build the huts that, in the shape of upside-down baskets, are made out of a frame of saplings and clad with leaves.\nOther rain forest cultures developed in Central America, and Southeast Asia.\n(C) Just as important was the shift from gathering plants to farming.\nRice in southern China and eastern India, millet in Africa and northern China, wheat and barley in the Levant, and corn in Guatemala—all rose from being just one of thousands of plants that humans tended to the precious focus of effort and devotion.\nThe combined transformation of our relationship to animals and plants produced a new way of life: agropastoralism.\nWhile today we call this period the birth of agriculture, we have to remember that crops like rice and barley were not raised as food.\nThey were gods.\nWe have so secularized food production today that we forget that the birth of what we call agriculture coincided with profound transformations that deified certain foods and thus, it might be said, guaranteed the proper and complex work ethic needed for their production.",
+     "options": [
+      "B) →(A) →(C)",
+      "B) →(C) →(A)",
+      "C) →(A) →(B)",
+      "C) →(B) →(A)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 32,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 제목으로 가장 적합한 것을 고르시오.",
+     "passage": "(A) Beginning around 10,000 BCE in some places, the great First Society traditions that had sustained human life for so long began to change.\nInstead of hunting animals, humans began to herd them, and instead of gathering and tending plants, they began to domesticate a few chosen plants and grow them in organized fields.\nThese changes altered the imaginaries of the spirit world.\nCattle in particular were seen as living gods, requiring daily attendance and a culture of respect.\nThey were not killed for food but were sacrificed to mark special events in the life of the community.\nAmong the Dinka in the Sudan, a man knows his cattle by special names, sings songs to them, and sleeps next to them for long periods of time.\nCattle are sacrificed only on special occasions, such as at weddings or funerals.\nAlthough only a few cattle-centric societies remain today, the impact of this worldview can be felt even in modern religions.\n(B) The emerging great rain forests attracted human habitation to make the first settled communities, along with rivers and shores.\nThe Bambuti in Congo still today pay homage to a forest spirit, Jengi, whose power is thought to emanate through the world.\nJengi is seen as a parental figure and guardian.\nSociety is organized around individual households consisting of a husband, a wife, and their children, forming settlements that can number up to about fifty residents.\nThe women build the huts that, in the shape of upside-down baskets, are made out of a frame of saplings and clad with leaves.\nOther rain forest cultures developed in Central America, and Southeast Asia.\n(C) Just as important was the shift from gathering plants to farming.\nRice in southern China and eastern India, millet in Africa and northern China, wheat and barley in the Levant, and corn in Guatemala—all rose from being just one of thousands of plants that humans tended to the precious focus of effort and devotion.\nThe combined transformation of our relationship to animals and plants produced a new way of life: agropastoralism.\nWhile today we call this period the birth of agriculture, we have to remember that crops like rice and barley were not raised as food.\nThey were gods.\nWe have so secularized food production today that we forget that the birth of what we call agriculture coincided with profound transformations that deified certain foods and thus, it might be said, guaranteed the proper and complex work ethic needed for their production.",
+     "options": [
+      "The Constitution of Family and Farming in the First Society",
+      "The Beginning of Rural Organization in the Traditional Society",
+      "The Social Implications of Household Systems in the Primitive Society",
+      "The Features of Early Human Settlement in the Ancient Civilization"
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b31",
+   "passage": "Immunology is the study of the body’s defense against infection.\nWe are continually exposed to microorganisms, many of which cause disease, and yet become ill only rarely.\nHow does the body defend itself?\nWhen infection does occur, how does the body eliminate the invader and cure itself?\nAnd why do we develop long-lasting immunity to many infectious diseases encountered once and overcome?\nThese are the questions addressed by immunology, which we study to understand our body’s defenses against infection at the cellular and molecular levels.\n(A) Jenner had observed that the relatively mild disease of cowpox, or vaccinia, seemed to confer protection against the often fatal disease of smallpox, and in 1796, he demonstrated that inoculation with cowpox protected the recipient against smallpox.\nHis scientific proof relied on the deliberate exposure of the inoculated individual to infectious smallpox material two months after inoculation.\nThis scientific test was his original contribution.\n(B) The beginning of immunology as a science is usually attributed to Edward Jenner for his work in the late 18th century.\nThe notion of immunity―that surviving a disease confers greater protection against it later―was known since ancient Greece.\nVariolation― the inhalation or transfer into superficial skin wounds of material from smallpox pustules―had been practiced since at least the 1400s in the Middle East and China as a form of protection against that disease and was known to Jenner.\n(C) Jenner called the procedure vaccination.\nThis term is still used to describe the inoculation of healthy individuals with weakened or attenuated strains of disease-causing agents in order to provide protection from disease.\nAlthough Jenner’s bold experiment was successful, it took almost two centuries for smallpox vaccination to become universal.\nThis advance enabled the World Health Organization to announce in 1979 that smallpox had been eradicated, arguably the greatest triumph of modern medicine.",
+   "items": [
+    {
+     "no": 33,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 단락을 논리적 흐름에 맞게 순서대로 배열한 것으로 가장 적합한 것을 고르시오.",
+     "passage": "Immunology is the study of the body’s defense against infection.\nWe are continually exposed to microorganisms, many of which cause disease, and yet become ill only rarely.\nHow does the body defend itself?\nWhen infection does occur, how does the body eliminate the invader and cure itself?\nAnd why do we develop long-lasting immunity to many infectious diseases encountered once and overcome?\nThese are the questions addressed by immunology, which we study to understand our body’s defenses against infection at the cellular and molecular levels.\n(A) Jenner had observed that the relatively mild disease of cowpox, or vaccinia, seemed to confer protection against the often fatal disease of smallpox, and in 1796, he demonstrated that inoculation with cowpox protected the recipient against smallpox.\nHis scientific proof relied on the deliberate exposure of the inoculated individual to infectious smallpox material two months after inoculation.\nThis scientific test was his original contribution.\n(B) The beginning of immunology as a science is usually attributed to Edward Jenner for his work in the late 18th century.\nThe notion of immunity―that surviving a disease confers greater protection against it later―was known since ancient Greece.\nVariolation― the inhalation or transfer into superficial skin wounds of material from smallpox pustules―had been practiced since at least the 1400s in the Middle East and China as a form of protection against that disease and was known to Jenner.\n(C) Jenner called the procedure vaccination.\nThis term is still used to describe the inoculation of healthy individuals with weakened or attenuated strains of disease-causing agents in order to provide protection from disease.\nAlthough Jenner’s bold experiment was successful, it took almost two centuries for smallpox vaccination to become universal.\nThis advance enabled the World Health Organization to announce in 1979 that smallpox had been eradicated, arguably the greatest triumph of modern medicine.",
+     "options": [
+      "B) →(A) →(C)",
+      "B) →(C) →(A)",
+      "C) →(A) →(B)",
+      "C) →(B) →(A)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 34,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 내용과 일치하는 것을 고르시오.",
+     "passage": "Immunology is the study of the body’s defense against infection.\nWe are continually exposed to microorganisms, many of which cause disease, and yet become ill only rarely.\nHow does the body defend itself?\nWhen infection does occur, how does the body eliminate the invader and cure itself?\nAnd why do we develop long-lasting immunity to many infectious diseases encountered once and overcome?\nThese are the questions addressed by immunology, which we study to understand our body’s defenses against infection at the cellular and molecular levels.\n(A) Jenner had observed that the relatively mild disease of cowpox, or vaccinia, seemed to confer protection against the often fatal disease of smallpox, and in 1796, he demonstrated that inoculation with cowpox protected the recipient against smallpox.\nHis scientific proof relied on the deliberate exposure of the inoculated individual to infectious smallpox material two months after inoculation.\nThis scientific test was his original contribution.\n(B) The beginning of immunology as a science is usually attributed to Edward Jenner for his work in the late 18th century.\nThe notion of immunity―that surviving a disease confers greater protection against it later―was known since ancient Greece.\nVariolation― the inhalation or transfer into superficial skin wounds of material from smallpox pustules―had been practiced since at least the 1400s in the Middle East and China as a form of protection against that disease and was known to Jenner.\n(C) Jenner called the procedure vaccination.\nThis term is still used to describe the inoculation of healthy individuals with weakened or attenuated strains of disease-causing agents in order to provide protection from disease.\nAlthough Jenner’s bold experiment was successful, it took almost two centuries for smallpox vaccination to become universal.\nThis advance enabled the World Health Organization to announce in 1979 that smallpox had been eradicated, arguably the greatest triumph of modern medicine.",
+     "options": [
+      "Edward Jenner was not aware of the existence of smallpox pustules.",
+      "The occurrence of smallpox cannot be prevented by variolation.",
+      "Cowpox can be prevented by using vaccination.",
+      "Edward Jenner was informed of variolation practiced in the past."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b32",
+   "passage": "This year, the northern winter solstice falls on December 21 at 5:02 a.m. ET.\nSouth of the Equator, this same moment marks the unofficial beginning of summer.\nSolstices occur at the same time around the world, but their local times vary with time zones. (In rare sky show, Jupiter and Saturn will nearly ‘touch’ on the winter solstice.) (A) Traditionally, summer and winter solstices helped mark the changing of the seasons―along with their counterparts, the spring and autumnal equinoxes.\nHowever, today’s meteorologists officially use temperature records instead to draw lines between the seasons.\nSo what exactly are solstices―and how have they been celebrated throughout history?\n(B) Here’s all you need to know.\nSolstices occur because Earth’s axis of rotation is tilted about 23.4 degrees relative to Earth’s orbit around the sun.\nThis tilt drives our planet’s seasons, as the Northern and Southern Hemispheres get unequal amounts of sunlight over the course of a year.\nFrom March to September, the Northern Hemisphere is tilted more toward the sun, driving its spring and summer.\nFrom September to March, the Northern Hemisphere is tilted away, so it feels like autumn and winter.\n(C) Earth’s axial tilt plays a much bigger role than its near-circular orbit in governing annual seasons.\nThe Southern Hemisphere's seasons are reversed.\nOn two moments each year―what are called solstices―Earth’s axis is tilted most closely toward the sun.\nThe hemisphere tilted most toward our home star sees its longest day, while the hemisphere tilted away from the sun sees its longest night.\n(D) During the Northern Hemisphere’s summer solstice― which always falls around June 21―the Southern Hemisphere gets its winter solstice.\nLikewise, during the Northern Hemisphere’s winter solstice, the Southern Hemisphere gets its summer solstice.",
+   "items": [
+    {
+     "no": 35,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 흐름상 가장 적합하지 않은 문장을 고르시오.",
+     "passage": "This year, the northern winter solstice falls on December 21 at 5:02 a.m. ET.\nSouth of the Equator, this same moment marks the unofficial beginning of summer.\nSolstices occur at the same time around the world, but their local times vary with time zones. (In rare sky show, Jupiter and Saturn will nearly ‘touch’ on the winter solstice.) (A) Traditionally, summer and winter solstices helped mark the changing of the seasons―along with their counterparts, the spring and autumnal equinoxes.\nHowever, today’s meteorologists officially use temperature records instead to draw lines between the seasons.\nSo what exactly are solstices―and how have they been celebrated throughout history?\n(B) Here’s all you need to know.\nSolstices occur because Earth’s axis of rotation is tilted about 23.4 degrees relative to Earth’s orbit around the sun.\nThis tilt drives our planet’s seasons, as the Northern and Southern Hemispheres get unequal amounts of sunlight over the course of a year.\nFrom March to September, the Northern Hemisphere is tilted more toward the sun, driving its spring and summer.\nFrom September to March, the Northern Hemisphere is tilted away, so it feels like autumn and winter.\n(C) Earth’s axial tilt plays a much bigger role than its near-circular orbit in governing annual seasons.\nThe Southern Hemisphere's seasons are reversed.\nOn two moments each year―what are called solstices―Earth’s axis is tilted most closely toward the sun.\nThe hemisphere tilted most toward our home star sees its longest day, while the hemisphere tilted away from the sun sees its longest night.\n(D) During the Northern Hemisphere’s summer solstice― which always falls around June 21―the Southern Hemisphere gets its winter solstice.\nLikewise, during the Northern Hemisphere’s winter solstice, the Southern Hemisphere gets its summer solstice.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 36,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 있는 것으로 가장 적합한 것 을 고르시오.",
+     "passage": "This year, the northern winter solstice falls on December 21 at 5:02 a.m. ET.\nSouth of the Equator, this same moment marks the unofficial beginning of summer.\nSolstices occur at the same time around the world, but their local times vary with time zones. (In rare sky show, Jupiter and Saturn will nearly ‘touch’ on the winter solstice.) (A) Traditionally, summer and winter solstices helped mark the changing of the seasons―along with their counterparts, the spring and autumnal equinoxes.\nHowever, today’s meteorologists officially use temperature records instead to draw lines between the seasons.\nSo what exactly are solstices―and how have they been celebrated throughout history?\n(B) Here’s all you need to know.\nSolstices occur because Earth’s axis of rotation is tilted about 23.4 degrees relative to Earth’s orbit around the sun.\nThis tilt drives our planet’s seasons, as the Northern and Southern Hemispheres get unequal amounts of sunlight over the course of a year.\nFrom March to September, the Northern Hemisphere is tilted more toward the sun, driving its spring and summer.\nFrom September to March, the Northern Hemisphere is tilted away, so it feels like autumn and winter.\n(C) Earth’s axial tilt plays a much bigger role than its near-circular orbit in governing annual seasons.\nThe Southern Hemisphere's seasons are reversed.\nOn two moments each year―what are called solstices―Earth’s axis is tilted most closely toward the sun.\nThe hemisphere tilted most toward our home star sees its longest day, while the hemisphere tilted away from the sun sees its longest night.\n(D) During the Northern Hemisphere’s summer solstice― which always falls around June 21―the Southern Hemisphere gets its winter solstice.\nLikewise, during the Northern Hemisphere’s winter solstice, the Southern Hemisphere gets its summer solstice.",
+     "options": [
+      "For meteorologists, solstices are decisive indicators in marking the changing of the seasons.",
+      "At the equinoxes of spring and fall, Earth’s axis is tilted the farthest from the sun.",
+      "The effect of axial tilt on Earth becomes maximized in the summer and winter solstices.",
+      "Solstices have been overlooked in both Northern and Southern Hemisphere."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b33",
+   "passage": "It’s troubling news that gene therapy researchers have long anticipated: A hemophilia patient injected with a virus carrying a therapeutic gene in a clinical trial has developed a liver tumor.\nThe U.S. Food and Drug Administration (FDA) has halted the associated clinical trials, and uniQure, the Dutch firm behind the studies, is now investigating whether the virus itself caused the cancer.\nGene therapy experts say (A) that’s unlikely.\nThe patient had underlying conditions that predisposed him to liver cancer.\nStill, scientists say it’s crucial to rule out any role for adeno-associated virus (AAV), the viral delivery system, or vector, that is used in hundreds of other gene therapy trials.\n“Everyone will want to know what happened,” says physician-scientist David Lillicrap, a hemophilia researcher who was not involved with the uniQure study.\nGene therapy for various forms of the blood-clotting disorder hemophilia has been one of the field’s latest success stories.\nUniQure’s hemophilia B treatment appears to be among the treatments working, with 52 of 54 patients no longer needing injections of factor IX after 6 months in its latest study.\nBut in recent days, uniQure revealed that an abdominal ultrasound done as part of its ongoing safety monitoring of trial participants found a liver mass in a patient treated in October 2019, prompting FDA to (B) impose a hold on the company’s three hemophilia trials.\nThe news sent uniQure stock plunging, along with shares of other companies working on AAV gene therapy.\nStill, there’s reason to believe the virus (C) caused the cancer.\nThe patient was older, uniQure notes, and he had a liver disease that raises cancer risk.\nHe also became infected with the hepatitis B and C viruses more than 25 years ago.\nChronic infections of these viruses are linked to 80% of cases of hepatocellular carcinoma, the type of liver cancer found in the trial participant.\nBut FDA and others are concerned because AAV vectors have produced cancer in mouse studies.\nThe AAV-delivered DNA normally forms a free-floating loop in the cell’s nucleus.\nBut studies in newborn mice have shown AAV can sometimes integrate its cargo into the recipient’s chromosomes and cause liver cancer.\nAnd last year, researchers reported that several dogs treated with AAV for hemophilia A had foreign DNA in chromosome locations that apparently triggered rapid cell growth.\nBut this was years after the dogs got the therapy, and the animals (D) did not develop tumors.\nBecause the uniQure patient received the gene therapy relatively recently, it’s “inconceivable” that the AAV was the primary cause of the cancer, Lillicrap says.\nStill, he adds, if the patient already had a slow-growing liver tumor from his hepatitis infections, the AAV could have inserted into his liver cells’ DNA in a way that spurred faster growth.",
+   "items": [
+    {
+     "no": 37,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글에서 논지의 흐름상 가장 적합하지 않은 것을 고르시오.",
+     "passage": "It’s troubling news that gene therapy researchers have long anticipated: A hemophilia patient injected with a virus carrying a therapeutic gene in a clinical trial has developed a liver tumor.\nThe U.S. Food and Drug Administration (FDA) has halted the associated clinical trials, and uniQure, the Dutch firm behind the studies, is now investigating whether the virus itself caused the cancer.\nGene therapy experts say (A) that’s unlikely.\nThe patient had underlying conditions that predisposed him to liver cancer.\nStill, scientists say it’s crucial to rule out any role for adeno-associated virus (AAV), the viral delivery system, or vector, that is used in hundreds of other gene therapy trials.\n“Everyone will want to know what happened,” says physician-scientist David Lillicrap, a hemophilia researcher who was not involved with the uniQure study.\nGene therapy for various forms of the blood-clotting disorder hemophilia has been one of the field’s latest success stories.\nUniQure’s hemophilia B treatment appears to be among the treatments working, with 52 of 54 patients no longer needing injections of factor IX after 6 months in its latest study.\nBut in recent days, uniQure revealed that an abdominal ultrasound done as part of its ongoing safety monitoring of trial participants found a liver mass in a patient treated in October 2019, prompting FDA to (B) impose a hold on the company’s three hemophilia trials.\nThe news sent uniQure stock plunging, along with shares of other companies working on AAV gene therapy.\nStill, there’s reason to believe the virus (C) caused the cancer.\nThe patient was older, uniQure notes, and he had a liver disease that raises cancer risk.\nHe also became infected with the hepatitis B and C viruses more than 25 years ago.\nChronic infections of these viruses are linked to 80% of cases of hepatocellular carcinoma, the type of liver cancer found in the trial participant.\nBut FDA and others are concerned because AAV vectors have produced cancer in mouse studies.\nThe AAV-delivered DNA normally forms a free-floating loop in the cell’s nucleus.\nBut studies in newborn mice have shown AAV can sometimes integrate its cargo into the recipient’s chromosomes and cause liver cancer.\nAnd last year, researchers reported that several dogs treated with AAV for hemophilia A had foreign DNA in chromosome locations that apparently triggered rapid cell growth.\nBut this was years after the dogs got the therapy, and the animals (D) did not develop tumors.\nBecause the uniQure patient received the gene therapy relatively recently, it’s “inconceivable” that the AAV was the primary cause of the cancer, Lillicrap says.\nStill, he adds, if the patient already had a slow-growing liver tumor from his hepatitis infections, the AAV could have inserted into his liver cells’ DNA in a way that spurred faster growth.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 38,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글의 요지로 가장 적합한 것을 고르시오.",
+     "passage": "It’s troubling news that gene therapy researchers have long anticipated: A hemophilia patient injected with a virus carrying a therapeutic gene in a clinical trial has developed a liver tumor.\nThe U.S. Food and Drug Administration (FDA) has halted the associated clinical trials, and uniQure, the Dutch firm behind the studies, is now investigating whether the virus itself caused the cancer.\nGene therapy experts say (A) that’s unlikely.\nThe patient had underlying conditions that predisposed him to liver cancer.\nStill, scientists say it’s crucial to rule out any role for adeno-associated virus (AAV), the viral delivery system, or vector, that is used in hundreds of other gene therapy trials.\n“Everyone will want to know what happened,” says physician-scientist David Lillicrap, a hemophilia researcher who was not involved with the uniQure study.\nGene therapy for various forms of the blood-clotting disorder hemophilia has been one of the field’s latest success stories.\nUniQure’s hemophilia B treatment appears to be among the treatments working, with 52 of 54 patients no longer needing injections of factor IX after 6 months in its latest study.\nBut in recent days, uniQure revealed that an abdominal ultrasound done as part of its ongoing safety monitoring of trial participants found a liver mass in a patient treated in October 2019, prompting FDA to (B) impose a hold on the company’s three hemophilia trials.\nThe news sent uniQure stock plunging, along with shares of other companies working on AAV gene therapy.\nStill, there’s reason to believe the virus (C) caused the cancer.\nThe patient was older, uniQure notes, and he had a liver disease that raises cancer risk.\nHe also became infected with the hepatitis B and C viruses more than 25 years ago.\nChronic infections of these viruses are linked to 80% of cases of hepatocellular carcinoma, the type of liver cancer found in the trial participant.\nBut FDA and others are concerned because AAV vectors have produced cancer in mouse studies.\nThe AAV-delivered DNA normally forms a free-floating loop in the cell’s nucleus.\nBut studies in newborn mice have shown AAV can sometimes integrate its cargo into the recipient’s chromosomes and cause liver cancer.\nAnd last year, researchers reported that several dogs treated with AAV for hemophilia A had foreign DNA in chromosome locations that apparently triggered rapid cell growth.\nBut this was years after the dogs got the therapy, and the animals (D) did not develop tumors.\nBecause the uniQure patient received the gene therapy relatively recently, it’s “inconceivable” that the AAV was the primary cause of the cancer, Lillicrap says.\nStill, he adds, if the patient already had a slow-growing liver tumor from his hepatitis infections, the AAV could have inserted into his liver cells’ DNA in a way that spurred faster growth.",
+     "options": [
+      "Liver tumor in gene therapy recipient raises concerns about the virus widely used in treatment.",
+      "In gene therapy, there are a variety of viruses which can cause cancer.",
+      "Chronic infections of viruses may determine the type of liver cancer in gene therapy recipients.",
+      "It is critical to analyze the cellular samples of tumor before starting gene therapy."
+     ],
+     "answer": 1
+    }
+   ]
+  },
+  {
+   "id": "cau-2021-b34",
+   "passage": "Geology was lively, popular and controversial, a product of the more general transformation of the study of nature in the decades around 1800.\nIts practices had been freshly confected from cosmological theorizing, mineral surveying, natural history collecting, biblical exegesis and continental mining traditions.\n(A) Like other natural history disciplines in the first three decades of the century, geology engaged a network of practitioners ranging from physicians and aristocrats to engineers and farmers.\nA focus on strata, as exemplified in the publications of the Geological Society of London, founded in 1807, gave these diverse constituencies a practical programme of research and a common goal.\nIn being open to so many, however, geology was in danger of gaining a reputation for philosophical promiscuity.\nUnderlying disagreements about wider issues could erupt into speculative excess or religious scepticism.\nFor all the focus on strata, public debate about the meaning of geology remained embedded in controversy about the Creation, the Fall and the Flood, as illustrated by Byron’s notorious unperformed play Cain.\n(B) Who was to interpret the meaning of a science whose findings could so flagrantly be used to contradict the opening verses of the Bible?\nHow was a scientific view to be given of the history of life which did not lead to soul-denying materialism and atheism?\nGeology had been introduced at Oxford to arm undergraduates against the infidels, and like other natural sciences it was an extracurricular option which did not lead to a degree.\nLyell attended the flamboyant lectures of the Rev. William Buckland, whose daring reconstructions of extinct monsters and lost worlds attracted an enthusiastic following.\nBuckland stressed ties to classical learning and agricultural utility; and because many feared that the new science undermined the truth of the Mosaic narrative in Genesis, he contended that geology evidenced divine design and a universal Deluge.\n(C) The earliest articles Lyell wrote show how much he had learned from Buckland about reconstructing extinct animals, dating strata by fossils and charting the progressive history of life.\nBy the early 1820s Lyell had graduated and moved to London so that he could prepare to become a barrister.\nPoor eyesight and ambitions to shine in literary circles led him to shift his career to science, despite his father’s worry that he was abandoning a secure profession.\nIn centering his identity around geology―while hoping to make money from it―Lyell was doing something new.\nMost activities that might be called professional in science during the early nineteenth century were seen as low status, involving specimen-selling, instrument-making, curating collections and hack writing.\n(D) Lyell hoped to raise authorship into a calling fit for gentlemen, much as the mathematician and natural philosopher John Playfair had done through scientific reviewing and as Carlyle and Macaulay were doing through their celebrated essays.",
+   "items": [
+    {
+     "no": 39,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n아래의 문장이 들어갈 위치로 가장 적합한 곳을 고르 시오. The result was a romantic vision of the progress of life through countless ages, strange animals perfectly adapted to even stranger physical conditions, and culminating in the creation of the human race.",
+     "passage": "Geology was lively, popular and controversial, a product of the more general transformation of the study of nature in the decades around 1800.\nIts practices had been freshly confected from cosmological theorizing, mineral surveying, natural history collecting, biblical exegesis and continental mining traditions.\n(A) Like other natural history disciplines in the first three decades of the century, geology engaged a network of practitioners ranging from physicians and aristocrats to engineers and farmers.\nA focus on strata, as exemplified in the publications of the Geological Society of London, founded in 1807, gave these diverse constituencies a practical programme of research and a common goal.\nIn being open to so many, however, geology was in danger of gaining a reputation for philosophical promiscuity.\nUnderlying disagreements about wider issues could erupt into speculative excess or religious scepticism.\nFor all the focus on strata, public debate about the meaning of geology remained embedded in controversy about the Creation, the Fall and the Flood, as illustrated by Byron’s notorious unperformed play Cain.\n(B) Who was to interpret the meaning of a science whose findings could so flagrantly be used to contradict the opening verses of the Bible?\nHow was a scientific view to be given of the history of life which did not lead to soul-denying materialism and atheism?\nGeology had been introduced at Oxford to arm undergraduates against the infidels, and like other natural sciences it was an extracurricular option which did not lead to a degree.\nLyell attended the flamboyant lectures of the Rev. William Buckland, whose daring reconstructions of extinct monsters and lost worlds attracted an enthusiastic following.\nBuckland stressed ties to classical learning and agricultural utility; and because many feared that the new science undermined the truth of the Mosaic narrative in Genesis, he contended that geology evidenced divine design and a universal Deluge.\n(C) The earliest articles Lyell wrote show how much he had learned from Buckland about reconstructing extinct animals, dating strata by fossils and charting the progressive history of life.\nBy the early 1820s Lyell had graduated and moved to London so that he could prepare to become a barrister.\nPoor eyesight and ambitions to shine in literary circles led him to shift his career to science, despite his father’s worry that he was abandoning a secure profession.\nIn centering his identity around geology―while hoping to make money from it―Lyell was doing something new.\nMost activities that might be called professional in science during the early nineteenth century were seen as low status, involving specimen-selling, instrument-making, curating collections and hack writing.\n(D) Lyell hoped to raise authorship into a calling fit for gentlemen, much as the mathematician and natural philosopher John Playfair had done through scientific reviewing and as Carlyle and Macaulay were doing through their celebrated essays.",
+     "options": [
+      "A)",
+      "B)",
+      "C)",
+      "D)"
+     ],
+     "answer": 1
+    },
+    {
+     "no": 40,
+     "points": 2.5,
+     "type": "독해",
+     "part": "독해",
+     "text": null,
+     "stem": "다음 글을 읽고 물음에 답하시오.\n위 글을 통해 추론할 수 없는 것으로 가장 적합한 것 을 고르시오.",
+     "passage": "Geology was lively, popular and controversial, a product of the more general transformation of the study of nature in the decades around 1800.\nIts practices had been freshly confected from cosmological theorizing, mineral surveying, natural history collecting, biblical exegesis and continental mining traditions.\n(A) Like other natural history disciplines in the first three decades of the century, geology engaged a network of practitioners ranging from physicians and aristocrats to engineers and farmers.\nA focus on strata, as exemplified in the publications of the Geological Society of London, founded in 1807, gave these diverse constituencies a practical programme of research and a common goal.\nIn being open to so many, however, geology was in danger of gaining a reputation for philosophical promiscuity.\nUnderlying disagreements about wider issues could erupt into speculative excess or religious scepticism.\nFor all the focus on strata, public debate about the meaning of geology remained embedded in controversy about the Creation, the Fall and the Flood, as illustrated by Byron’s notorious unperformed play Cain.\n(B) Who was to interpret the meaning of a science whose findings could so flagrantly be used to contradict the opening verses of the Bible?\nHow was a scientific view to be given of the history of life which did not lead to soul-denying materialism and atheism?\nGeology had been introduced at Oxford to arm undergraduates against the infidels, and like other natural sciences it was an extracurricular option which did not lead to a degree.\nLyell attended the flamboyant lectures of the Rev. William Buckland, whose daring reconstructions of extinct monsters and lost worlds attracted an enthusiastic following.\nBuckland stressed ties to classical learning and agricultural utility; and because many feared that the new science undermined the truth of the Mosaic narrative in Genesis, he contended that geology evidenced divine design and a universal Deluge.\n(C) The earliest articles Lyell wrote show how much he had learned from Buckland about reconstructing extinct animals, dating strata by fossils and charting the progressive history of life.\nBy the early 1820s Lyell had graduated and moved to London so that he could prepare to become a barrister.\nPoor eyesight and ambitions to shine in literary circles led him to shift his career to science, despite his father’s worry that he was abandoning a secure profession.\nIn centering his identity around geology―while hoping to make money from it―Lyell was doing something new.\nMost activities that might be called professional in science during the early nineteenth century were seen as low status, involving specimen-selling, instrument-making, curating collections and hack writing.\n(D) Lyell hoped to raise authorship into a calling fit for gentlemen, much as the mathematician and natural philosopher John Playfair had done through scientific reviewing and as Carlyle and Macaulay were doing through their celebrated essays.",
+     "options": [
+      "Geology in the 19th century was influenced by such promiscuous ideas that had caused religious conflicts among the people.",
+      "As a minister, William Buckland gave flamboyant lectures about the fossils and strata from a religious point of view.",
+      "The professionals in science were not highly respected in the early 19th century society.",
+      "Giving up his decent position at a law office, Lyell learned as much scientific knowledge as he could from Carlyle and Macaulay."
+     ],
+     "answer": 1
+    }
+   ]
+  }
+ ]
+}
