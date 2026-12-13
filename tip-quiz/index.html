@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#F2F4F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>암기팁 빈칸 · 편입 어휘 6,808</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button id="deckBtn" class="deckChip" type="button">
+      <span id="deckName">전체</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="counter" id="counter">#1 / 6,808</div>
+  </header>
+  <div class="progress" aria-hidden="true"><i id="barFill"></i></div>
+
+  <main class="stage" id="stage">
+    <section class="card" id="card" aria-live="polite">
+      <div class="wordLine">
+        <h1 class="word" id="word">—</h1>
+        <button class="speak" id="speak" type="button" aria-label="발음 듣기">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+            <path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z" fill="currentColor"/>
+            <path d="M15.4 8.6a4.4 4.4 0 0 1 0 6.8M17.9 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="metaRow">
+        <span class="tag" id="pos">동사</span>
+        <span class="pron" id="pron"></span>
+      </div>
+
+      <div class="tipBox">
+        <p class="tip" id="tip"></p>
+        <div class="feedback" id="feedback"></div>
+      </div>
+
+      <div class="hintRow">
+        <button class="mini" id="hintBtn" type="button">초성 힌트</button>
+        <button class="mini" id="revealBtn" type="button">정답 보기</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="actions">
+    <button class="btn ghost" id="unknownBtn" type="button">모르겠어요</button>
+    <button class="btn primary" id="checkBtn" type="button">확인</button>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden></div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="학습 설정">
+  <div class="sheetHead">
+    <h2>학습 설정</h2>
+    <button class="closeBtn" id="sheetClose" type="button" aria-label="닫기">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="sheetBody">
+    <div class="group">
+      <div class="groupTitle">구간</div>
+      <div class="chips" id="deckChips"></div>
+    </div>
+    <div class="group">
+      <div class="groupTitle">순서</div>
+      <div class="seg" id="orderSeg">
+        <button data-order="seq" type="button">순서대로</button>
+        <button data-order="rand" type="button">랜덤</button>
+      </div>
+    </div>
+    <div class="group">
+      <div class="groupTitle">기록</div>
+      <div class="statLine" id="statLine"></div>
+      <button class="resetBtn" id="resetBtn" type="button">진도·오답 기록 지우기</button>
+    </div>
+  </div>
+</div>
+
+<div class="done" id="done" hidden>
+  <div class="doneInner">
+    <div class="doneEmoji" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="22" fill="#E8F3FF"/><path d="M14.5 24.5l6.5 6.5 13-14" fill="none" stroke="#3182F6" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h2 id="doneTitle">구간 끝까지 왔어요</h2>
+    <p class="doneStat" id="doneStat"></p>
+    <div class="doneActions">
+      <button class="btn primary" id="doneWrong" type="button">틀린 단어 복습</button>
+      <button class="btn ghost" id="doneAgain" type="button">같은 구간 다시</button>
+      <button class="btn ghost" id="doneDeck" type="button">구간 바꾸기</button>
+    </div>
+  </div>
+</div>
+
+<div class="loading" id="loading">
+  <div class="spinner" aria-hidden="true"></div>
+  <div class="loadingText">6,808개 암기팁 불러오는 중…</div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
