@@ -7229,7 +7229,7 @@ function tqDeckIds(def) {
 function tqExamPriorityScore(id) {
   var it = TIPQ.byId[id];
   if (!it) return [0, 999999, id];
-  var e = BY_W[it.w.toLowerCase()];
+  var e = BY_WORD[it.w.toLowerCase()];
   var srcLen = (e && e.src && e.src.length) ? e.src.length : 0;
   var rk = (e && typeof e.rank === 'number') ? e.rank : (typeof it.rk === 'number' ? it.rk : 999999);
   return [srcLen, rk, id];
