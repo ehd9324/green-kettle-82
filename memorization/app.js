@@ -8859,13 +8859,42 @@ window.renderUniInfo = function () {
     });
   }, true);
 
+  function showAwayPopup() {
+    awayCount++;
+    var old = document.getElementById('focus-away-modal');
+    if (old) old.remove();
+    var m = document.createElement('div');
+    m.id = 'focus-away-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);';
+    m.innerHTML = '<div style="width:100%;max-width:320px;background:var(--card,#fff);color:var(--ink,#191f28);border-radius:18px;padding:20px;text-align:center;box-shadow:0 16px 36px rgba(0,0,0,0.25);">'
+      + '<div style="font-size:32px;margin-bottom:6px;">👀</div>'
+      + '<div style="font-size:16px;font-weight:800;margin-bottom:6px;">딴짓 감지! (' + awayCount + '회)</div>'
+      + '<div style="font-size:13.5px;color:var(--sub,#6b7684);margin-bottom:14px;">집중 타이머가 돌아가고 있어요.<br>다시 단어로 돌아와요 💪</div>'
+      + '<button type="button" id="fa-ok" style="width:100%;padding:11px;border-radius:12px;border:none;background:#3182f6;color:#fff;font-size:14px;font-weight:700;cursor:pointer;">다시 집중하기</button>'
+      + '</div>';
+    document.body.appendChild(m);
+    m.onclick = function (e) { if (e.target === m) m.remove(); };
+    m.querySelector('#fa-ok').onclick = function () { m.remove(); };
+  }
   document.addEventListener('visibilitychange', function () {
     if (leftSec <= 0) return;
     if (document.hidden) {
       hiddenAt = Date.now();
-    } else if (hiddenAt && Date.now() - hiddenAt >= 2000) {
-      awayCount++;
-      toast('👀 딴짓 감지 (' + awayCount + '회)! 다시 단어로 돌아와요 💪');
+    } else if (hiddenAt && Date.now() - hiddenAt >= 500) {
+      hiddenAt = 0;
+      showAwayPopup();
+    }
+  });
+  window.addEventListener('blur', function () {
+    if (leftSec <= 0) return;
+    if (!hiddenAt) hiddenAt = Date.now();
+  });
+  window.addEventListener('focus', function () {
+    if (leftSec <= 0) return;
+    if (hiddenAt && Date.now() - hiddenAt >= 800) {
+      hiddenAt = 0;
+      showAwayPopup();
+    } else {
       hiddenAt = 0;
     }
   });
