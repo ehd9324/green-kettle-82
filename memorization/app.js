@@ -7621,7 +7621,7 @@ function tqBuildChoices(it) {
     inp.style.width = tw + 'em';
     tfrm.appendChild(inp);
     tip.appendChild(tfrm);
-    if (it.a) tip.appendChild(document.createTextNode(it.a));
+    if (it.a) { var tailT = document.createElement('span'); tailT.id = 'tq-tail'; tailT.textContent = it.a; tip.appendChild(tailT); }
     var chBox = el('tq-choices');
     if (chBox) {
       var choices = tqBuildChoices(it);
@@ -7671,7 +7671,7 @@ function tqBuildChoices(it) {
     inp.style.width = w + 'em';
     frm.appendChild(inp);
     tip.appendChild(frm);
-    if (it.a) tip.appendChild(document.createTextNode(it.a));
+    if (it.a) { var tailY = document.createElement('span'); tailY.id = 'tq-tail'; tailY.textContent = it.a; tip.appendChild(tailY); }
   }
 
   if (inp) {
@@ -7938,6 +7938,8 @@ function tqFillBlank(kind, text) {
     }
   }
 
+  var tailEl = el('tq-tail');
+  if (tailEl) tailEl.style.display = 'none';
   /* 정답을 맞히거나 정답을 봤을 때: 앞 문장의 ___ 스포일러 가림을 원래 암기팁 문장으로 채워줘요! */
   if (TIPQ && TIPQ.cur && TIPQ.cur.raw) {
     var tip = el('tq-tip');
