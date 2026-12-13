@@ -5250,14 +5250,33 @@ function onKeyDown(e) {
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
+    /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
+     * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
+     * 그래서 조합 중에는 바로 넘어가지 않고, 조합이 끝난 뒤(compositionend)에
+     * 같은 동작을 실행해요. 확정 글자는 옛 입력창에 들어가고, 넘어갈 때 비워져요. */
+    if (k === 'Process' || e.isComposing || e.keyCode === 229) {
+      if (!e.repeat && k === 'Enter') {
+        TQ_IME_STALE = true;
+        tqDeferUntilImeEnd(function () {
+          if (TIPQ.phase === 'ask') tqSubmit(); else tqNext(true);
+        }, 'Enter');
+      } else if (!e.repeat && isExcludeKey(e)) {
+        TQ_IME_STALE = true;
+        tqDeferUntilImeEnd(function () { tqKnow(); }, '9');
+      } else if (!e.repeat && isStarKey(e) && !(typing && !tqInputEmpty())) {
+        TQ_IME_STALE = true;
+        tqDeferUntilImeEnd(function () { tqDontKnow(); }, '0');
+      } else if (!e.repeat && space && TIPQ.phase !== 'ask') {
+        TQ_IME_STALE = true;
+        tqDeferUntilImeEnd(function () { tqNext(true); }, ' ');
+      }
+      return;   /* 조합 확정 자체는 IME가 하게 둬요 (preventDefault 하지 않음) */
+    }
+    /* 조합 확정 뒤 늦게 도착한 같은 키가 한 번 더 동작하지 않게 걸러요 */
+    if (tqConsumeSuppressedKey(k)) { e.preventDefault(); return; }
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isStarKey(e) && !(typing && !tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
-    /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
-     * 그 사이 남은 글자가 다음 카드 빈칸에 찍히는 일이 있어요. 그 Enter를 표시해 두고
-     * 새 카드에서 한 번 걸러요. */
-    if (k === 'Enter' && (e.isComposing || e.keyCode === 229)) TQ_IME_STALE = true;
-    if (k === 'Process' || e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중에는 건드리지 않아요 */
     if (k === 'Enter') {
       e.preventDefault();
       if (e.repeat) return;
@@ -7017,11 +7036,25 @@ function tqPaint(focusNow) {
   /* 이 카드로 넘어오기 직전 Enter가 한글 조합 중이었으면, 그 잔여가 이 빈칸에 늦게 들어올 수 있어요 */
   inp._imeStale = TQ_IME_STALE;
   TQ_IME_STALE = false;
-  inp.addEventListener('compositionstart', function () { inp._composing = true; }, true);
-  inp.addEventListener('compositionend', function () { inp._composing = false; }, true);
+  inp.addEventListener('compositionstart', function () {
+    inp._composing = true;
+    /* 넘어온 직후, 아직 이 카드에서 친 적 없는데 조합이 시작되면 직전 카드 잔여예요 */
+    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) inp._staleComp = true;
+  }, true);
+  inp.addEventListener('compositionend', function () {
+    inp._composing = false;
+    if (inp._staleComp && !inp._keyed) {
+      inp._staleComp = false;
+      inp._imeStale = false;
+      inp.value = '';
+    }
+  }, true);
   inp.addEventListener('keydown', function (ev) {
-    inp._keyed = true;
-    inp._imeStale = false;
+    /* 조합 중 keydown은 잔여 확정일 수 있어 '이 카드에서 쳤다'로 세지 않아요 */
+    if (!ev.isComposing && ev.keyCode !== 229) {
+      inp._keyed = true;
+      inp._imeStale = false;
+    }
     /* 정답을 본 뒤 입력창을 잠가 두었는데 다시 쳐 보려고 하면 잠금을 풀고 새로 받아요 */
     if (inp.readOnly && !ev.isComposing) {
       var kk = ev.key || '';
@@ -7035,8 +7068,9 @@ function tqPaint(focusNow) {
     }
   }, true);
   inp.addEventListener('input', function () {
-    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 1500) {
-      inp._imeStale = false;
+    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 800) {
+      /* 조합이 끝나기 전이면 가드를 유지해요 — compositionend에서 한 번 더 지워요 */
+      if (!inp._composing) inp._imeStale = false;
       inp.value = '';
       return;
     }
@@ -7152,6 +7186,42 @@ function tqDisableRating(no, yes) {
  * 다음 카드로 넘어갈 때는 옛 입력창을 비우고 blur()로 IME 세션을 완전히 끊은 뒤
  * 새 입력창 DOM을 만들어 포커스를 넣어요. */
 var TQ_IME_STALE = false;
+var TQ_IME_PENDING = false;        /* 조합 종료를 기다리는 동작이 이미 예약됐는지 */
+var TQ_SUPPRESS = { key: '', until: 0 };
+/* 조합이 끝난 뒤에 fn을 실행해요. 조합 중이 아니면 바로 실행해요.
+ * 확정 글자가 옛 입력창에 들어간 뒤에야 카드가 바뀌므로, 다음 빈칸으로 새지 않아요. */
+function tqDeferUntilImeEnd(fn, key) {
+  var inp = tqInput();
+  if (!inp || !inp._composing) { fn(); return; }
+  if (TQ_IME_PENDING) return;
+  TQ_IME_PENDING = true;
+  TQ_IME_STALE = true;
+  var done = false;
+  function run() {
+    if (done) return;
+    done = true;
+    TQ_IME_PENDING = false;
+    inp._composing = false;
+    /* 확정 뒤 늦게 오는 같은 키(Enter 등)가 한 번 더 먹지 않게 잠깐 막아요 */
+    if (key) { TQ_SUPPRESS.key = key; TQ_SUPPRESS.until = Date.now() + 200; }
+    fn();
+  }
+  inp.addEventListener('compositionend', function h() {
+    inp.removeEventListener('compositionend', h, true);
+    run();
+  }, true);
+  /* compositionend가 안 오는 기기 대비 — blur로 조합을 강제 확정하고, 그래도 안 오면 진행해요 */
+  setTimeout(function () { try { inp.blur(); } catch (e) {} }, 0);
+  setTimeout(run, 350);
+}
+function tqConsumeSuppressedKey(k) {
+  if (TQ_SUPPRESS.key && k === TQ_SUPPRESS.key && Date.now() < TQ_SUPPRESS.until) {
+    TQ_SUPPRESS.key = '';
+    TQ_SUPPRESS.until = 0;
+    return true;
+  }
+  return false;
+}
 function tqFreezeInput(inp) {
   if (!inp) return;
   try { inp.readOnly = true; } catch (e) {}
@@ -7169,6 +7239,7 @@ function tqUnfreezeInput(inp) {
 function tqKillIme() {
   var inp = tqInput();
   if (!inp) return;
+  if (inp._composing) TQ_IME_STALE = true;
   try { inp.value = ''; } catch (e) {}
   try { inp.readOnly = true; } catch (e) {}
   try { inp.blur(); } catch (e) {}
@@ -7198,6 +7269,8 @@ function tqFeedback(kind, html) {
 }
 function tqSubmit() {
   if (!TIPQ || !TIPQ.cur || TIPQ.phase !== 'ask') return;
+  var inp0 = tqInput();
+  if (inp0 && inp0._composing) { tqDeferUntilImeEnd(function () { tqSubmit(); }); return; }
   var inp = tqInput();
   if (!inp) return;
   var v = inp.value;
@@ -7257,6 +7330,8 @@ function tqHint() {
 function tqReveal(fromDont) {
   if (!TIPQ || !TIPQ.cur) return;
   if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(true); return; }
+  var inp0 = tqInput();
+  if (inp0 && inp0._composing) { tqDeferUntilImeEnd(function () { tqReveal(fromDont); }); return; }
   var it = TIPQ.cur, entry = tqEntry(it);
   var key = it.w.toLowerCase();
   /* 정답을 여는 순간에도 한글 조합이 남아 있으면 입력창을 잠가 끼어들지 못하게 해요 */
@@ -7302,6 +7377,9 @@ function tqKnow() {
  * (Enter·Space·버튼을 누른 사용자 제스처 안에서 동기적으로 실행돼야 iOS 키보드가 열려요) */
 function tqNext(focusNow) {
   if (!TIPQ) return;
+  /* 버튼(안다·모른다)을 조합 중에 눌러도 마찬가지예요 — 조합이 끝난 뒤에 넘어가요 */
+  var inp0 = tqInput();
+  if (inp0 && inp0._composing) { tqDeferUntilImeEnd(function () { tqNext(focusNow); }); return; }
   /* 옛 입력창을 비우고 blur()로 한글 IME 세션을 끊어요 — 남은 조합이 새 카드로 새지 않게 */
   tqKillIme();
   var key = tqPosKey();
