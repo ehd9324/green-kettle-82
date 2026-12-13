@@ -8079,8 +8079,8 @@ function renderAiKeySetup(wObj) {
   box.innerHTML =
     '<div class="ai-key-box">'
     + '<div><b>Google Gemini 무료 API 키</b>를 한 번만 입력해 두시면, 이 기기에서 돈 들지 않고 바로 질문할 수 있어요!</div>'
-    + '<div style="font-size:12px;color:var(--mute)">1. aistudio.google.com 왼쪽 아래 열쇠(🔑) 클릭<br>2. Create API key 눌러서 나온 키(AIza...) 복사</div>'
-    + '<input type="password" id="ai-key-inp" class="ai-inp" placeholder="AIza... 키 붙여넣기" value="' + esc(getAiKey()) + '">'
+    + '<div style="font-size:12px;color:var(--mute)">1. aistudio.google.com 왼쪽 아래 열쇠(🔑) 클릭<br>2. Create API key 눌러서 나온 키(AQ... 또는 AIza...) 복사</div>'
+    + '<input type="password" id="ai-key-inp" class="ai-inp" placeholder="AQ... 또는 AIza... 키 붙여넣기" value="' + esc(getAiKey()) + '">'
     + '<button type="button" class="ai-send" id="ai-key-save" style="width:100%">저장하고 바로 질문하기</button>'
     + '</div>';
   document.getElementById('ai-key-save').addEventListener('click', function () {
@@ -8161,7 +8161,7 @@ function sendAiQuestion(q, wObj) {
     : '';
   var sys = '너는 한국 인서울 편입 영어를 돕는 친절하고 똑똑한 AI 튜터야. 불필요한 서론 없이 핵심만 짧고 이해하기 쉽게 한국어로 설명해 줘.\n' + ctx;
 
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key);
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
   fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
