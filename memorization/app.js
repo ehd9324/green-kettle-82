@@ -5272,6 +5272,7 @@ function onKeyDown(e) {
   }
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
+  if (document.getElementById('ai-sheet-bg')) return;
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
      * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
@@ -7389,6 +7390,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
     + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
+    + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문</button>'
     + '</div>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
@@ -7490,6 +7492,10 @@ function tqPaint(focusNow) {
   if (rev) rev.addEventListener('click', function () { tqReveal(false); });
   var tt = el('tq-tiptoggle');
   if (tt) tt.addEventListener('click', tqToggleTip);
+  var aiBtn = el('tq-ai-ask');
+  if (aiBtn) aiBtn.addEventListener('click', function () {
+    openAiTutor({ w: it.w, pos: entry.pos || it.pos, mean: entry.mean || it.x, assoc: entry.assoc || it.raw });
+  });
 
   tqBar();
   tqShowExtra(entry, it);
@@ -8014,4 +8020,172 @@ if (typeof module !== 'undefined' && module.exports) {
     prefixCardsOfPrefix: prefixCardsOfPrefix, launchSubCards: launchSubCards,
     subPhraseHtml: subPhraseHtml, SUB_LABEL: SUB_LABEL,
   };
+}
+
+
+/* ================= AI 튜터 (Gemini 무료 API 연동) ================= */
+var AI_HIST = [];
+var AI_CUR_WORD = '';
+
+function getAiKey() {
+  try { return localStorage.getItem('memo_gemini_key') || ''; } catch (e) { return ''; }
+}
+function setAiKey(k) {
+  try { localStorage.setItem('memo_gemini_key', String(k || '').trim()); } catch (e) {}
+}
+
+function openAiTutor(wObj) {
+  var w = (wObj && wObj.w) ? wObj.w : '';
+  if (w !== AI_CUR_WORD) {
+    AI_CUR_WORD = w;
+    AI_HIST = [];
+  }
+  var old = document.getElementById('ai-sheet-bg');
+  if (old) old.remove();
+
+  var bg = document.createElement('div');
+  bg.id = 'ai-sheet-bg';
+  bg.className = 'ai-sheet-bg';
+  bg.innerHTML =
+    '<div class="ai-sheet" role="dialog" aria-modal="true">'
+    + '<div class="ai-head">'
+    + '<div class="ai-title">🤖 AI 편입 튜터' + (w ? ' <span class="ai-word-tag">' + esc(w) + '</span>' : '') + '</div>'
+    + '<div style="display:flex;align-items:center;gap:8px">'
+    + '<button type="button" class="ai-key-btn" id="ai-key-reset">API 키 설정</button>'
+    + '<button type="button" class="ai-close" id="ai-close">✕</button>'
+    + '</div></div>'
+    + '<div id="ai-content" style="display:flex;flex-direction:column;flex:1;overflow:hidden"></div>'
+    + '</div>';
+  document.body.appendChild(bg);
+
+  bg.addEventListener('click', function (ev) { if (ev.target === bg) closeAiTutor(); });
+  document.getElementById('ai-close').addEventListener('click', closeAiTutor);
+  document.getElementById('ai-key-reset').addEventListener('click', function () {
+    renderAiKeySetup(wObj);
+  });
+
+  if (!getAiKey()) renderAiKeySetup(wObj);
+  else renderAiChat(wObj);
+}
+
+function closeAiTutor() {
+  var bg = document.getElementById('ai-sheet-bg');
+  if (bg) bg.remove();
+}
+
+function renderAiKeySetup(wObj) {
+  var box = document.getElementById('ai-content');
+  if (!box) return;
+  box.innerHTML =
+    '<div class="ai-key-box">'
+    + '<div><b>Google Gemini 무료 API 키</b>를 한 번만 입력해 두시면, 이 기기에서 돈 들지 않고 바로 질문할 수 있어요!</div>'
+    + '<div style="font-size:12px;color:var(--mute)">1. aistudio.google.com 왼쪽 아래 열쇠(🔑) 클릭<br>2. Create API key 눌러서 나온 키(AIza...) 복사</div>'
+    + '<input type="password" id="ai-key-inp" class="ai-inp" placeholder="AIza... 키 붙여넣기" value="' + esc(getAiKey()) + '">'
+    + '<button type="button" class="ai-send" id="ai-key-save" style="width:100%">저장하고 바로 질문하기</button>'
+    + '</div>';
+  document.getElementById('ai-key-save').addEventListener('click', function () {
+    var val = (document.getElementById('ai-key-inp').value || '').trim();
+    if (!val) return;
+    setAiKey(val);
+    renderAiChat(wObj);
+  });
+}
+
+function renderAiChat(wObj) {
+  var box = document.getElementById('ai-content');
+  if (!box) return;
+  box.innerHTML =
+    '<div class="ai-body" id="ai-body"></div>'
+    + '<div class="ai-chips" id="ai-chips">'
+    + '<button type="button" class="ai-chip">혼동어·반의어 구분해줘</button>'
+    + '<button type="button" class="ai-chip">편입 시험 출제 포인트?</button>'
+    + '<button type="button" class="ai-chip">쉬운 예문 2개만</button>'
+    + '</div>'
+    + '<div class="ai-foot">'
+    + '<input type="text" id="ai-q-inp" class="ai-inp" placeholder="궁금한 걸 물어보세요...">'
+    + '<button type="button" id="ai-q-send" class="ai-send">전송</button>'
+    + '</div>';
+
+  paintAiMsgs();
+
+  var chips = document.querySelectorAll('#ai-chips .ai-chip');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', function (ev) {
+      sendAiQuestion(ev.target.textContent, wObj);
+    });
+  }
+  var sendBtn = document.getElementById('ai-q-send');
+  var inp = document.getElementById('ai-q-inp');
+  sendBtn.addEventListener('click', function () {
+    var q = (inp.value || '').trim();
+    if (q) { inp.value = ''; sendAiQuestion(q, wObj); }
+  });
+  inp.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && !ev.isComposing) {
+      ev.preventDefault();
+      var q = (inp.value || '').trim();
+      if (q) { inp.value = ''; sendAiQuestion(q, wObj); }
+    }
+  });
+  setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+}
+
+function paintAiMsgs() {
+  var body = document.getElementById('ai-body');
+  if (!body) return;
+  if (!AI_HIST.length) {
+    body.innerHTML = '<div class="ai-msg bot">이 단어에 대해 헷갈리는 점이나 예문, 시험 팁이 궁금하면 편하게 물어보세요!</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < AI_HIST.length; i++) {
+    var m = AI_HIST[i];
+    h += '<div class="ai-msg ' + (m.role === 'user' ? 'user' : 'bot') + '">' + esc(m.text) + '</div>';
+  }
+  body.innerHTML = h;
+  body.scrollTop = body.scrollHeight;
+}
+
+function sendAiQuestion(q, wObj) {
+  var key = getAiKey();
+  if (!key) { renderAiKeySetup(wObj); return; }
+  AI_HIST.push({ role: 'user', text: q });
+  AI_HIST.push({ role: 'bot', text: '생각하는 중...' });
+  paintAiMsgs();
+
+  var sendBtn = document.getElementById('ai-q-send');
+  if (sendBtn) sendBtn.disabled = true;
+
+  var ctx = wObj && wObj.w
+    ? ('[현재 학습 중인 영단어]\n단어: ' + wObj.w + '\n품사: ' + (wObj.pos || '') + '\n뜻: ' + (wObj.mean || '') + '\n암기팁: ' + (wObj.assoc || ''))
+    : '';
+  var sys = '너는 한국 인서울 편입 영어를 돕는 친절하고 똑똑한 AI 튜터야. 불필요한 서론 없이 핵심만 짧고 이해하기 쉽게 한국어로 설명해 줘.\n' + ctx;
+
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(key);
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: sys }] },
+      contents: [{ role: 'user', parts: [{ text: q }] }]
+    })
+  }).then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (sendBtn) sendBtn.disabled = false;
+      var ans = '';
+      if (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) {
+        ans = d.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('');
+      } else if (d && d.error) {
+        ans = '오류가 났어요: ' + (d.error.message || 'API 키를 확인해 주세요.');
+      } else {
+        ans = '답변을 가져오지 못했어요. 다시 시도해 주세요.';
+      }
+      AI_HIST[AI_HIST.length - 1] = { role: 'bot', text: ans };
+      paintAiMsgs();
+    })
+    .catch(function (err) {
+      if (sendBtn) sendBtn.disabled = false;
+      AI_HIST[AI_HIST.length - 1] = { role: 'bot', text: '네트워크 오류: ' + String(err) };
+      paintAiMsgs();
+    });
 }
