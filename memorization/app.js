@@ -8829,6 +8829,7 @@ window.renderUniInfo = function () {
   function stopAll() {
     if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
     if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.onended = null; bgmAudio = null; } catch (e) {} }
+    if (BGM_PLAYER) { try { BGM_PLAYER.pause(); } catch (e) {} }
     timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
     timers = [];
     nodes.forEach(function (n) { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
@@ -8848,64 +8849,42 @@ window.renderUniInfo = function () {
     }).catch(function () { return src; });
     return BGM_URL[src];
   }
-  function bgmEl(src, url) {
-    var a = new Audio();
-    a.preload = 'auto';
-    a.setAttribute('playsinline', '');
-    a.volume = 0.42;
-    a._src = src;
-    a.src = url || src;
-    return a;
+  /* iOS는 사용자 제스처로 한 번 재생을 시작한 '그 오디오 요소'만 계속 재생을 허용해요.
+   * 그래서 곡마다 새 Audio를 만들지 않고, 요소 하나를 두고 src만 갈아 끼워요. */
+  var BGM_PLAYER = null;
+  function bgmPlayer() {
+    if (!BGM_PLAYER) {
+      BGM_PLAYER = new Audio();
+      BGM_PLAYER.preload = 'auto';
+      BGM_PLAYER.setAttribute('playsinline', '');
+      BGM_PLAYER.volume = 0.42;
+    }
+    return BGM_PLAYER;
   }
   function startPlaylist(srcs) {
-    var idx = 0, ready = null;
-    function prefetch(i) {
-      var s = srcs[i % srcs.length];
-      bgmLoad(s);
-      return s;
-    }
-    function playNext() {
+    var i = 0, upcoming = null, started = false;
+    var a = bgmPlayer();
+    bgmAudio = a;
+    a.onended = function () { next(); };
+    function play(url) {
       if (curId === 'off') return;
-      var src = srcs[idx % srcs.length];
-      idx++;
-      var go = function (url) {
-        if (curId === 'off') return;
-        var a = (ready && ready._src === src) ? ready : bgmEl(src, url);
-        if (ready && ready !== a) { try { ready.pause(); } catch (e) {} }
-        ready = null;
-        bgmAudio = a;
-        var adv = function () {
-          if (a._advanced) return;
-          a._advanced = true;
-          gapTimer = setTimeout(playNext, 0);
-        };
-        a.onended = adv;
-        a.addEventListener('timeupdate', function () {
-          if (!a.duration || isNaN(a.duration)) return;
-          if (a.duration - a.currentTime <= 0.25) adv();
-        });
-        a.addEventListener('stalled', function () {
-          /* 네트워크가 끊겨도 받아 둔 조각은 계속 흘러가요 */
-          if (!a.paused) { try { a.play(); } catch (e) {} }
-        });
-        try { a.currentTime = 0; } catch (e) {}
-        var pr = a.play();
-        if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
-        /* 다음 곡은 지금 곡이 도는 동안 통째로 받아 둬요 */
-        var nsrc = prefetch(idx);
-        bgmLoad(nsrc).then(function (nurl) {
-          if (curId === 'off') return;
-          if (ready) return;
-          ready = bgmEl(nsrc, nurl);
-        });
-      };
-      var cached = BGM_URL[src];
-      if (cached) cached.then(go);
-      else bgmLoad(src).then(go);
+      started = true;
+      try { a.src = url; } catch (e) {}
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
+      var ns = srcs[i % srcs.length];
+      upcoming = null;
+      bgmLoad(ns).then(function (u) { upcoming = u; });
+      i++;
     }
-    prefetch(0);
-    if (srcs.length > 1) prefetch(1);
-    playNext();
+    function next() {
+      if (curId === 'off') return;
+      if (upcoming) { play(upcoming); return; }
+      var ns = srcs[i % srcs.length];
+      bgmLoad(ns).then(function (u) { upcoming = u; play(u); });
+    }
+    var first = srcs[0];
+    bgmLoad(first).then(function (u) { play(u); });
   }
 
   function makeNoiseBuffer(c, seconds, brown) {
@@ -9127,7 +9106,7 @@ window.renderUniInfo = function () {
     h += '<div style="font-size:15px;font-weight:800;margin-bottom:4px;">⏱️ 집중 타이머 시작</div>';
     h += '<div style="font-size:12.5px;color:var(--sub,#6b7684);margin-bottom:14px;">켜지면 그만하기·정지 시 오늘 단어 연속 5문제!</div>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
-    [15, 25, 50, 60].forEach(function (mins) {
+    [15, 25, 30, 50, 60].forEach(function (mins) {
       h += '<button type="button" class="fp-btn" data-m="' + mins + '" style="padding:13px 10px;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);font-size:15px;font-weight:700;cursor:pointer;">' + mins + '분</button>';
     });
     h += '</div>';
