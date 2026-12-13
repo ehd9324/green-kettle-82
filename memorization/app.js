@@ -7957,15 +7957,14 @@ function tqFillBlank(kind, text) {
     }
   }
 
-  var tailEl = el('tq-tail');
-  if (tailEl) tailEl.style.display = 'none';
-  /* 정답을 맞히거나 정답을 봤을 때: 앞 문장의 ___ 스포일러 가림을 원래 암기팁 문장으로 채워줘요! */
-  if (TIPQ && TIPQ.cur && TIPQ.cur.raw) {
-    var tip = el('tq-tip');
-    if (tip && tip.firstChild && tip.firstChild.nodeType === 3) {
-      tip.firstChild.nodeValue = TIPQ.cur.raw.replace(/\s*→\s*$/, '') + ' → ';
-    }
+  /* 정답을 맞히면 문장 속 빈칸(스포 자리)도 같이 채워요. */
+  var spy = el('tq-spoiler');
+  if (spy) {
+    spy.textContent = String(text == null ? '' : text);
+    spy.classList.add('tq-blank-fill', kind);
   }
+  var tailEl = el('tq-tail');
+  if (tailEl) tailEl.style.display = '';
 }
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
