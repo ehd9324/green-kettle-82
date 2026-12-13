@@ -328,7 +328,7 @@ function buildGroups(words) {
  * 단어장에 반영하면서, 지원선 7개교 밖 대학(단국·이화·가천·한양·홍익·외대·서강·숙명·성균관·서울시립)의
  * 태그도 기출로 세도록 늘렸어요. (ssu=숭실, skku=성균관) */
 var UNIV_SRC = { dongguk: 1, konkuk: 1, khu: 1, sejong: 1, cau: 1, inha: 1, ssu: 1,
-  dankook: 1, ewha: 1, gachon: 1, hanyang: 1, hongik: 1, hufs: 1, sogang: 1, sookmyung: 1, skku: 1, uos: 1 };
+  dankook: 1, ewha: 1, gachon: 1, hanyang: 1, hongik: 1, hufs: 1, sogang: 1, sookmyung: 1, skku: 1, uos: 1, kimyoung: 1 };
 var TIER_LABEL = { basic: '기초·필수', mid: '중급·실전', hard: '고난도' };
 var DIFFICULTIES = [
   { id: 'all', label: '전체' },
@@ -412,13 +412,24 @@ function tierOf(entry) {
   if (z >= 3.0) return 'mid';
   return 'hard';
 }
+function isKimyoungWord(entry) {
+  var src = (entry && entry.src) || [];
+  return src.indexOf('kimyoung') !== -1;
+}
+function kyCount() {
+  var n = 0;
+  for (var i = 0; i < WORDS.length; i++) if (isKimyoungWord(WORDS[i])) n++;
+  return n;
+}
 function tierMatch(entry, diff) {
   if (!diff || diff === 'all') return true;
   if (diff === 'bg28') return isBgWord(entry);   /* 배경지식 28: 주제 태그가 붙은 단어만 */
+  if (diff === 'kimyoung') return isKimyoungWord(entry);
   return tierOf(entry) === diff;
 }
 function diffLabel(id) {
   if (id === 'bg28') return '배경지식 28';
+  if (id === 'kimyoung') return '김영편입 집중';
   for (var i = 0; i < DIFFICULTIES.length; i++) { if (DIFFICULTIES[i].id === id) return DIFFICULTIES[i].label; }
   return '전체';
 }
@@ -427,6 +438,7 @@ function diffHint(id) {
   if (id === 'mid') return '시험에 자주 나오는 단어';
   if (id === 'hard') return '빈도가 낮거나 여러 학교 기출에 겹친 어려운 단어';
   if (id === 'bg28') return '주제 1~26의 259개 중 중복 22개를 합친 237단어';
+  if (id === 'kimyoung') return '김영편입 모의고사 8회분 실제 출제 전체 어휘';
   return '모든 단어';
 }
 /* 고른 난이도의 전체/남은(아직 안 본) 단어 수 */
@@ -699,7 +711,7 @@ function loadState() {
         });
         if ([10, 20, 30, 50].indexOf(s.preCount) === -1) s.preCount = 20;
         if (!s.newPerDay) s.newPerDay = 30;
-        if (s.difficulty !== 'basic' && s.difficulty !== 'mid' && s.difficulty !== 'hard' && s.difficulty !== 'bg28') s.difficulty = 'all';
+        if (s.difficulty !== 'basic' && s.difficulty !== 'mid' && s.difficulty !== 'hard' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung') s.difficulty = 'all';
         /* 예전 기본 순서는 '랜덤'이었어요. 한 번만 '기출 빈출'로 옮기고,
          * 그 뒤에는 사용자가 고른 값(랜덤 포함)을 그대로 둬요. */
         if (!s.orderMigrated) {
@@ -1818,6 +1830,8 @@ function renderHome() {
   /* 배경지식 28 전용 칩: 난이도와 별개로 259단어만 모아서 오늘 공부·빠른 퀴즈 */
   html += '<button class="seg-bg" type="button" data-diff="bg28" aria-pressed="' + (state.difficulty === 'bg28' ? 'true' : 'false') + '">'
     + '📖 배경지식 28 <span class="cnt">' + fmt(bgCount()) + '단어</span></button>';
+  html += '<button class="seg-bg" type="button" data-diff="kimyoung" aria-pressed="' + (state.difficulty === 'kimyoung' ? 'true' : 'false') + '">'
+    + '📝 김영편입 집중 <span class="cnt">' + fmt(kyCount()) + '단어</span></button>';
   html += '<p class="note">' + (state.difficulty === 'all' ? '<b>전체</b> 단어' : '<b>' + diffLabel(state.difficulty) + '</b>')
     + ' · 남은 <b>' + fmt(pool.left) + '개</b> / 전체 ' + fmt(pool.total) + '개'
     + (state.difficulty === 'all' ? '' : ' · ' + diffHint(state.difficulty)) + '</p>';
@@ -1993,7 +2007,7 @@ function bindHome() {
     b.addEventListener('click', function () {
       var pick = b.getAttribute('data-diff');
       /* 배경지식 28 칩을 한 번 더 누르면 꺼져요 (전체로 돌아감) */
-      if (pick === 'bg28' && state.difficulty === 'bg28') pick = 'all';
+      if ((pick === 'bg28' || pick === 'kimyoung') && state.difficulty === pick) pick = 'all';
       state.difficulty = pick;
       saveState(state); renderHomeKeepScroll();
       toast(pick === 'all' ? '전체 단어로 바뀌었어요' : diffLabel(pick) + ' 단어만 나와요');
@@ -8633,10 +8647,10 @@ window.renderUniInfo = function () {
 (function () {
   var TRACKS = [
     { id: 'off', icon: '🎧', label: '사운드 끄기', type: 'off' },
-    { id: 'morning', icon: '☀️', label: '아침 힘내기', type: 'mp3', src: 'bgm/morning_boost.mp3' },
-    { id: 'deep', icon: '🎯', label: '딥 집중', type: 'mp3', src: 'bgm/deep_focus.mp3' },
-    { id: 'chill', icon: '🎵', label: '기분 좋은 브금', type: 'mp3', src: 'focus_bgm.mp3' },
-    { id: 'evening', icon: '🌙', label: '하루 마무리', type: 'mp3', src: 'bgm/evening_wrapup.mp3' },
+    { id: 'morning', icon: '☀️', label: '아침 힘내기 (5곡)', type: 'list', srcs: ['bgm/morning_1.mp3','bgm/morning_2.mp3','bgm/morning_3.mp3','bgm/morning_4.mp3','bgm/morning_5.mp3'] },
+    { id: 'deep', icon: '🎯', label: '딥 집중 (5곡)', type: 'list', srcs: ['bgm/deep_1.mp3','bgm/deep_2.mp3','bgm/deep_3.mp3','bgm/deep_4.mp3','bgm/deep_5.mp3'] },
+    { id: 'chill', icon: '🎵', label: '기분 좋은 브금', type: 'list', srcs: ['focus_bgm.mp3'] },
+    { id: 'evening', icon: '🌙', label: '하루 마무리 (5곡)', type: 'list', srcs: ['bgm/evening_1.mp3','bgm/evening_2.mp3','bgm/evening_3.mp3','bgm/evening_4.mp3','bgm/evening_5.mp3'] },
     { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
     { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
     { id: 'exam', icon: '📝', label: '시험장 소리', type: 'exam' }
@@ -8666,17 +8680,20 @@ window.renderUniInfo = function () {
     nodes = [];
   }
 
-  function startMp3(src) {
-    function playOnce() {
+  function startPlaylist(srcs) {
+    var idx = 0;
+    function playNext() {
       if (curId === 'off') return;
+      var src = srcs[idx % srcs.length];
+      idx++;
       bgmAudio = new Audio(src);
       bgmAudio.volume = 0.42;
       bgmAudio.onended = function () {
-        gapTimer = setTimeout(playOnce, 2200);
+        gapTimer = setTimeout(playNext, 1600);
       };
       bgmAudio.play().catch(function () { toast('한 번 더 눌러 주세요'); });
     }
-    playOnce();
+    playNext();
   }
 
   function makeNoiseBuffer(c, seconds, brown) {
@@ -8792,7 +8809,7 @@ window.renderUniInfo = function () {
     curId = id;
     stopAll();
     var t = TRACKS.filter(function (x) { return x.id === id; })[0] || TRACKS[0];
-    if (t.type === 'mp3') startMp3(t.src);
+    if (t.type === 'list') startPlaylist(t.srcs);
     else if (t.type === 'rain') startRain();
     else if (t.type === 'fire') startFire();
     else if (t.type === 'exam') startExamHall();
