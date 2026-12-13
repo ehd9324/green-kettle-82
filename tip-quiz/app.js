@@ -425,6 +425,7 @@
       }
       if (def.k === S.deck) b.classList.add('sel');
       b.addEventListener('click', function () {
+        if (S.deck !== def.k) run = { right: 0, wrong: 0 };
         S.deck = def.k;
         closeSheet();
         loadCard();
@@ -451,6 +452,7 @@
       b.textContent = def.short;
       if (def.k === S.deck) b.classList.add('sel');
       b.addEventListener('click', function () {
+        if (S.deck !== def.k) run = { right: 0, wrong: 0 };
         S.deck = def.k;
         closeSheet();
         loadCard();
@@ -491,7 +493,7 @@
     }
     el.doneTitle.textContent = total ? '구간 끝까지 왔어요' : '이 구간은 비어 있어요';
     el.doneStat.innerHTML = total
-      ? '이번 구간 ' + fmt(total) + '개 · 맞힌 <b style="color:#191F28">' + fmt(run.right) + '</b> · 틀린 <b style="color:#191F28">' + fmt(run.wrong) + '</b>'
+      ? '이번 구간 ' + fmt(total) + '개 · 맞힌 <b style="color:#191F28">' + fmt(right) + '</b> · 틀린 <b style="color:#191F28">' + fmt(wrong) + '</b>'
       : '다른 구간을 골라 주세요.';
     var wc = wrongIds().length;
     el.doneWrong.textContent = wc ? '틀린 단어 ' + fmt(wc) + '개 복습' : '틀린 단어 없음';
