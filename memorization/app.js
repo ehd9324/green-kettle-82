@@ -7481,7 +7481,7 @@ function tqBuildChoices(it) {
   html += '<p class="pos center">' + esc(entry.pos || it.pos || '')
     + (it.pr ? '<span class="tq-pron">' + esc(it.pr) + '</span>' : '') + '</p>';
   html += '<p class="tq-tip" id="tq-tip"></p>';
-  if (touchOn) html += '<div id="tq-choices" class="opts" style="margin:10px 0 12px"></div>';
+  if (touchOn) html += '<div id="tq-choices" class="opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px"></div>';
   html += '<div id="tq-fb" class="tq-fb" hidden></div>';
   html += '<div class="row-mini">'
     + '<button class="mini" type="button" id="tq-hint">초성 힌트 <kbd>7</kbd></button>'
@@ -7644,6 +7644,7 @@ function tqBuildChoices(it) {
 
   tqBar();
   tqShowExtra(entry, it);
+  try { window.scrollTo(0, 0); } catch (e) {}
   autoSpeakOnce('tq|' + it.i, it.w);
   /* 터치 모드일 때는 가상 키보드를 올리지 않아요 */
   if (!touchOn && inp) {
@@ -7674,9 +7675,9 @@ function tqFocusInput() {
 /* 어원 카드(fallback)는 문장만으로 답을 알기 어려워서 어원을 바로 펼쳐 둬요 */
 function tqShowExtra(entry, it) {
   if (it.t !== 'f' || !entry.tip) return;
-  tqShowTipBox(entry.tip);
+  tqShowTipBox(entry.tip, true);
 }
-function tqShowTipBox(text) {
+function tqShowTipBox(text, noScroll) {
   var box = el('tq-tipbox');
   var btn = el('tq-tiptoggle');
   if (!box || !text) return;
@@ -7684,14 +7685,16 @@ function tqShowTipBox(text) {
   box.hidden = false;
   box.setAttribute('data-open', '1');
   if (btn) btn.setAttribute('aria-pressed', 'true');
-  /* 어원 상자가 열리면 하단 버튼에 가리지 않게 부드럽게 스크롤해 내려줘요 */
-  setTimeout(function () {
-    try {
-      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } catch (e) {
-      try { box.scrollIntoView(false); } catch (e2) {}
-    }
-  }, 40);
+  /* 사용자가 직접 버튼을 눌렀을 때만 스크롤하고, 자동 오픈(어원 카드)일 때는 맨 위 단어가 안 잘리게 유지해요 */
+  if (!noScroll) {
+    setTimeout(function () {
+      try {
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } catch (e) {
+        try { box.scrollIntoView(false); } catch (e2) {}
+      }
+    }, 40);
+  }
 }
 function tqToggleTip() {
   if (!TIPQ || !TIPQ.cur) return;
