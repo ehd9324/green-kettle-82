@@ -1073,7 +1073,7 @@ function excludeWithUndo(key, entry) {
   markKnown(key);
   var ms = (e && e.ms) || [];
   var msg = '<b>' + esc(e ? e.w : key) + '</b> 제외됨'
-    + (ms.length ? '<span class="ut-sub">숨은 2번 뜻: ' + esc(ms.join(' / ')) + '</span>' : '');
+    + (ms.length ? '<span class="ut-sub">숨은 뜻: ' + esc(ms.map(function (m, i) { return (i + 2) + '. ' + m; }).join('  ')) + '</span>' : '');
   toastUndo(msg, '되돌리기', function () {
     unmarkKnown(key);
     toast('다시 출제에 넣었어요 · ' + (e ? e.w : key));
@@ -5253,6 +5253,10 @@ function onKeyDown(e) {
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isStarKey(e) && !(typing && !tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
+    /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
+     * 그 사이 남은 글자가 다음 카드 빈칸에 찍히는 일이 있어요. 그 Enter를 표시해 두고
+     * 새 카드에서 한 번 걸러요. */
+    if (k === 'Enter' && (e.isComposing || e.keyCode === 229)) TQ_IME_STALE = true;
     if (k === 'Process' || e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중에는 건드리지 않아요 */
     if (k === 'Enter') {
       e.preventDefault();
@@ -7004,9 +7008,38 @@ function tqPaint(focusNow) {
   tip.appendChild(inp);
   if (it.a) tip.appendChild(document.createTextNode(it.a));
 
-  /* 입력: 폭만 조정 (값은 절대 다시 쓰지 않아요) */
+  /* 입력: 폭만 조정 (값은 절대 다시 쓰지 않아요)
+   * + 아이패드에서는 이전 카드의 한글 조합 잔여가 늦게 들어올 수 있어요 —
+   *   이 카드에서 아직 키를 누른 적이 없는데 글자가 들어오면 그건 잔여물이라 지워요. */
   var rafId = 0;
+  inp._t0 = Date.now();
+  inp._keyed = false;
+  /* 이 카드로 넘어오기 직전 Enter가 한글 조합 중이었으면, 그 잔여가 이 빈칸에 늦게 들어올 수 있어요 */
+  inp._imeStale = TQ_IME_STALE;
+  TQ_IME_STALE = false;
+  inp.addEventListener('compositionstart', function () { inp._composing = true; }, true);
+  inp.addEventListener('compositionend', function () { inp._composing = false; }, true);
+  inp.addEventListener('keydown', function (ev) {
+    inp._keyed = true;
+    inp._imeStale = false;
+    /* 정답을 본 뒤 입력창을 잠가 두었는데 다시 쳐 보려고 하면 잠금을 풀고 새로 받아요 */
+    if (inp.readOnly && !ev.isComposing) {
+      var kk = ev.key || '';
+      if (kk === 'Backspace' || kk.length === 1) {
+        tqUnfreezeInput(inp);
+        if (TIPQ && TIPQ.phase !== 'ask' && inp.value !== '') {
+          inp.value = '';
+          inp.classList.remove('tq-blank-fill', 'ok', 'shown', 'dont');
+        }
+      }
+    }
+  }, true);
   inp.addEventListener('input', function () {
+    if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 1500) {
+      inp._imeStale = false;
+      inp.value = '';
+      return;
+    }
     if (rafId) return;
     rafId = requestAnimationFrame(function () {
       rafId = 0;
@@ -7114,6 +7147,32 @@ function tqDisableRating(no, yes) {
 }
 
 /* ---- 채점 ---- */
+/* ---- 아이패드 한글 IME 안전장치 ----
+ * 채점·정답 공개 순간에 입력창을 readOnly로 잠가(조합 버퍼가 새로 끼어들지 못하게),
+ * 다음 카드로 넘어갈 때는 옛 입력창을 비우고 blur()로 IME 세션을 완전히 끊은 뒤
+ * 새 입력창 DOM을 만들어 포커스를 넣어요. */
+var TQ_IME_STALE = false;
+function tqFreezeInput(inp) {
+  if (!inp) return;
+  try { inp.readOnly = true; } catch (e) {}
+}
+/* 한글 조합이 남아 있을 때만 잠가요 — 그렇지 않은 흐름(iPhone 가상 키보드)은 예전 그대로 둬요. */
+function tqFreezeIfIme(inp) {
+  if (!inp) return;
+  if (!(inp._composing || TQ_IME_STALE)) return;
+  tqFreezeInput(inp);
+}
+function tqUnfreezeInput(inp) {
+  if (!inp) return;
+  try { inp.readOnly = false; } catch (e) {}
+}
+function tqKillIme() {
+  var inp = tqInput();
+  if (!inp) return;
+  try { inp.value = ''; } catch (e) {}
+  try { inp.readOnly = true; } catch (e) {}
+  try { inp.blur(); } catch (e) {}
+}
 function tqInput() { return el('tq-input'); }
 function tqInputEmpty() {
   var inp = tqInput();
@@ -7155,6 +7214,9 @@ function tqShake() {
 }
 function tqRight(typed) {
   var it = TIPQ.cur, entry = tqEntry(it);
+  /* 채점 직전에 입력창을 잠가요 — 한글 조합이 남아 있으면 여기서 확정되고,
+   * 바로 아래 tqFillBlank가 정답으로 덮어써요. */
+  tqFreezeIfIme(tqInput());
   TIPQ.phase = 'right';
   TIPQ.state.hist[it.i] = 1;
   tqSave();
@@ -7174,6 +7236,7 @@ function tqWrong(typed) {
   }
   var inp = tqInput();
   if (inp) {
+    tqUnfreezeInput(inp);
     inp.value = '';            /* 한 번만 비워요 — 글자마다 값을 다시 쓰지 않아요 */
     try { inp.focus(); } catch (e) {}
   }
@@ -7196,6 +7259,8 @@ function tqReveal(fromDont) {
   if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(true); return; }
   var it = TIPQ.cur, entry = tqEntry(it);
   var key = it.w.toLowerCase();
+  /* 정답을 여는 순간에도 한글 조합이 남아 있으면 입력창을 잠가 끼어들지 못하게 해요 */
+  tqFreezeIfIme(tqInput());
   if (fromDont) toggleStar(key);
   TIPQ.phase = 'shown';
   TIPQ.state.hist[it.i] = 0;
@@ -7237,6 +7302,8 @@ function tqKnow() {
  * (Enter·Space·버튼을 누른 사용자 제스처 안에서 동기적으로 실행돼야 iOS 키보드가 열려요) */
 function tqNext(focusNow) {
   if (!TIPQ) return;
+  /* 옛 입력창을 비우고 blur()로 한글 IME 세션을 끊어요 — 남은 조합이 새 카드로 새지 않게 */
+  tqKillIme();
   var key = tqPosKey();
   var next = (TIPQ.state.pos[key] || 0) + 1;
   if (next >= TIPQ.ids.length) TIPQ.state.pos[key] = TIPQ.ids.length;

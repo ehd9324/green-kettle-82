@@ -14,6 +14,7 @@
   var cur = null;               // { item, ids, p }
   var phase = 'ask';            // ask | right | shown
   var wrongTries = 0;
+  var IME_STALE = false;       // 아이패드 한글 IME 지연 조합 표시
   var run = { right: 0, wrong: 0 };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -282,9 +283,37 @@
     el.tip.appendChild(wrap);
     if (item.a) el.tip.appendChild(document.createTextNode(item.a));
 
-    /* 입력은 폭만 조절해요 — 값(value)은 절대 다시 쓰지 않아서 지우다 글자가 되살아나지 않아요 */
+    /* 입력은 폭만 조절해요 — 값(value)은 절대 다시 쓰지 않아서 지우다 글자가 되살아나지 않아요
+       + 아이패드 한글 IME: 이전 카드의 조합 잔여가 새 카드에 늦게 들어오면 지워요. */
     var rafId = 0;
+    inp._t0 = Date.now();
+    inp._keyed = false;
+    /* 이 카드로 넘어오기 직전 Enter가 한글 조합 중이었으면, 그 잔여가 이 빈칸에 늦게 들어올 수 있어요 */
+    inp._imeStale = IME_STALE;
+    IME_STALE = false;
+    inp.addEventListener('compositionstart', function () { inp._composing = true; }, true);
+    inp.addEventListener('compositionend', function () { inp._composing = false; }, true);
+    inp.addEventListener('keydown', function (ev) {
+      inp._keyed = true;
+      inp._imeStale = false;
+      /* 정답을 본 뒤 잠가 둔 입력창을 다시 치려고 하면 잠금을 풀고 새로 받아요 */
+      if (inp.readOnly && !ev.isComposing) {
+        var kk = ev.key || '';
+        if (kk === 'Backspace' || kk.length === 1) {
+          unfreezeInput(inp);
+          if (phase !== 'ask' && inp.value !== '') {
+            inp.value = '';
+            inp.classList.remove('ok', 'shown');
+          }
+        }
+      }
+    }, true);
     inp.addEventListener('input', function () {
+      if (inp._imeStale && !inp._keyed && Date.now() - inp._t0 < 1500) {
+        inp._imeStale = false;
+        inp.value = '';
+        return;
+      }
       if (rafId) return;
       rafId = requestAnimationFrame(function () {
         rafId = 0;
@@ -317,6 +346,32 @@
 
   function currentInput() { return document.getElementById('blankInput'); }
 
+  /* ---- 아이패드 한글 IME 안전장치 ----
+     채점·정답 공개 순간에 입력창을 readOnly로 잠가 조합 버퍼가 끼어들지 못하게 하고,
+     다음 카드로 넘어갈 때는 옛 입력창을 비우고 blur()로 IME 세션을 끊은 뒤
+     새 입력창 DOM을 만들어 포커스를 넣어요. */
+  function freezeInput(inp) {
+    if (!inp) return;
+    try { inp.readOnly = true; } catch (e) {}
+  }
+  /* 한글 조합이 남아 있을 때만 잠가요 — 그렇지 않은 흐름(iPhone 가상 키보드)은 예전 그대로 둬요. */
+  function freezeIfIme(inp) {
+    if (!inp) return;
+    if (!(inp._composing || IME_STALE)) return;
+    freezeInput(inp);
+  }
+  function unfreezeInput(inp) {
+    if (!inp) return;
+    try { inp.readOnly = false; } catch (e) {}
+  }
+  function killIme() {
+    var inp = currentInput();
+    if (!inp) return;
+    try { inp.value = ''; } catch (e) {}
+    try { inp.readOnly = true; } catch (e) {}
+    try { inp.blur(); } catch (e) {}
+  }
+
   /* 정답을 보여 줄 때도 입력창을 그대로 두고 색만 바꿔요.
      DOM에서 없애면 포커스가 풀리며 iOS 가상 키보드가 내려가요. */
   function fillBlank(kind, text) {
@@ -347,6 +402,8 @@
 
   function onRight() {
     phase = 'right';
+    /* 채점 직전에 입력창을 잠가요 — 남은 한글 조합은 여기서 확정되고 바로 덮어써져요 */
+    freezeIfIme(currentInput());
     fillBlank('ok', cur.item.x);
     S.hist[cur.item.i] = 1;
     run.right++;
@@ -362,7 +419,11 @@
     wrongTries++;
     pulse();
     var inp = currentInput();
-    if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }   /* 한 번만 비워요 — 입력창은 그대로 */
+    if (inp) {
+      unfreezeInput(inp);
+      inp.value = '';
+      try { inp.focus(); } catch (e) {}
+    }   /* 한 번만 비워요 — 입력창은 그대로 */
     el.hintRow.classList.add('on');
     if (wrongTries === 1) {
       showFeedback('<div class="fbWrong">아쉬워요, 한 번 더</div>', '');
@@ -386,6 +447,7 @@
     if (phase === 'shown') { next(true); return; }
     if (phase === 'right') { next(true); return; }
     phase = 'shown';
+    freezeIfIme(currentInput());
     fillBlank('shown', cur.item.x);
     S.hist[cur.item.i] = 0;
     run.wrong++;
@@ -406,6 +468,8 @@
 
   /* focusNow=true → 다음 카드를 그리자마자 빈칸에 포커스 (Enter·버튼을 누른 제스처 안에서 동기 실행) */
   function next(focusNow) {
+    /* 옛 입력창을 비우고 blur()로 한글 IME 세션을 끊어요 — 남은 조합이 새 카드로 새지 않게 */
+    killIme();
     var key = posKey();
     var p = (S.pos[key] || 0) + 1;
     if (p >= cur.ids.length) {
@@ -643,7 +707,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
-      if (e.isComposing || e.keyCode === 229) return;
+      if (e.isComposing || e.keyCode === 229) { IME_STALE = true; return; }
       if (!el.sheet.hidden) return;
       if (!el.done.hidden) return;
       e.preventDefault();
