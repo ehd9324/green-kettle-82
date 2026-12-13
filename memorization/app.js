@@ -1674,11 +1674,6 @@ function renderHome() {
 
   var html = '';
   /* 상태 배너 */
-  if (sleepNudgeNeeded(now)) {
-    html += bannerHtml('🌙', 'night', '지금은 늦은 밤이에요. <b>잠도 공부예요 — 7~8시간 자요.</b> 내일 아침에 복습하면 더 잘 외워져요.');
-  } else if (isEvening(now)) {
-    html += bannerHtml('🌆', 'info', '저녁에 배운 단어는 <b>내일 아침</b>에 다시 봐요. 자는 동안 단어가 자리 잡아요.');
-  }
   if (isCramMode(now)) {
     html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
   }
