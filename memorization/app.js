@@ -7594,14 +7594,33 @@ function tqBuildChoices(it) {
   if (it.b) tip.appendChild(document.createTextNode(it.b));
   var inp = null;
   if (touchOn) {
-    var bsp = document.createElement('span');
-    bsp.id = 'tq-blank-span';
-    bsp.className = 'tq-blank tq-blank-touch';
-    bsp.style.display = 'inline-block';
-    bsp.style.minWidth = '4em';
-    bsp.style.textAlign = 'center';
-    bsp.textContent = '_____';
-    tip.appendChild(bsp);
+    /* 터치 모드에서도 빈칸을 누르면 키보드로 직접 칠 수 있게 입력창을 둬요.
+     * 자동 포커스는 하지 않아서(options만 눌러도 됨) 키보드가 저절로 올라오진 않아요. */
+    var tfrm = document.createElement('form');
+    tfrm.setAttribute('autocomplete', 'off');
+    tfrm.style.display = 'inline';
+    tfrm.addEventListener('submit', function (ev) { ev.preventDefault(); });
+    inp = document.createElement('input');
+    inp.type = 'text';
+    inp.id = 'tq-input';
+    inp.className = 'tq-blank';
+    inp.name = 'q_blank_' + Math.random().toString(36).slice(2, 8);
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('aria-autocomplete', 'none');
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    inp.setAttribute('data-lpignore', 'true');
+    inp.setAttribute('data-1p-ignore', 'true');
+    inp.setAttribute('data-form-type', 'other');
+    inp.setAttribute('inputmode', 'text');
+    inp.setAttribute('enterkeyhint', 'done');
+    inp.maxLength = 32;
+    inp.placeholder = '___';
+    var tw = Math.max(4, Math.min(10, String(it.x || '').length + 1));
+    inp.style.width = tw + 'em';
+    tfrm.appendChild(inp);
+    tip.appendChild(tfrm);
     if (it.a) tip.appendChild(document.createTextNode(it.a));
     var chBox = el('tq-choices');
     if (chBox) {
@@ -7716,7 +7735,7 @@ function tqBuildChoices(it) {
   if (tToggle) tToggle.addEventListener('click', function () {
     var next = !isTqTouch();
     setTqTouch(next);
-    toast(next ? '👆 터치 모드 ON — 키보드 없이 보기를 눌러 풀어요' : '⌨️ 직접 입력 모드로 바꿨어요');
+    toast(next ? '👆 터치 모드 ON — 보기를 눌러도 되고, 빈칸을 누르면 키보드로 칠 수 있어요' : '⌨️ 직접 입력 모드로 바꿨어요');
     renderTipQuiz(false);
   });
   var quit = el('app').querySelector('[data-act="tipquit"]');
@@ -8759,18 +8778,35 @@ window.renderUniInfo = function () {
     nodes = [];
   }
 
+  /* 끊김 방지: 다음 곡을 미리 받아 두고(더블 버퍼), 곡이 끝나면 바로 이어서 재생해요. */
+  function bgmEl(src) {
+    var a = new Audio();
+    a.preload = 'auto';
+    a.setAttribute('playsinline', '');
+    a.volume = 0.42;
+    a._src = src;
+    a.src = src;
+    try { a.load(); } catch (e) {}
+    return a;
+  }
   function startPlaylist(srcs) {
-    var idx = 0;
+    var idx = 0, ready = null;
     function playNext() {
       if (curId === 'off') return;
       var src = srcs[idx % srcs.length];
       idx++;
-      bgmAudio = new Audio(src);
-      bgmAudio.volume = 0.42;
-      bgmAudio.onended = function () {
-        gapTimer = setTimeout(playNext, 1600);
+      var a = (ready && ready._src === src) ? ready : bgmEl(src);
+      ready = null;
+      bgmAudio = a;
+      a.onended = function () {
+        gapTimer = setTimeout(playNext, 700);
       };
-      bgmAudio.play().catch(function () { toast('한 번 더 눌러 주세요'); });
+      try { a.currentTime = 0; } catch (e) {}
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
+      /* 지금 곡이 도는 동안 다음 곡을 미리 받아 둬요 */
+      var nsrc = srcs[idx % srcs.length];
+      ready = bgmEl(nsrc);
     }
     playNext();
   }
