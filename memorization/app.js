@@ -5439,9 +5439,8 @@ function onKeyDown(e) {
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
     /* 한글 자판에서 x는 'ㅌ'이라 빈칸에 치는 글자와 겹쳐요.
-     * 그래서 [ ] 는 언제나, x는 빈칸에 커서가 없을 때만 오류 표시로 써요. */
+     * 그래서 오류 표시는 [ ] 키에만 걸어요. */
     if (k === '[' || k === ']') { e.preventDefault(); if (!e.repeat) { var _fb1 = el('tq-flag'); if (_fb1) _fb1.click(); } return; }
-    if ((k === 'x' || k === 'X') && !typing) { e.preventDefault(); if (!e.repeat) { var _fb2 = el('tq-flag'); if (_fb2) _fb2.click(); } return; }
     /* 아이패드 한글 IME: 조합 중에 누른 Enter는 조합 확정과 함께 늦게 도착해서,
      * 그 사이 남은 글자가 다음 카드 빈칸에 찍히는 일이 있어요. 그 Enter를 표시해 두고
      * 새 카드에서 한 번 걸러요. */
