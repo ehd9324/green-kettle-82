@@ -8760,7 +8760,7 @@ window.renderUniInfo = function () {
     if (leftSec <= 0) { onPass(); return; }
     var old = document.getElementById('focus-exit-modal');
     if (old) old.remove();
-    var need = 3, solved = 0;
+    var need = 5, solved = 0;
     var modal = document.createElement('div');
     modal.id = 'focus-exit-modal';
     modal.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.65);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(4px);';
@@ -8769,7 +8769,7 @@ window.renderUniInfo = function () {
     function nextQ() {
       if (solved >= need) {
         modal.remove();
-        toast('🔓 3문제 통과! 집중 타이머를 종료했어요.');
+        toast('🔓 연속 5문제 통과! 집중 타이머를 종료했어요.');
         stopTimer(); pIdx = 0;
         onPass();
         return;
