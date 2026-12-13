@@ -7591,6 +7591,7 @@ function tqBuildChoices(it) {
 
   /* 문장 + 인라인 입력창(또는 터치 모드 빈칸) */
   var tip = el('tq-tip');
+  if (tip) tip.innerHTML = '';   /* 다시 그릴 때 앞서 붙은 조각이 겹치지 않게 */
   var inp = null;
   if (touchOn) {
     /* 터치 모드에서도 빈칸을 누르면 키보드로 직접 칠 수 있게 입력창을 둬요.
