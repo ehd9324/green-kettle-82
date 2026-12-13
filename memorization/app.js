@@ -8725,24 +8725,12 @@ window.renderUniInfo = function () {
     leftSec = 0;
     paintTimer();
   }
-  window.cycleFocusTimer = function () {
-    if (leftSec > 0) {
-      window.focusExitChallenge(function () {});
-      return;
-    }
-    pIdx = (pIdx + 1) % presets.length;
-    var mins = presets[pIdx];
+  function startFocusMins(mins) {
     if (iv) { clearInterval(iv); iv = null; }
-    if (mins === 0) {
-      leftSec = 0; awayCount = 0;
-      paintTimer();
-      toast('⏱️ 집중 타이머 OFF');
-      return;
-    }
     leftSec = mins * 60;
     awayCount = 0;
     paintTimer();
-    toast('⏱️ ' + mins + '분 집중 타이머 시작! 딴 창 가면 알려드릴게요');
+    toast('⏱️ ' + mins + '분 집중 타이머 시작! (끄려면 연속 5문제)');
     iv = setInterval(function () {
       if (document.hidden) return;
       leftSec--;
@@ -8753,6 +8741,38 @@ window.renderUniInfo = function () {
         paintTimer();
       }
     }, 1000);
+  }
+  window.cycleFocusTimer = function () {
+    if (leftSec > 0) {
+      window.focusExitChallenge(function () {});
+      return;
+    }
+    var old = document.getElementById('focus-pick-modal');
+    if (old) { old.remove(); return; }
+    var m = document.createElement('div');
+    m.id = 'focus-pick-modal';
+    m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(3px);';
+    var h = '<div style="width:100%;max-width:320px;background:var(--card,#fff);color:var(--ink,#191f28);border-radius:18px;padding:18px;box-shadow:0 16px 36px rgba(0,0,0,0.24);">';
+    h += '<div style="font-size:15px;font-weight:800;margin-bottom:4px;">⏱️ 집중 타이머 시작</div>';
+    h += '<div style="font-size:12.5px;color:var(--sub,#6b7684);margin-bottom:14px;">켜지면 그만하기·정지 시 오늘 단어 연속 5문제!</div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+    [15, 25, 50, 60].forEach(function (mins) {
+      h += '<button type="button" class="fp-btn" data-m="' + mins + '" style="padding:13px 10px;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);font-size:15px;font-weight:700;cursor:pointer;">' + mins + '분</button>';
+    });
+    h += '</div>';
+    h += '<button type="button" id="fp-cancel" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:none;background:transparent;color:var(--sub,#6b7684);font-size:13.5px;font-weight:600;cursor:pointer;">취소</button>';
+    h += '</div>';
+    m.innerHTML = h;
+    document.body.appendChild(m);
+    m.onclick = function (e) { if (e.target === m) m.remove(); };
+    m.querySelector('#fp-cancel').onclick = function () { m.remove(); };
+    m.querySelectorAll('.fp-btn').forEach(function (b) {
+      b.onclick = function () {
+        var mins = parseInt(b.getAttribute('data-m'), 10);
+        m.remove();
+        startFocusMins(mins);
+      };
+    });
   };
 
   window.isFocusTimerRunning = function () { return leftSec > 0; };
