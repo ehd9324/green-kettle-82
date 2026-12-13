@@ -7057,25 +7057,68 @@ function tqTailOk(tail, table) {
   return cur === '';
 }
 /* 정답으로 인정할까 — 조금 다르게 적어도 맞게 (단, 흔한 말·반의어·부정형은 빼고) */
+/* 동의어 매핑 테이블: 유의어도 정답 인정 */
+var TQ_SYN_MAP = {
+  '기력': ['활력', '원기', '생기', '기운', '에너지'],
+  '활력': ['기력', '원기', '생기', '기운', '에너지'],
+  '기운': ['활력', '기력', '원기', '생기', '힘'],
+  '생기': ['활력', '기력', '생명력'],
+  '분노': ['화', '격분', '분개'],
+  '두려움': ['공포', '무서움', '겁'],
+  '슬픔': ['비탄', '애도', '비애'],
+  '기쁨': ['환희', '즐거움', '행복'],
+  '혼란': ['어리둥절', '당황', '갈피'],
+  '거짓': ['가짜', '허위', '위조'],
+  '진실': ['진짜', '참', '사실'],
+  '비난': ['질책', '힐책', '꾸짖음', '욕'],
+  '칭찬': ['찬사', '호평', '극찬'],
+  '도움': ['원조', '지원', '보조'],
+  '방해': ['저해', '훼방', '장애'],
+  '포기': ['단념', '철회'],
+  '수용': ['받아들임', '용인', '승인'],
+  '거부': ['거절', '배척', '사양'],
+  '금지': ['제한', '억제', '차단'],
+  '증가': ['상승', '확대', '증대'],
+  '감소': ['하락', '축소', '저하'],
+  '확인': ['점검', '검증', '확증'],
+  '보호': ['방어', '수호', '지킴']
+};
+
 function tqAccepts(input, ans) {
   var u0 = tqNorm(input);
   if (!u0) return false;
   var i, n;
   for (i = 0; i < ans.length; i++) {
     n = tqNorm(ans[i]);
-    if (n && n === u0) return true;      /* 똑같이 적었으면 흔한 말이라도 정답 (bon = 좋은) */
+    if (n && n === u0) return true;
   }
   if (u0.length < 2) return false;
   var us = tqStem(u0);
-  if (tqGeneric(u0) || tqGeneric(us)) return false;
+
+  /* 유의어 확장 검사 */
+  var uSyns = TQ_SYN_MAP[u0] || TQ_SYN_MAP[us] || [];
+
   for (i = 0; i < ans.length; i++) {
     n = tqNorm(ans[i]);
     if (!n) continue;
     if (tqNeg(u0) !== tqNeg(n)) continue;
     var ns = tqStem(n);
+
+    /* 1. 어간 일치 */
     if (us.length >= 2 && us === ns) return true;
     if (ns.length >= 2 && us.indexOf(ns) === 0 && tqTailOk(us.slice(ns.length), TQ_TAIL_USER)) return true;
     if (us.length >= 2 && ns.indexOf(us) === 0 && tqTailOk(ns.slice(us.length), TQ_TAIL_GENERIC)) return true;
+
+    /* 2. 부분 단어 일치 (2글자 이상 핵심 명사/단어가 포함된 경우 정답) */
+    /* 예: 정답이 '활력을 주다'인데 사용자가 '활력' 입력 -> 통과 */
+    if (us.length >= 2 && !tqGeneric(us)) {
+      if (n.indexOf(us) !== -1 || ns.indexOf(us) !== -1) return true;
+    }
+    /* 3. 유의어 사전 매칭 */
+    for (var sIdx = 0; sIdx < uSyns.length; sIdx++) {
+      var synWord = uSyns[sIdx];
+      if (n.indexOf(synWord) !== -1 || ns.indexOf(synWord) !== -1) return true;
+    }
   }
   return false;
 }
