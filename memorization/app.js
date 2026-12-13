@@ -1673,7 +1673,15 @@ function renderHome() {
   var pct = Math.round(mastered / total * 1000) / 10;
 
   var html = '';
-  /* 상태 배너 */
+  /* 상태 배너 + 첫 화면 동기부여 배너 */
+  var td = todayDoneCount();
+  var kn = Object.keys(state.known || {}).length;
+  var mText = '';
+  if (td >= 100) mText = '오늘만 벌써 <b>' + td + '단어</b> 클리어! 🏆 이 페이스면 시험장 가서 단어 다 보여요.';
+  else if (td >= 30) mText = '오늘 <b>' + td + '단어</b>째 달리는 중! 🔥 누적 아는 단어 <b>' + fmt(kn) + '개</b>, 꾸준히 쌓이고 있어요.';
+  else if (td > 0) mText = '오늘 <b>' + td + '단어</b> 시작했어요! ⚡ 기출 빈출 단어 하나씩만 더 잡아봐요.';
+  else mText = '합격까지 <b>' + dleft + '일</b>! 💪 오늘 첫 10단어만 가볍게 뚫고 시작해 볼까요?';
+  html += bannerHtml('🔥', 'info', mText);
   if (isCramMode(now)) {
     html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
   }
