@@ -1,0 +1,33 @@
+{
+ "name": "김영편입 모의고사 8회",
+ "short_name": "김영 8회",
+ "description": "김영편입 2027학년도 대비 공통(영어) 모의고사 8회 320문항 — 원문 그대로의 문항, 정답·해설·직독직해·STEP 1~5 오답노트",
+ "lang": "ko",
+ "dir": "ltr",
+ "start_url": "./index.html?src=pwa",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#f4f6f9",
+ "theme_color": "#123c7a",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
