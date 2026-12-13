@@ -1018,6 +1018,58 @@
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
+
+  /* ---------- 🧩 암기팁 빈칸 (단어장 안의 새 화면) ---------- */
+  .tq-card .word.tq-sz2 { font-size: clamp(1.6rem, 6.8vw, 2.1rem); }
+  .tq-card .word.tq-sz3 { font-size: clamp(1.32rem, 5.6vw, 1.72rem); }
+  .tq-card .word.tq-sz4 { font-size: clamp(1.06rem, 4.4vw, 1.38rem); }
+  .tq-pron {
+    margin-left: 8px; font-size: 12.5px; font-weight: 700; color: var(--blue);
+    background: var(--blue-weak); border-radius: 999px; padding: 3px 9px;
+    letter-spacing: 0; white-space: nowrap;
+  }
+  .tq-tip {
+    font-size: 19px; line-height: 1.8; letter-spacing: -0.01em;
+    color: var(--text); padding: 4px 2px 2px; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  input.tq-blank {
+    display: inline-block; width: 5em; min-width: 4em; max-width: 100%;
+    padding: 2px 6px 2px; margin: 0 2px; vertical-align: baseline;
+    font-family: var(--sans); font-size: 18px; font-weight: 700; text-align: center;
+    color: var(--blue); background: var(--blue-weak); outline: none;
+    border: 0; border-bottom: 2px solid var(--blue); border-radius: 8px 8px 2px 2px;
+    box-shadow: none; transition: background-color .12s ease;
+  }
+  input.tq-blank::placeholder { color: var(--blue); opacity: .45; font-weight: 600; }
+  input.tq-blank:focus { background: var(--surface); border-color: var(--blue); }
+  .tq-blank-fill {
+    display: inline-block; padding: 2px 6px; margin: 0 2px; border-radius: 8px 8px 2px 2px;
+    font-weight: 700; letter-spacing: -0.01em;
+  }
+  .tq-blank-fill.ok { color: var(--green); background: var(--green-weak); border-bottom: 2px solid var(--green); }
+  .tq-blank-fill.shown, .tq-blank-fill.dont { color: var(--red); background: var(--red-weak); border-bottom: 2px solid var(--red); }
+  .tq-fb { display: block; }
+  .tq-fb[hidden] { display: none; }
+  .tq-fb .fb-note { font-size: 13px; color: var(--text-2); margin-top: 3px; line-height: 1.55; }
+  .tq-fb .fb-top { background: var(--surface-2); }
+  .tq-fb.good .fb-top { background: var(--green-weak); }
+  .tq-fb.bad .fb-top { background: var(--red-weak); }
+  .tq-fb.hint .fb-top { background: var(--blue-weak); }
+  .tq-fb .fb-top + .fb-explain { margin-top: 8px; }
+  .tq-chosung { font-size: 21px; font-weight: 800; letter-spacing: .2em; color: var(--blue); }
+  .tq-card.tq-shake { animation: tqshake .3s ease; }
+  @keyframes tqshake { 0%, 100% { transform: none; } 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+  .study-head button.kind { cursor: pointer; font-family: var(--sans); }
+  .tq-decks { gap: 7px; background: transparent; padding: 0; }
+  .seg.tq-decks button {
+    flex: 0 0 auto; padding: 9px 13px; min-height: 40px; font-size: 13.5px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--line-2); border-radius: 999px;
+    color: var(--text-2); box-shadow: none;
+  }
+  .tq-decks button[aria-pressed="true"] {
+    background: var(--blue); border-color: var(--blue); color: #fff;
+    box-shadow: 0 2px 10px rgba(49, 130, 246, .22);
+  }
 </style>
 </head>
 <body>

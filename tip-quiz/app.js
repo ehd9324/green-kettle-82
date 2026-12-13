@@ -131,27 +131,44 @@
 
   /* -------------------------------------------------------------- grading */
 
-  var ENDINGS = ['스럽다', '스러운', '스럽게', '롭다', '로운', '롭게', '적이다', '적인', '적으로',
-    '하다', '한다', '하는', '하게', '했다', '합니다', '하여', '해서', '해',
-    '되다', '된다', '되는', '되었다', '된', '될', '되어', '되고',
-    '이다', '였다', '입니다', '하는', '한다', '했다', '한', '할',
-    '의', '게', '히', '로', '으로', '인', '다'];
-
-  ENDINGS.sort(function (a, b) { return b.length - a.length; });
+  /* -------------------------------------------------------------- grading
+   * 단어장(memorization) 암기팁 빈칸과 똑같은 규칙 — 두 앱의 '정답 처리'가 같아야 해요.
+   * ① 그대로 적기 ② 어미만 다른 형태 ③ 조사·일반 꼬리만 빠진 짧은 형태
+   * ④ 동사 어미만 붙은 긴 형태 · 흔한 말(하다·것)·반의어·부정형은 정답이 아니에요 */
+  var ENDINGS = ['스럽다', '스러운', '스러움', '스럽게', '적이다', '적으로', '하게도', '합니다', '되었다', '입니다',
+    '스럽', '롭다', '로운', '롭게', '적인', '하다', '한다', '하는', '하게', '했다', '하여', '해서', '되다', '된다',
+    '되는', '되어', '되고', '이다', '였다', '이며', '롭', '적', '해', '된', '될', '다', '게', '히'];
+  var TAIL_VERB = ['시키다', '스럽다', '스러운', '스러움', '스럽게', '합니다', '되었다', '입니다', '습니다', 'ㅂ니다',
+    '적으로', '시키', '스럽', '스러', '러운', '러움', '하다', '한다', '하는', '하게', '했다', '하여', '해서', '되다',
+    '된다', '되는', '되어', '되고', '이다', '였다', '이며', '해요', '네요', '었다', '았다', '였다', '적인', '해',
+    '요', '죠', '적', '인', '히', '게', '음', '함', '됨', '임', '기', '한', '할', '하', '다'];
+  var TAIL_GENERIC = ['수없다', '수있다', '만하다', '해지다', '해진다', '으로', '에서', '부터', '까지', '처럼',
+    '보다', '수없', '수있', '만한', '만하', '하는', '하기', '가다', '간다', '갔다', '지다', '진다', '경우', '정도',
+    '하던', '이며', '에는', '만큼', '의', '이', '가', '은', '는', '을', '를', '에', '와', '과', '도', '만', '로',
+    '께', '것', '중', '등', '때', '듯', '채', '한', '할', '인', '음', '함', '됨', '임', '기', '적'];
+  var TAIL_USER = TAIL_VERB.concat(TAIL_GENERIC);
+  var GENERIC = {};
+  ('강하다 강한 같게 같다 같은 것 경우 그 그냥 그런 나쁜 나타내 나타내다 너무 다르다 다른 다시 대하다 대한 더 ' +
+   '되고 되는 되다 되어 되었다 된다 듯 따른 때 만하다 만한 많다 많은 매우 모두 못 밖 부분 사람 수 쉬운 시키다 ' +
+   '시킨 싶다 싶은 아니 아니다 아주 안 않는 않다 약한 어려운 없는 없다 여기 여기다 여러 였다 위하다 위한 위해 ' +
+   '이 이다 이런 이며 입니다 있는 있다 잘 저 저런 적다 적은 정도 좋다 좋은 채 크다 큰 통한 통해 하게 하나 ' +
+   '하는 하다 하여 한다 합니다 해 해서 했다').split(' ').forEach(function (w) { if (w) GENERIC[w] = 1; });
+  var GENERIC_PREFIX = ['하', '있', '없', '되', '시키', '많', '좋', '나타내', '대하', '위하', '같', '다르', '크', '아니', '않', '못하', '싶'];
+  var NEG = ['모르', '못하', '반대', '아니', '않', '없'];
 
   function norm(s) {
     return String(s == null ? '' : s)
       .normalize('NFC')
-      .replace(/[\s.,·ㆍ'"’“”()\[\]{}…!?~\-–—:;\/]/g, '')
-      .toLowerCase();
+      .toLowerCase()
+      .replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
   }
 
   function stem(s) {
-    var cur = s, changed = true;
+    var cur = s, changed = true, i, suf;
     while (changed) {
       changed = false;
-      for (var i = 0; i < ENDINGS.length; i++) {
-        var suf = ENDINGS[i];
+      for (i = 0; i < ENDINGS.length; i++) {
+        suf = ENDINGS[i];
         if (cur.length - suf.length >= 2 && cur.slice(-suf.length) === suf) {
           cur = cur.slice(0, -suf.length);
           changed = true;
@@ -161,16 +178,26 @@
     }
     return cur;
   }
-
-  function isEndingOnly(s) {
-    var cur = s, changed = true;
+  function isGeneric(s) {
+    if (GENERIC[s]) return true;
+    if (s.length <= 1 && GENERIC_PREFIX.indexOf(s) !== -1) return true;
+    return false;
+  }
+  function isNeg(s) {
+    for (var i = 0; i < NEG.length; i++) if (s.indexOf(NEG[i]) !== -1) return true;
+    return false;
+  }
+  function tailOk(tail, table) {
+    if (!tail) return true;
+    var cur = tail, changed = true, i, suf;
     while (changed && cur) {
       changed = false;
-      for (var i = 0; i < ENDINGS.length; i++) {
-        var suf = ENDINGS[i];
-        if (cur === suf) { cur = ''; changed = true; break; }
-        if (cur.length > suf.length && cur.slice(0, suf.length) === suf) {
-          cur = cur.slice(suf.length); changed = true; break;
+      for (i = 0; i < table.length; i++) {
+        suf = table[i];
+        if (cur.length >= suf.length && cur.slice(-suf.length) === suf) {
+          cur = cur.slice(0, -suf.length);
+          changed = true;
+          break;
         }
       }
     }
@@ -178,16 +205,24 @@
   }
 
   function accepts(input, answers) {
-    var u = norm(input);
-    if (!u) return false;
-    var us = stem(u);
-    for (var i = 0; i < answers.length; i++) {
-      var n = norm(answers[i]);
+    var u0 = norm(input);
+    if (!u0) return false;
+    var i, n;
+    for (i = 0; i < answers.length; i++) {
+      n = norm(answers[i]);
+      if (n && n === u0) return true;
+    }
+    if (u0.length < 2) return false;
+    var us = stem(u0);
+    if (isGeneric(u0) || isGeneric(us)) return false;
+    for (i = 0; i < answers.length; i++) {
+      n = norm(answers[i]);
       if (!n) continue;
-      if (u === n) return true;
-      var as = stem(n);
-      if (us === as) return true;
-      if (us.length >= 2 && n.length > us.length && n.slice(0, us.length) === us && isEndingOnly(n.slice(us.length))) return true;
+      if (isNeg(u0) !== isNeg(n)) continue;
+      var ns = stem(n);
+      if (us.length >= 2 && us === ns) return true;
+      if (ns.length >= 2 && us.indexOf(ns) === 0 && tailOk(us.slice(ns.length), TAIL_USER)) return true;
+      if (us.length >= 2 && ns.indexOf(us) === 0 && tailOk(ns.slice(us.length), TAIL_GENERIC)) return true;
     }
     return false;
   }
@@ -230,19 +265,33 @@
     inp.type = 'text';
     inp.id = 'blankInput';
     inp.className = 'blank';
-    inp.autocomplete = 'off';
-    inp.autocapitalize = 'off';
-    inp.autocorrect = 'off';
-    inp.spellcheck = false;
+    /* iOS 자동 수정·자동 대문자·맞춤법 검사를 꺼요 — 지운 글자가 되살아나는 원인이에요.
+       (프로퍼티 대입은 속성으로 안 내려가서 setAttribute로 확실히) */
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('autocapitalize', 'off');
+    inp.setAttribute('autocorrect', 'off');
+    inp.setAttribute('spellcheck', 'false');
+    inp.setAttribute('inputmode', 'text');
     inp.setAttribute('enterkeyhint', 'done');
     inp.setAttribute('aria-label', '빈칸에 뜻을 입력하세요');
-    var n = Math.max(3, Math.min(12, (item.x || '').length));
+    var n = Math.max(4, Math.min(10, (item.x || '').length + 1));
     inp.style.width = 'calc(' + n + 'em + 14px)';
     inp.maxLength = 30;
     inp.placeholder = '빈칸';
     wrap.appendChild(inp);
     el.tip.appendChild(wrap);
     if (item.a) el.tip.appendChild(document.createTextNode(item.a));
+
+    /* 입력은 폭만 조절해요 — 값(value)은 절대 다시 쓰지 않아서 지우다 글자가 되살아나지 않아요 */
+    var rafId = 0;
+    inp.addEventListener('input', function () {
+      if (rafId) return;
+      rafId = requestAnimationFrame(function () {
+        rafId = 0;
+        var w = Math.max(4, Math.min(13, String(inp.value || '').length + 1));
+        inp.style.width = 'calc(' + w + 'em + 14px)';
+      });
+    });
 
     el.feedback.textContent = '';
     el.hintRow.classList.remove('on');
@@ -295,8 +344,7 @@
     S.hist[cur.item.i] = 1;
     run.right++;
     save();
-    var ms = '';
-    showFeedback('<div class="fbRight"><span>정답</span><span class="mean">' + esc(cur.item.mean) + '</span></div>', '');
+    showFeedback(fbAnswerHtml(cur.item, '정답'), '');
     el.hintRow.classList.remove('on');
     el.unknownBtn.classList.add('hide');
     el.checkBtn.textContent = '다음';
@@ -307,7 +355,7 @@
     wrongTries++;
     pulse();
     var inp = currentInput();
-    if (inp) { inp.select(); }
+    if (inp) { inp.value = ''; try { inp.focus(); } catch (e) {} }   /* 한 번만 비워요 — 입력창은 그대로 */
     el.hintRow.classList.add('on');
     if (wrongTries === 1) {
       showFeedback('<div class="fbWrong">아쉬워요, 한 번 더</div>', '');
@@ -335,10 +383,7 @@
     S.hist[cur.item.i] = 0;
     run.wrong++;
     save();
-    showFeedback(
-      '<div class="fbRight"><span class="lbl">뜻</span>' +
-      '<span class="mean">' + esc(cur.item.mean) + '</span></div>',
-      '');
+    showFeedback(fbAnswerHtml(cur.item, '뜻'), '');
     el.hintRow.classList.add('on');
     el.hintBtn.disabled = true;
     el.revealBtn.disabled = true;
@@ -377,6 +422,19 @@
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* 정답 공개 — 뜻 전체 + 비슷한 말 */
+  function fbAnswerHtml(item, label) {
+    var html = '<div class="fbRight"><span class="lbl">' + esc(label) + '</span>'
+      + '<span class="mean">' + esc(item.mean) + '</span>';
+    var sy = item.sy || [], parts = [];
+    sy.forEach(function (t) {
+      var p = String(t).split('|');
+      if (p.length > 1) parts.push('<b>' + esc(p[0]) + '</b> ' + esc(p[1]));
+    });
+    if (parts.length) html += '<span class="syn">비슷한 말 · ' + parts.join(' · ') + '</span>';
+    return html + '</div>';
   }
 
   function speak() {
@@ -607,7 +665,7 @@
           var pron = extractPron(it);
           BYID.set(it.i, {
             i: it.i, w: it.w, pos: it.pos, mean: it.mean, b: it.b, a: it.a,
-            x: it.x, ans: it.ans || [], pron: pron
+            x: it.x, ans: it.ans || [], pron: it.pr || pron, sy: it.sy || []
           });
         });
         buildDefs();

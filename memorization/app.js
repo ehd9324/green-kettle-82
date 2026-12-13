@@ -1478,6 +1478,7 @@ function runBackAction() {
     return;
   }
   if (s === 'prefixRoot') { renderPrefixHome('roots'); return; }
+  if (s === 'tipQuiz') { renderHome(); return; }
   if (s === 'prefixQuiz') { prefixQuizQuit(); return; }
   if (s === 'prefixQuizResult') { renderPrefixHome(prefixUi.tab || 'map'); return; }
   if (s === 'pre') { preQuit(); return; }
@@ -1574,6 +1575,7 @@ function refreshCurrentScreen() {
   else if (s === 'starList') renderStarList();
   else if (s === 'confList') renderConfList();
   else if (s === 'prefixHome') renderPrefixHome(prefixUi.tab);
+  else if (s === 'tipQuiz') renderTipQuiz();
   else if (s === 'idiomHome') renderIdiomHome();
   else if (s === 'prefixRoot' && prefixRootById(prefixUi.rid)) renderPrefixRoot(prefixUi.rid);
   else setDday();
@@ -1603,6 +1605,7 @@ var ICON = {
   reset: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10a5.8 5.8 0 1 1-1.8-4.2"/><path d="M15.6 3.4v3.4h-3.4"/></svg>',
   out: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.5V3.4"/><path d="M6.6 6.8 10 3.4l3.4 3.4"/><path d="M3.6 12.6v2.8a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-2.8"/></svg>',
   inn: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.4v9.1"/><path d="M6.6 9.1 10 12.5l3.4-3.4"/><path d="M3.6 12.6v2.8a1.4 1.4 0 0 0 1.4 1.4h10a1.4 1.4 0 0 0 1.4-1.4v-2.8"/></svg>'
+  ,pen: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 3.4l3 3-9.2 9.2-3.9.9.9-3.9z"/><path d="M12 5l3 3"/></svg>'
 };
 function menuRow(act, icon, label, hint, cls) {
   return '<button class="mrow' + (cls ? ' ' + cls : '') + '" type="button" data-act="' + act + '">'
@@ -1809,6 +1812,7 @@ function renderHome() {
     html += '<p class="menu-k">학습 도구</p>';
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
+    html += menuRow('tipquiz', ICON.pen, '암기팁 빈칸 채우기', fmt(WORDS.length) + '개 · 암기팁 문장의 뜻 자리를 직접 채워요');
     html += '</div>';
   }
 
@@ -1873,6 +1877,7 @@ function bindHome() {
       else if (act === 'prestart-home') startPreFromStart();
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
+      else if (act === 'tipquiz') renderTipQuiz();
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
       else if (act === 'import') { var f = el('import-file'); if (f) f.click(); }
@@ -5243,6 +5248,27 @@ function onKeyDown(e) {
     return;
   }
 
+  /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
+  if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
+    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
+    if (isStarKey(e) && !(typing && !tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
+    if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
+    if (k === 'Process' || e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중에는 건드리지 않아요 */
+    if (k === 'Enter') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (TIPQ.phase === 'ask') tqSubmit(); else tqNext();
+      return;
+    }
+    if (space) {
+      if (typing && TIPQ.phase === 'ask') return;   /* 입력창에서는 띄어쓰기 그대로 */
+      e.preventDefault();
+      if (!e.repeat && TIPQ.phase !== 'ask') tqNext();
+      return;
+    }
+    return;
+  }
+
   /* 먼저 외우기: 암기카드와 똑같이 Space/Enter/→ 뒤집기, 뜻을 본 뒤 1 모른다 · 2 안다 */
   if (UI.screen === 'pre' && pre) {
     var pc = pre.cards[pre.idx];
@@ -6622,6 +6648,675 @@ function preCardHtml(avail) {
     + (doneN ? ' <b>안다</b>로 뺀 <b>' + fmt(doneN) + '개</b>도 빼고 나와요.' : '') + '</p>';
   html += '</section>';
   return html;
+}
+
+/* ============================================================
+ * 🧩 암기팁 빈칸 (tips.json) — 단어장 안에서 여는 새 화면
+ *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
+ *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
+ *   · 모른다 = ★ 보관함에 · 안다 = ✅ 아는 단어로 (단어장 본체와 같은 칸)
+ * ============================================================ */
+var TIPQ_LS = 'memapp.tipquiz.v1';
+var TIPQ = null;   /* {items, byId, defs, state, ids, p, cur, phase, tries} */
+
+/* ---- 채점 규칙 (gen_tips2.py / rules.py와 같은 표) ---- */
+var TQ_SUF = ['스럽다', '스러운', '스러움', '스럽게', '적이다', '적으로', '하게도', '합니다', '되었다', '입니다',
+  '스럽', '롭다', '로운', '롭게', '적인', '하다', '한다', '하는', '하게', '했다', '하여', '해서', '되다', '된다',
+  '되는', '되어', '되고', '이다', '였다', '이며', '롭', '적', '해', '된', '될', '다', '게', '히'];
+var TQ_TAIL_VERB = ['시키다', '스럽다', '스러운', '스러움', '스럽게', '합니다', '되었다', '입니다', '습니다', 'ㅂ니다',
+  '적으로', '시키', '스럽', '스러', '러운', '러움', '하다', '한다', '하는', '하게', '했다', '하여', '해서', '되다',
+  '된다', '되는', '되어', '되고', '이다', '였다', '이며', '해요', '네요', '었다', '았다', '였다', '적인', '해',
+  '요', '죠', '적', '인', '히', '게', '음', '함', '됨', '임', '기', '한', '할', '하', '다'];
+var TQ_TAIL_GENERIC = ['수없다', '수있다', '만하다', '해지다', '해진다', '으로', '에서', '부터', '까지', '처럼',
+  '보다', '수없', '수있', '만한', '만하', '하는', '하기', '가다', '간다', '갔다', '지다', '진다', '경우', '정도',
+  '하던', '이며', '에는', '만큼', '의', '이', '가', '은', '는', '을', '를', '에', '와', '과', '도', '만', '로',
+  '께', '것', '중', '등', '때', '듯', '채', '한', '할', '인', '음', '함', '됨', '임', '기', '적'];
+var TQ_TAIL_USER = TQ_TAIL_VERB.concat(TQ_TAIL_GENERIC);
+var TQ_GENERIC = {};
+('강하다 강한 같게 같다 같은 것 경우 그 그냥 그런 나쁜 나타내 나타내다 너무 다르다 다른 다시 대하다 대한 더 ' +
+ '되고 되는 되다 되어 되었다 된다 듯 따른 때 만하다 만한 많다 많은 매우 모두 못 밖 부분 사람 수 쉬운 시키다 ' +
+ '시킨 싶다 싶은 아니 아니다 아주 안 않는 않다 약한 어려운 없는 없다 여기 여기다 여러 였다 위하다 위한 위해 ' +
+ '이 이다 이런 이며 입니다 있는 있다 잘 저 저런 적다 적은 정도 좋다 좋은 채 크다 큰 통한 통해 하게 하나 ' +
+ '하는 하다 하여 한다 합니다 해 해서 했다').split(' ').forEach(function (w) { if (w) TQ_GENERIC[w] = 1; });
+var TQ_GENERIC_PREFIX = ['하', '있', '없', '되', '시키', '많', '좋', '나타내', '대하', '위하', '같', '다르', '크', '아니', '않', '못하', '싶'];
+var TQ_NEG = ['모르', '못하', '반대', '아니', '않', '없'];
+
+function tqNorm(s) {
+  return String(s == null ? '' : s).normalize('NFC').toLowerCase()
+    .replace(/[^0-9a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g, '');
+}
+function tqStem(s) {
+  var cur = s, changed = true, i, suf;
+  while (changed) {
+    changed = false;
+    for (i = 0; i < TQ_SUF.length; i++) {
+      suf = TQ_SUF[i];
+      if (cur.length - suf.length >= 2 && cur.slice(-suf.length) === suf) {
+        cur = cur.slice(0, -suf.length);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return cur;
+}
+function tqGeneric(s) {
+  if (TQ_GENERIC[s]) return true;
+  if (s.length <= 1 && TQ_GENERIC_PREFIX.indexOf(s) !== -1) return true;
+  return false;
+}
+function tqNeg(s) {
+  for (var i = 0; i < TQ_NEG.length; i++) if (s.indexOf(TQ_NEG[i]) !== -1) return true;
+  return false;
+}
+function tqTailOk(tail, table) {
+  if (!tail) return true;
+  var cur = tail, changed = true, i, suf;
+  while (changed && cur) {
+    changed = false;
+    for (i = 0; i < table.length; i++) {
+      suf = table[i];
+      if (cur.length >= suf.length && cur.slice(-suf.length) === suf) {
+        cur = cur.slice(0, -suf.length);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return cur === '';
+}
+/* 정답으로 인정할까 — 조금 다르게 적어도 맞게 (단, 흔한 말·반의어·부정형은 빼고) */
+function tqAccepts(input, ans) {
+  var u0 = tqNorm(input);
+  if (!u0) return false;
+  var i, n;
+  for (i = 0; i < ans.length; i++) {
+    n = tqNorm(ans[i]);
+    if (n && n === u0) return true;      /* 똑같이 적었으면 흔한 말이라도 정답 (bon = 좋은) */
+  }
+  if (u0.length < 2) return false;
+  var us = tqStem(u0);
+  if (tqGeneric(u0) || tqGeneric(us)) return false;
+  for (i = 0; i < ans.length; i++) {
+    n = tqNorm(ans[i]);
+    if (!n) continue;
+    if (tqNeg(u0) !== tqNeg(n)) continue;
+    var ns = tqStem(n);
+    if (us.length >= 2 && us === ns) return true;
+    if (ns.length >= 2 && us.indexOf(ns) === 0 && tqTailOk(us.slice(ns.length), TQ_TAIL_USER)) return true;
+    if (us.length >= 2 && ns.indexOf(us) === 0 && tqTailOk(ns.slice(us.length), TQ_TAIL_GENERIC)) return true;
+  }
+  return false;
+}
+function tqChosung(s) {
+  var CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', out = [], i, ch, c;
+  for (i = 0; i < String(s).length; i++) {
+    ch = String(s)[i];
+    if (ch === ' ') continue;
+    c = ch.charCodeAt(0) - 0xAC00;
+    out.push(c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch);
+  }
+  return out.join(' ');
+}
+
+/* ---- 진도 저장 ---- */
+function tqBlankState() { return { deck: 'all', order: 'seq', pos: {}, hist: {}, seed: {}, frozen: {} }; }
+function tqLoadState() {
+  var s = tqBlankState();
+  try {
+    var raw = localStorage.getItem(TIPQ_LS);
+    if (raw) {
+      var o = JSON.parse(raw);
+      if (o && typeof o === 'object') {
+        if (typeof o.deck === 'string') s.deck = o.deck;
+        if (o.order === 'rand' || o.order === 'seq') s.order = o.order;
+        if (o.pos && typeof o.pos === 'object') s.pos = o.pos;
+        if (o.hist && typeof o.hist === 'object') s.hist = o.hist;
+        if (o.seed && typeof o.seed === 'object') s.seed = o.seed;
+        if (o.frozen && typeof o.frozen === 'object') s.frozen = o.frozen;
+      }
+    }
+  } catch (e) {}
+  return s;
+}
+var tqSaveTimer = null;
+function tqSave() {
+  if (tqSaveTimer || !TIPQ) return;
+  tqSaveTimer = setTimeout(function () { tqSaveTimer = null; tqSaveNow(); }, 150);
+}
+function tqSaveNow() {
+  if (!TIPQ) return;
+  try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {}
+}
+
+/* ---- 구간 ---- */
+function tqBuildDefs(total) {
+  var d = [
+    { k: 'all', label: '전체', short: '전체', range: [1, total] },
+    { k: 'h1868', label: '고빈출 1~1868', short: '1~1868', range: [1, Math.min(1868, total)] },
+    { k: 'h2500', label: '고빈출 1~2500', short: '1~2500', range: [1, Math.min(2500, total)] },
+    { k: 't2501', label: '2501~6808', short: '2501~6808', range: [2501, total] }
+  ];
+  for (var s = 1; s <= total; s += 500) {
+    d.push({ k: 'b' + s, label: s + '~' + Math.min(s + 499, total), short: s + '~' + Math.min(s + 499, total), range: [s, Math.min(s + 499, total)], bucket: true });
+  }
+  d.push({ k: 'wrong', label: '틀린 단어만', short: '틀린 단어', wrong: true });
+  return d;
+}
+function tqDefOf(key) {
+  var defs = (TIPQ && TIPQ.defs) || [];
+  for (var i = 0; i < defs.length; i++) if (defs[i].k === key) return defs[i];
+  return defs[0];
+}
+function tqWrongIds() {
+  var out = [], k;
+  for (k in TIPQ.state.hist) if (TIPQ.state.hist[k] === 0) out.push(Number(k));
+  out.sort(function (a, b) { return a - b; });
+  return out;
+}
+function tqMulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function tqShuffled(ids, seed) {
+  var r = tqMulberry32(seed), a = ids.slice(), i, j, t;
+  for (i = a.length - 1; i > 0; i--) {
+    j = Math.floor(r() * (i + 1));
+    t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function tqPosKey() { return TIPQ.state.deck + ':' + TIPQ.state.order; }
+/* 이 모드에 내지 않는 단어: ✅ 아는 단어 · ★ 보관함 · 📕 모르는 단어 */
+function tqSkipKey(key) {
+  return isKnown(key) || isStarred(key) || isUnknownBoxed(key);
+}
+function tqDeckIds(def) {
+  var out = [], i, it, key;
+  if (def.wrong) return tqWrongIds().filter(function (n) {
+    var x = TIPQ.byId[n];
+    return x && !tqSkipKey(x.w.toLowerCase());
+  });
+  for (i = def.range[0]; i <= def.range[1]; i++) {
+    it = TIPQ.byId[i];
+    if (!it) continue;
+    key = it.w.toLowerCase();
+    if (tqSkipKey(key)) continue;
+    out.push(i);
+  }
+  return out;
+}
+function tqActiveIds() {
+  var def = tqDefOf(TIPQ.state.deck);
+  var key = tqPosKey();
+  var ids = tqDeckIds(def);
+  if (TIPQ.state.order === 'rand') {
+    if (!TIPQ.state.seed[key]) { TIPQ.state.seed[key] = Math.floor(Math.random() * 1e9); tqSave(); }
+    ids = tqShuffled(ids, TIPQ.state.seed[key]);
+  }
+  return ids;
+}
+
+/* ---- 화면 ---- */
+function tipqOpen() { renderTipQuiz(); }
+
+function renderTipQuiz() {
+  UI.screen = 'tipQuiz'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('tipQuiz');
+  setDday();
+  document.body.classList.add('cardview');
+  if (!TIPQ) TIPQ = { items: [], byId: {}, defs: [], loading: false, err: '', state: tqLoadState(), ids: [], p: 0, cur: null, phase: 'ask', tries: 0 };
+  if (!TIPQ.items.length) {
+    if (TIPQ.err) {
+      el('app').innerHTML = '<section class="card"><p class="h2">암기팁을 불러오지 못했어요</p>'
+        + '<p class="muted">' + esc(TIPQ.err) + '</p>'
+        + '<button class="cta" type="button" id="tq-retry">다시 불러오기</button>'
+        + '<button class="btn-quiet" type="button" id="tq-home">홈으로</button></section>';
+      var rb = el('tq-retry');
+      if (rb) rb.addEventListener('click', function () { TIPQ.err = ''; TIPQ.loading = false; renderTipQuiz(); });
+      var hb = el('tq-home');
+      if (hb) hb.addEventListener('click', renderHome);
+      return;
+    }
+    el('app').innerHTML = '<section class="card"><p class="card-k">암기팁 빈칸</p>'
+      + '<p class="h2">6,808개 암기팁을 불러오는 중…</p>'
+      + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
+    if (!TIPQ.loading) {
+      TIPQ.loading = true;
+      fetch('tips.json').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (data) {
+        var items = (data && data.items) || [];
+        if (!items.length) throw new Error('빈 파일이에요');
+        TIPQ.items = items;
+        TIPQ.byId = {};
+        items.forEach(function (it) { TIPQ.byId[it.i] = it; });
+        TIPQ.defs = tqBuildDefs(items.length);
+        TIPQ.loading = false;
+        if (UI.screen === 'tipQuiz') renderTipQuiz();
+      }).catch(function (err) {
+        TIPQ.loading = false;
+        TIPQ.err = String((err && err.message) || err);
+        if (UI.screen === 'tipQuiz') renderTipQuiz();
+      });
+    }
+    return;
+  }
+  tqLoadCard();
+}
+
+function tqLoadCard() {
+  var def = tqDefOf(TIPQ.state.deck);
+  var ids = tqActiveIds();
+  var key = tqPosKey();
+  var p = TIPQ.state.pos[key];
+  if (typeof p !== 'number' || p < 0) p = 0;
+  TIPQ.ids = ids;
+  if (!ids.length) { TIPQ.p = 0; TIPQ.cur = null; tqPaintEmpty(); return; }
+  if (p >= ids.length) { TIPQ.p = ids.length; TIPQ.cur = null; tqPaintDone(); return; }
+  TIPQ.p = p;
+  TIPQ.cur = TIPQ.byId[ids[p]] || TIPQ.byId[ids[0]];
+  TIPQ.phase = 'ask';
+  TIPQ.tries = 0;
+  tqPaint();
+}
+
+function tqEntry(item) {
+  var e = BY_WORD[String(item.w).toLowerCase()];
+  return e || { w: item.w, pos: item.pos, mean: item.mean, ms: [], syn: [], tip: '', der: '', assoc: '' };
+}
+function tqSynHtml(entry) {
+  var syn = (entry && entry.syn) || [];
+  if (!syn.length) return '';
+  var parts = [];
+  syn.slice(0, 4).forEach(function (p) {
+    if (!p) return;
+    if (Array.isArray(p) && p.length > 1) parts.push('<b>' + esc(p[0]) + '</b> ' + esc(p[1]));
+  });
+  if (!parts.length) return '';
+  return '<p class="fb-explain tq-syn">비슷한 말 · ' + parts.join(' · ') + '</p>';
+}
+function tqWordSizeClass(word) {
+  var longest = 0;
+  String(word).split(/\s+/).forEach(function (t) { longest = Math.max(longest, t.length); });
+  var cls = String(word).indexOf(' ') !== -1 ? ' word-phrase' : '';
+  if (longest >= 18) cls += ' tq-sz4';
+  else if (longest >= 15) cls += ' tq-sz3';
+  else if (longest >= 12) cls += ' tq-sz2';
+  return cls;
+}
+
+function tqPaint() {
+  var it = TIPQ.cur;
+  var entry = tqEntry(it);
+  var def = tqDefOf(TIPQ.state.deck);
+  var total = TIPQ.ids.length;
+  var p = TIPQ.p;
+  var html = topbarHtml(p, total, 'tipquit');
+  html += '<section class="card tq-card" id="tq-card">';
+  html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
+    + '<button class="kind" type="button" id="tq-deck">' + esc(def.short) + ' ▾</button>'
+    + (it.t === 'f' ? '<span class="kind">어원 카드</span>' : '') + '</div>';
+  html += '<div class="word-row"><span class="word' + tqWordSizeClass(it.w) + '" id="tq-word">' + esc(it.w) + '</span>'
+    + speakBtn(it.w) + '</div>';
+  html += '<p class="pos center">' + esc(entry.pos || it.pos || '')
+    + (it.pr ? '<span class="tq-pron">' + esc(it.pr) + '</span>' : '') + '</p>';
+  html += '<p class="tq-tip" id="tq-tip"></p>';
+  html += '<div id="tq-fb" class="tq-fb" hidden></div>';
+  html += '<div class="row-mini">'
+    + '<button class="mini" type="button" id="tq-hint">초성 힌트</button>'
+    + '<button class="mini" type="button" id="tq-reveal">정답 보기</button>'
+    + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
+    + '</div>';
+  html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  bindSpeak();
+
+  /* 문장 + 인라인 입력창 — 카드가 바뀔 때만 새로 만들어요 (지우다 글자가 되살아나지 않게) */
+  var tip = el('tq-tip');
+  if (it.b) tip.appendChild(document.createTextNode(it.b));
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.id = 'tq-input';
+  inp.className = 'tq-blank';
+  /* iOS 자동 수정·자동 대문자·맞춤법 검사를 꺼요 — 지운 글자가 되살아나는 걸 막아요 */
+  inp.setAttribute('autocomplete', 'off');
+  inp.setAttribute('autocapitalize', 'off');
+  inp.setAttribute('autocorrect', 'off');
+  inp.setAttribute('spellcheck', 'false');
+  inp.setAttribute('inputmode', 'text');
+  inp.setAttribute('enterkeyhint', 'done');
+  inp.setAttribute('aria-label', '빈칸에 뜻을 적어요');
+  inp.maxLength = 32;
+  inp.placeholder = '뜻';
+  var w = Math.max(4, Math.min(10, String(it.x || '').length + 1));
+  inp.style.width = w + 'em';
+  tip.appendChild(inp);
+  if (it.a) tip.appendChild(document.createTextNode(it.a));
+
+  /* 입력: 폭만 조정 (값은 절대 다시 쓰지 않아요) */
+  var rafId = 0;
+  inp.addEventListener('input', function () {
+    if (rafId) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = 0;
+      var n = Math.max(4, Math.min(13, String(inp.value || '').length + 1));
+      inp.style.width = n + 'em';
+    });
+  });
+  tip.addEventListener('click', function (ev) {
+    if (ev.target === inp) return;
+    if (TIPQ.phase !== 'ask') return;
+    try { inp.focus(); } catch (e) {}
+  });
+
+  var quit = el('app').querySelector('[data-act="tipquit"]');
+  if (quit) quit.addEventListener('click', renderHome);
+  var deck = el('tq-deck');
+  if (deck) deck.addEventListener('click', tqOpenSheet);
+  var hint = el('tq-hint');
+  if (hint) hint.addEventListener('click', tqHint);
+  var rev = el('tq-reveal');
+  if (rev) rev.addEventListener('click', function () { tqReveal(false); });
+  var tt = el('tq-tiptoggle');
+  if (tt) tt.addEventListener('click', tqToggleTip);
+
+  tqBar();
+  tqShowExtra(entry, it);
+  autoSpeakOnce('tq|' + it.i, it.w);
+  if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) {
+    setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+  }
+}
+
+/* 어원 카드(fallback)는 문장만으로 답을 알기 어려워서 어원을 바로 펼쳐 둬요 */
+function tqShowExtra(entry, it) {
+  if (it.t !== 'f' || !entry.tip) return;
+  tqShowTipBox(entry.tip);
+}
+function tqShowTipBox(text) {
+  var box = el('tq-tipbox');
+  var btn = el('tq-tiptoggle');
+  if (!box || !text) return;
+  box.innerHTML = '<div class="assoc-tip"><b>💡 어원 · 암기팁</b><span>' + esc(text) + '</span></div>';
+  box.hidden = false;
+  box.setAttribute('data-open', '1');
+  if (btn) btn.setAttribute('aria-pressed', 'true');
+}
+function tqToggleTip() {
+  if (!TIPQ || !TIPQ.cur) return;
+  var entry = tqEntry(TIPQ.cur);
+  var box = el('tq-tipbox');
+  var btn = el('tq-tiptoggle');
+  if (!box) return;
+  if (box.getAttribute('data-open') === '1') {
+    box.hidden = true;
+    box.innerHTML = '';
+    box.setAttribute('data-open', '0');
+    if (btn) btn.setAttribute('aria-pressed', 'false');
+    return;
+  }
+  var text = entry.tip || entry.der || '';
+  if (!text) { toast('이 단어는 어원이 없어요'); return; }
+  tqShowTipBox(text);
+}
+
+/* ---- 하단 평가 바 (단어장 본체와 같은 모양) ---- */
+function tqBar() {
+  var old = el('actionbar');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  var bar = document.createElement('div');
+  bar.className = 'actionbar';
+  bar.id = 'actionbar';
+  bar.innerHTML = '<div class="inner"><div class="rate">'
+    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">0</span></button>'
+    + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">9</span></button>'
+    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
+  document.body.appendChild(bar);
+  document.body.classList.add('has-bar');
+  el('tq-dont').addEventListener('click', tqDontKnow);
+  el('tq-know').addEventListener('click', tqKnow);
+  UI.nextFn = function () { if (TIPQ && TIPQ.phase !== 'ask') tqNext(); };
+}
+function tqDisableRating(no, yes) {
+  var a = el('tq-dont'), b = el('tq-know');
+  if (a) a.disabled = !!no;
+  if (b) b.disabled = !!yes;
+}
+
+/* ---- 채점 ---- */
+function tqInput() { return el('tq-input'); }
+function tqInputEmpty() {
+  var inp = tqInput();
+  return !inp || !String(inp.value || '').trim();
+}
+function tqFillBlank(kind, text) {
+  var inp = tqInput();
+  if (!inp) return;
+  var span = document.createElement('span');
+  span.className = 'tq-blank-fill ' + kind;
+  span.textContent = text;
+  inp.parentNode.replaceChild(span, inp);
+}
+function tqFeedback(kind, html) {
+  var fb = el('tq-fb');
+  if (!fb) return;
+  fb.className = 'tq-fb' + (kind ? ' ' + kind : '');
+  fb.innerHTML = html;
+  fb.hidden = false;
+}
+function tqSubmit() {
+  if (!TIPQ || !TIPQ.cur || TIPQ.phase !== 'ask') return;
+  var inp = tqInput();
+  if (!inp) return;
+  var v = inp.value;
+  if (!tqNorm(v)) { try { inp.focus(); } catch (e) {} tqShake(); return; }
+  if (tqAccepts(v, TIPQ.cur.ans || [])) tqRight(v);
+  else tqWrong(v);
+}
+function tqShake() {
+  var card = el('tq-card');
+  if (!card) return;
+  card.classList.remove('tq-shake');
+  void card.offsetWidth;
+  card.classList.add('tq-shake');
+}
+function tqRight(typed) {
+  var it = TIPQ.cur, entry = tqEntry(it);
+  TIPQ.phase = 'right';
+  TIPQ.state.hist[it.i] = 1;
+  tqSave();
+  tqFillBlank('ok', it.x || typed);
+  tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), tqSynHtml(entry)));
+  var hint = el('tq-hint'), rev = el('tq-reveal');
+  if (hint) hint.disabled = true;
+  if (rev) rev.disabled = true;
+}
+function tqWrong(typed) {
+  TIPQ.tries++;
+  tqShake();
+  if (TIPQ.tries === 1 && TIPQ.cur) {
+    /* 처음 틀린 순간을 '틀린 단어' 기록에도 남겨요 (본체의 오답 처리와 같게) */
+    recordFail(TIPQ.cur.w.toLowerCase(), new Date());
+    saveState(state);
+  }
+  var inp = tqInput();
+  if (inp) {
+    inp.value = '';            /* 한 번만 비워요 — 글자마다 값을 다시 쓰지 않아요 */
+    try { inp.focus(); } catch (e) {}
+  }
+  tqFeedback('bad', '<div class="fb-top"><div class="fb-status"><span>✕</span>아쉬워요, 한 번 더</div>'
+    + '<div class="fb-note">‘' + esc(typed || '') + '’ 아니에요. 초성 힌트를 눌러도 돼요.</div></div>');
+}
+function tqHint() {
+  if (!TIPQ || TIPQ.phase !== 'ask') return;
+  var it = TIPQ.cur;
+  tqFeedback('hint', '<div class="fb-top"><div class="fb-status"><span>💡</span>초성</div>'
+    + '<div class="tq-chosung">' + esc(tqChosung(it.x || '')) + '</div></div>');
+  var b = el('tq-hint');
+  if (b) b.disabled = true;
+  var inp = tqInput();
+  if (inp) try { inp.focus(); } catch (e) {}
+}
+/* 정답 보기 — 모른다와 같은 결과(오답 기록)로 처리하고 다음 카드로 */
+function tqReveal(fromDont) {
+  if (!TIPQ || !TIPQ.cur) return;
+  if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(); return; }
+  var it = TIPQ.cur, entry = tqEntry(it);
+  var key = it.w.toLowerCase();
+  if (fromDont) toggleStar(key);
+  TIPQ.phase = 'shown';
+  TIPQ.state.hist[it.i] = 0;
+  recordFail(key, new Date());
+  saveState(state);
+  tqSave();
+  tqFillBlank(fromDont ? 'dont' : 'shown', it.x || '');
+  tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 보관함에 담았어요' : '정답을 봤어요',
+    sensesHtml(entry), tqSynHtml(entry)));
+  var hint = el('tq-hint'), rev = el('tq-reveal');
+  if (hint) hint.disabled = true;
+  if (rev) rev.disabled = true;
+  UI.nextFn = tqNext;
+}
+function tqDontKnow() {
+  if (!TIPQ || !TIPQ.cur) return;
+  if (TIPQ.phase !== 'ask') { tqNext(); return; }
+  var entry = tqEntry(TIPQ.cur);
+  tqReveal(true);
+  toast('★ 안 외워지는 단어에 담았어요 · ' + (entry ? entry.w : ''));
+}
+function tqKnow() {
+  if (!TIPQ || !TIPQ.cur) return;
+  var it = TIPQ.cur, entry = tqEntry(it);
+  markKnown(it.w.toLowerCase());
+  TIPQ.state.hist[it.i] = 1;
+  tqSaveNow();
+  toast('✅ 아는 단어로 옮겼어요 · ' + it.w);
+  tqNext(true);
+}
+function tqNext(silent) {
+  if (!TIPQ) return;
+  var key = tqPosKey();
+  var next = (TIPQ.state.pos[key] || 0) + 1;
+  if (next >= TIPQ.ids.length) TIPQ.state.pos[key] = TIPQ.ids.length;
+  else TIPQ.state.pos[key] = next;
+  tqSaveNow();
+  if (!silent) { /* 카드가 바뀌면 새 입력창 */ }
+  tqLoadCard();
+}
+
+/* ---- 끝 / 빈 구간 ---- */
+function tqPaintDone() {
+  var def = tqDefOf(TIPQ.state.deck);
+  var ids = TIPQ.ids;
+  var right = 0, wrong = 0;
+  ids.forEach(function (i) { var h = TIPQ.state.hist[i]; if (h === 1) right++; else if (h === 0) wrong++; });
+  var html = '<section class="card"><p class="card-k">암기팁 빈칸 · ' + esc(def.short) + '</p>'
+    + '<p class="h2">이 구간 끝까지 왔어요</p>'
+    + '<p class="muted">' + fmt(ids.length) + '개 중 <b>맞힌 ' + fmt(right) + '</b> · <b>틀린 ' + fmt(wrong) + '</b></p>'
+    + '<button class="cta" type="button" id="tq-again">같은 구간 처음부터</button>'
+    + '<button class="btn-secondary" type="button" id="tq-deck2">다른 구간 고르기</button>'
+    + (wrong ? '<button class="btn-quiet" type="button" id="tq-wrong">틀린 단어 ' + fmt(wrong) + '개만 다시</button>' : '')
+    + '<button class="btn-quiet" type="button" id="tq-home">홈으로</button></section>';
+  el('app').innerHTML = html;
+  var again = el('tq-again');
+  if (again) again.addEventListener('click', function () { TIPQ.state.pos[tqPosKey()] = 0; tqSaveNow(); tqLoadCard(); });
+  var d2 = el('tq-deck2');
+  if (d2) d2.addEventListener('click', tqOpenSheet);
+  var wb = el('tq-wrong');
+  if (wb) wb.addEventListener('click', function () { TIPQ.state.deck = 'wrong'; TIPQ.state.pos['wrong:' + TIPQ.state.order] = 0; tqSaveNow(); tqLoadCard(); });
+  var hb = el('tq-home');
+  if (hb) hb.addEventListener('click', renderHome);
+}
+function tqPaintEmpty() {
+  var known = knownList().length, star = starCount();
+  var html = '<section class="card"><p class="card-k">암기팁 빈칸</p>'
+    + '<p class="h2">이 구간에 낼 단어가 없어요</p>'
+    + '<p class="muted">✅ 아는 단어 <b>' + fmt(known) + '개</b> · ★ 보관함 <b>' + fmt(star) + '개</b>를 빼고 내요. '
+    + '빼 둔 단어를 다시 넣으면 여기서 만날 수 있어요.</p>'
+    + '<button class="cta" type="button" id="tq-known">✅ 아는 단어 다시 넣기</button>'
+    + '<button class="btn-secondary" type="button" id="tq-deck3">다른 구간 고르기</button>'
+    + '<button class="btn-quiet" type="button" id="tq-home2">홈으로</button></section>';
+  el('app').innerHTML = html;
+  var kb = el('tq-known');
+  if (kb) kb.addEventListener('click', function () { renderKnownList(); });
+  var d3 = el('tq-deck3');
+  if (d3) d3.addEventListener('click', tqOpenSheet);
+  var hb = el('tq-home2');
+  if (hb) hb.addEventListener('click', renderHome);
+}
+
+/* ---- 구간·순서 시트 ---- */
+function tqCloseSheet() {
+  var w = el('tq-sheet');
+  if (w && w.parentNode) w.parentNode.removeChild(w);
+}
+function tqOpenSheet() {
+  tqCloseSheet();
+  var s = TIPQ.state;
+  var wrap = document.createElement('div');
+  wrap.className = 'sheet-wrap';
+  wrap.id = 'tq-sheet';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.setAttribute('aria-label', '구간과 순서');
+  var html = '<div class="sheet-bd" data-close="1"></div><div class="sheet">'
+    + '<div class="sheet-bar"></div><p class="sheet-h">구간</p>'
+    + '<p class="note">' + (s.deck === 'all' ? '전체 ' + fmt(TIPQ.items.length) + '개' : esc(tqDefOf(s.deck).label)) + '</p>'
+    + '<div class="seg dense wrap tq-decks" role="group" aria-label="구간">';
+  TIPQ.defs.forEach(function (d) {
+    if (d.wrong && !tqWrongIds().length) return;
+    html += '<button type="button" data-tqdeck="' + d.k + '" aria-pressed="' + (s.deck === d.k ? 'true' : 'false') + '">'
+      + esc(d.short) + '</button>';
+  });
+  html += '</div><div class="divider"></div><p class="sheet-h">순서</p>'
+    + '<div class="seg" role="group" aria-label="순서">'
+    + '<button type="button" data-tqorder="seq" aria-pressed="' + (s.order === 'seq' ? 'true' : 'false') + '">순서대로</button>'
+    + '<button type="button" data-tqorder="rand" aria-pressed="' + (s.order === 'rand' ? 'true' : 'false') + '">랜덤</button>'
+    + '</div><div class="divider"></div>'
+    + '<button class="btn-quiet" type="button" data-tqreset="1">진도·기록 지우기</button>'
+    + '</div>';
+  wrap.innerHTML = html;
+  document.body.appendChild(wrap);
+  requestAnimationFrame(function () { wrap.classList.add('open'); });
+  wrap.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-close')) { tqCloseSheet(); return; }
+    var dk = t && t.closest ? t.closest('[data-tqdeck]') : null;
+    if (dk) {
+      var k = dk.getAttribute('data-tqdeck');
+      TIPQ.state.deck = k;
+      if (k === 'wrong') TIPQ.state.pos['wrong:' + TIPQ.state.order] = 0;
+      tqSaveNow();
+      tqCloseSheet();
+      tqLoadCard();
+      return;
+    }
+    var od = t && t.closest ? t.closest('[data-tqorder]') : null;
+    if (od) {
+      TIPQ.state.order = od.getAttribute('data-tqorder');
+      tqSaveNow();
+      tqCloseSheet();
+      tqLoadCard();
+      return;
+    }
+    var rs = t && t.closest ? t.closest('[data-tqreset]') : null;
+    if (rs) {
+      if (!confirm('암기팁 빈칸의 진도와 맞힌·틀린 기록을 지울까요? (단어장 본체의 ✅·★는 그대로예요)')) return;
+      TIPQ.state = tqBlankState();
+      tqSaveNow();
+      tqCloseSheet();
+      tqLoadCard();
+    }
+  });
 }
 
 /* ---------- 시작 ---------- */

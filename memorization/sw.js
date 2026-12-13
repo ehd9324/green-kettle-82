@@ -81,8 +81,11 @@
  *   ★ 안 외워지는 단어(state.star, 0번 — 그대로). 세 칸 모두 일반 복습·새 단어·빠른 퀴즈·먼저 외우기 풀에서 빠지고,
  *   각 칸에서만 따로 공부해요. 🕹 두 칸(★·📕)에서 공부하다 '안다'를 누르면 ✅ 아는 단어로 옮겨져요.
  *   바뀐 뒤 '안다'로 복습·문제에서 바로 빠지고, '모른다'는 📕 모르는 단어 칸에 담겨요.
+ * v55는 홈 '학습 도구'에 🧩 암기팁 빈칸(tips.json, 6,808개)을 넣었어요 —
+ *   암기팁 문장의 뜻 자리를 직접 채우고, 안다(9)·모른다(0)로 본체의 ✅·★ 칸에 바로 담겨요.
+ *   채점은 넉넉하게(뜻 조각·어간·비슷한 말 인정, 흔한 말·반의어는 제외).
  */
-var CACHE = 'memapp-v54';
+var CACHE = 'memapp-v55';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
@@ -134,7 +137,7 @@ function isFresh(request) {
   if (request.mode === 'navigate') return true;
   var p = '';
   try { p = new URL(request.url).pathname; } catch (e) { return false; }
-  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|confusables\.json|prefixes\.json|idioms\.json)$/.test(p);
+  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|confusables\.json|prefixes\.json|idioms\.json|tips\.json)$/.test(p);
 }
 
 self.addEventListener('fetch', function (e) {

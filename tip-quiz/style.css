@@ -242,3 +242,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;background:none;borde
   .card{padding:18px 18px 14px}
   .btn{height:48px}
 }
+
+/* 정답 공개 — 비슷한 말 줄 */
+.fbRight .syn{flex:0 0 100%;margin-top:6px;color:#5B6673;font-size:13.5px;font-weight:500;line-height:1.55}
+.fbRight .syn b{color:#232A33;font-weight:700;font-family:Georgia,"Times New Roman",serif}
