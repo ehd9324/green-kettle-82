@@ -5871,7 +5871,8 @@ function renderPreCard() {
   /* 이미 완전 외움으로 뺀 단어(state.known)는 이번 세션 카드에 남아 있어도 건너뛰어요 */
   while (pre.idx < pre.cards.length) {
     var skipCard = pre.cards[pre.idx];
-    if (skipCard && isKnown(String((skipCard.word || {}).w || '').toLowerCase())) { pre.idx++; continue; }
+    var sk = String((skipCard && skipCard.word && skipCard.word.w) || '').toLowerCase();
+    if (sk && (isKnown(sk) || isStarred(sk) || isUnknownBoxed(sk))) { pre.idx++; continue; }
     break;
   }
   if (pre.idx >= pre.cards.length) { renderPreDone(false); return; }
@@ -8626,3 +8627,91 @@ window.renderUniInfo = function () {
   });
   el('app').innerHTML = html;
 };
+
+
+/* ---------- 🎧 집중 브금 (가사 없는 오프라인 Web Audio: 끄기 → 빗소리 → 로파이) ---------- */
+(function () {
+  var mode = 0; // 0: off, 1: rain, 2: lofi
+  var ctx = null, master = null, timer = null, noiseSrc = null;
+  function getCtx() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0.22;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function stopAll() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (noiseSrc) { try { noiseSrc.stop(); noiseSrc.disconnect(); } catch (e) {} noiseSrc = null; }
+  }
+  function startRain() {
+    var c = getCtx(); if (!c) return;
+    var bufSize = c.sampleRate * 2;
+    var buf = c.createBuffer(1, bufSize, c.sampleRate);
+    var data = buf.getChannelData(0);
+    var lastOut = 0;
+    for (var i = 0; i < bufSize; i++) {
+      var white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 1.8;
+    }
+    var src = c.createBufferSource();
+    src.buffer = buf; src.loop = true;
+    var filter = c.createBiquadFilter();
+    filter.type = 'lowpass'; filter.frequency.value = 650;
+    var g = c.createGain(); g.gain.value = 0.45;
+    src.connect(filter); filter.connect(g); g.connect(master);
+    src.start();
+    noiseSrc = src;
+  }
+  function startLofi() {
+    var c = getCtx(); if (!c) return;
+    var chords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [196.00, 246.94, 293.66, 349.23]  // G7
+    ];
+    var step = 0;
+    function playChord() {
+      if (mode !== 2 || !ctx) return;
+      var ch = chords[step % chords.length];
+      step++;
+      var now = ctx.currentTime;
+      ch.forEach(function (freq, idx) {
+        var osc = ctx.createOscillator();
+        var g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+        g.gain.setValueAtTime(0.0001, now + idx * 0.06);
+        g.gain.linearRampToValueAtTime(0.06, now + idx * 0.06 + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+        osc.connect(g); g.connect(master);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + 2.7);
+      });
+    }
+    playChord();
+    timer = setInterval(playChord, 2600);
+  }
+  function updateBtn() {
+    var b = document.getElementById('btn-bgm');
+    if (!b) return;
+    b.textContent = mode === 0 ? '🎧' : (mode === 1 ? '🌧️' : '🎹');
+    b.style.background = mode === 0 ? '' : 'rgba(49,130,246,0.12)';
+  }
+  window.toggleFocusBgm = function () {
+    mode = (mode + 1) % 3;
+    stopAll();
+    if (mode === 1) { startRain(); toast('🌧️ 집중 빗소리 ON'); }
+    else if (mode === 2) { startLofi(); toast('🎹 집중 로파이 멜로디 ON (가사 없음)'); }
+    else { toast('🎧 집중 브금 OFF'); }
+    updateBtn();
+  };
+})();
