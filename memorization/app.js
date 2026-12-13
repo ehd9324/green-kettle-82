@@ -3689,7 +3689,8 @@ function quizAnswer(i) {
   });
   var answerHtml = q.kind === 'mean' ? sensesHtml(q.entry) : (answerWordHtml(q.entry.w) + sensesHtml(q.entry));
   var fb = el('fb');
-  fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml, quizExplain(q, picked));
+  fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml,
+    quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : ''));
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -3786,7 +3787,8 @@ function quizSubmitTyped(dontKnow) {
   else { quiz.wrong.push({ kind: q.kind, key: q.key }); recordFail(q.key, now); saveState(state); }
   var body = quizExplain(q, null, ok ? '' : typed);
   var answerHtml = q.kind === 'write' ? sensesHtml(entry) : (answerWordHtml(entry.w) + sensesHtml(entry));
-  el('fb').innerHTML = feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), answerHtml, body);
+  el('fb').innerHTML = feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), answerHtml,
+    body + (ok ? exampleBlockHtml(entry) : ''));
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -8037,7 +8039,7 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   TIPQ.state.hist[it.i] = 1;
   tqSave();
   tqFillBlank('ok', tqPrimaryMean(it) || typed);
-  tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), tqSynHtml(entry)));
+  tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
