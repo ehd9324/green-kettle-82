@@ -1916,6 +1916,7 @@ function renderHome() {
   html += '<p class="menu-k">진도 백업</p>';
   html += menuRow('export', ICON.out, '내보내기', '');
   html += menuRow('import', ICON.inn, '가져오기', '');
+  html += menuRow('noti', '🔔', '시간 알림 켜기', '9:30 · 11:00 · 12:30 · 14:00 · 19:00 · 21:00');
   html += menuRow('reset', ICON.reset, '처음부터 다시', '진도 전부 지우기', 'danger');
   html += '</div>';
   html += '<input type="file" id="import-file" accept=".json,application/json" class="hidden">';
@@ -1928,6 +1929,47 @@ function renderHome() {
 
 /* 설정(난이도·목표·순서·퀴즈)을 바꿔 다시 그릴 때는 보던 자리를 그대로 두어요.
  * 렌더할 때마다 맨 위로 튀면 '눌러도 안 바뀐 것처럼' 보이기 때문이에요. */
+/* ---------- ⏰ 시간 알림 (앱을 열어 둔 동안) ---------- */
+var NOTI_TIMES = ['09:30', '11:00', '12:30', '14:00', '19:00', '21:00'];
+var NOTI_MSG = {
+  '09:30': '오늘 200개 시작할 시간이에요',
+  '11:00': '오전 몫 끝! 200개 더 가요',
+  '12:30': '점심 전 마지막 200개',
+  '14:00': '복습 시간이에요 — 오늘 틀린 것부터',
+  '19:00': '저녁 200개 시작해요',
+  '21:00': '마지막 200개, 지금 시작하면 10시 반에 끝나요'
+};
+var NOTI_FIRED = {};
+function notiBeep() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var c = new AC(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.frequency.value = 880; g.gain.value = 0.05;
+    o.start(); o.stop(c.currentTime + 0.18);
+  } catch (e) {}
+}
+function notiTick() {
+  var d = new Date();
+  var hhmm = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  if (NOTI_TIMES.indexOf(hhmm) === -1) return;
+  var key = todayStr() + ' ' + hhmm;
+  if (NOTI_FIRED[key]) return;
+  NOTI_FIRED[key] = 1;
+  var body = NOTI_MSG[hhmm] || '단어 외울 시간이에요';
+  try {
+    if (window.Notification && Notification.permission === 'granted') {
+      new Notification('📚 단어 외우기', { body: body, tag: key });
+      notiBeep();
+      return;
+    }
+  } catch (e) {}
+  toast('⏰ ' + body);
+  notiBeep();
+}
+setInterval(notiTick, 20000);
+
 function renderHomeKeepScroll() {
   var y = 0;
   try { y = window.scrollY || window.pageYOffset || 0; } catch (e) {}
@@ -1967,6 +2009,18 @@ function bindHome() {
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
       else if (act === 'import') { var f = el('import-file'); if (f) f.click(); }
+      else if (act === 'noti') {
+        if (window.Notification && Notification.permission !== 'granted') {
+          Notification.requestPermission().then(function (r) {
+            toast(r === 'granted' ? '🔔 시간 알림을 켰어요 — 앱을 열어 두면 그때 알려 드려요'
+                                  : '알림이 막혀 있어요. 앱 열어 둔 동안은 화면에 띄울게요');
+          });
+        } else if (window.Notification) {
+          toast('이미 켜져 있어요 — 앱을 열어 두면 그때 알려 드려요');
+        } else {
+          toast('이 브라우저는 알림을 지원 안 해서, 앱 열어 둔 동안 화면에 띄울게요');
+        }
+      }
       else if (act === 'reset') {
         if (confirm('지금까지의 진도를 모두 지우고 처음부터 시작할까요? 되돌릴 수 없어요.')) {
           state = blankState(); saveState(state); renderHome();

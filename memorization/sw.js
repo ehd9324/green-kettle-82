@@ -95,7 +95,7 @@
  *   암기팁 문장의 뜻 자리를 직접 채우고, 안다(9)·모른다(0)로 본체의 ✅·★ 칸에 바로 담겨요.
  *   채점은 넉넉하게(뜻 조각·어간·비슷한 말 인정, 흔한 말·반의어는 제외).
  */
-var CACHE = 'memapp-v153';
+var CACHE = 'memapp-v154';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
