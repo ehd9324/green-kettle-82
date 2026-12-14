@@ -737,7 +737,7 @@ function loadState() {
   } catch (e) {}
   return blankState();
 }
-function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false); }
+function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false); try { goalMilestoneTick(); } catch (e) {} }
 /* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 안드로이드) ================= */
 var CLOUD_SYNC_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a26fbd408e1adc';
 var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
@@ -1940,6 +1940,28 @@ var NOTI_MSG = {
   '21:00': '마지막 200개, 지금 시작하면 10시 반에 끝나요'
 };
 var NOTI_FIRED = {};
+/* ---------- 🎉 목표 돌파 (30% · 60% · 100%) ---------- */
+function goalMilestoneTick() {
+  try {
+    var goal = (state && state.newPerDay) || 100;
+    var done = todayDoneCount();
+    if (!goal) return;
+    var pct = done / goal;
+    var lvl = pct >= 1 ? 3 : pct >= 0.6 ? 2 : pct >= 0.3 ? 1 : 0;
+    var key = 'memapp.milestone.' + todayStr();
+    var prev = parseInt(localStorage.getItem(key) || '0', 10) || 0;
+    if (lvl <= prev) return;
+    localStorage.setItem(key, String(lvl));
+    var msg = lvl === 3 ? '🎉 100% 돌파! 오늘 ' + goal + '개 채웠어요'
+            : lvl === 2 ? '🔥 60% 돌파! ' + done + '개 — 절반 넘었어요'
+            : '⚡ 30% 돌파! ' + done + '개';
+    toast(msg);
+    notiBeep();
+    try {
+      if (window.Notification && Notification.permission === 'granted') new Notification('📚 단어 외우기', { body: msg });
+    } catch (e) {}
+  } catch (e) {}
+}
 function notiBeep() {
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
