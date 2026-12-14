@@ -8080,6 +8080,8 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   tqFreezeIfIme(tqInput());
   TIPQ.phase = 'right';
   TIPQ.state.hist[it.i] = 1;
+  /* 맞힌 것도 오늘의 진도로 남겨요 — 10분 뒤·하루 뒤·사흘 뒤 복습이 잡히게 */
+  try { recordSuccess(it.w.toLowerCase(), new Date()); } catch (e) {}
   tqSave();
   tqFillBlank('ok', tqPrimaryMean(it) || typed);
   tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry)));
@@ -8244,6 +8246,7 @@ function tqKnow() {
   tqSnapshotUndo();
   var it = TIPQ.cur, entry = tqEntry(it);
   markKnown(it.w.toLowerCase());
+  ensureProg(it.w.toLowerCase());   /* 오늘 새 단어로 친다 — 하루 목표에 잡히게 */
   TIPQ.state.hist[it.i] = 1;
   tqSaveNow();
   toast('✅ 아는 단어로 옮겼어요 · ' + it.w);
