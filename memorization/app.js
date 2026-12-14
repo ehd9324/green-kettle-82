@@ -7530,7 +7530,8 @@ function tqPaint(focusNow) {
   else motiv = '🎯 기출 빈출 단어 우선 정렬 · 첫 단어부터 가볍게 시작해요!';
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
 function isTqTouch() {
-  try { return localStorage.getItem('memapp.tqTouch') === '1'; } catch (e) { return false; }
+  /* 손쉬운 사용이 기본이에요 — 보기를 눌러도 되고, 빈칸을 누르면 키보드로 쳐도 돼요. */
+  return true;
 }
 function setTqTouch(on) {
   try { localStorage.setItem('memapp.tqTouch', on ? '1' : '0'); } catch (e) {}
@@ -7569,7 +7570,6 @@ function tqBuildChoices(it) {
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
     + '<button class="kind" type="button" id="tq-deck">' + esc(def.short) + ' ▾</button>'
-    + '<button class="kind' + (touchOn ? ' blue' : '') + '" type="button" id="tq-touch-toggle" aria-pressed="' + (touchOn ? 'true' : 'false') + '">' + (touchOn ? '👆 터치 모드 ON' : '⌨️ 터치로 풀기') + '</button>'
     + (it.t === 'f' ? '<span class="kind">어원 카드</span>' : '') + '</div>';
   html += '<div class="word-row"><span class="word' + tqWordSizeClass(it.w) + '" id="tq-word">' + esc(it.w) + '</span>'
     + speakBtn(it.w) + '</div>';
