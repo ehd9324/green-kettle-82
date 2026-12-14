@@ -7684,6 +7684,9 @@ function tqPaint(focusNow) {
   else if (td >= 30) motiv = '✨ 오늘 ' + td + '단어 완료! 기출 핵심부터 차근차근 정복 중';
   else if (td > 0) motiv = '🔥 오늘 ' + td + '단어째 · 기출 빈출 단어부터 정복해 봐요!';
   else motiv = '🎯 기출 빈출 단어 우선 정렬 · 첫 단어부터 가볍게 시작해요!';
+  /* 오늘 몇 개 했는지 항상 보이게 */
+  var goalN2 = (state && state.newPerDay) || 700;
+  motiv = '오늘 <b>' + td + '</b> / ' + goalN2 + '개 · ' + motiv;
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
 function tqBuildChoices(it) {
   var ans = String(it.x || '').trim();
