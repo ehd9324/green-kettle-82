@@ -424,6 +424,37 @@
   /* 항목 4개짜리 세그먼트(회화 종류)는 좁은 화면에서 2×2, 넓은 화면에서 한 줄 */
   .seg.quad button { flex: 0 0 calc(50% - 2px); }
   @media (min-width: 700px) { .seg.quad button { flex: 1 1 0; } }
+  /* ---------- 📐 문법 화면 (12테마 · 어법 127제 · 전치사 짝맞추기) ---------- */
+  .gr-rule { margin-bottom: 13px; }
+  .gr-rule:last-child { margin-bottom: 2px; }
+  .gr-rule-h { font-size: 13.5px; font-weight: 800; color: var(--blue); margin-bottom: 3px; letter-spacing: -0.01em; }
+  .gr-rule-b { font-size: 13.5px; line-height: 1.58; color: var(--text); }
+  .gr-ex {
+    margin-top: 7px; padding: 9px 11px; border-radius: 10px;
+    background: var(--surface-2); border-left: 3px solid var(--blue);
+    font-family: var(--serif); font-size: 14.5px; line-height: 1.55; color: var(--text);
+  }
+  .gr-tr { margin-top: 5px; font-size: 12.8px; line-height: 1.55; color: var(--text-2); }
+  .gr-pair { padding: 10px 2px; border-top: 1px solid var(--line); }
+  .gr-pair:first-child { border-top: 0; }
+  .gr-pair-w { font-family: var(--serif); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .gr-pair-k { font-size: 13.5px; color: var(--text-2); margin-top: 1px; }
+  .gr-pair-n { font-size: 12.3px; color: var(--text-3); margin-top: 3px; line-height: 1.45; }
+  .gr-q { font-family: var(--serif); font-size: 17px; font-weight: 600; line-height: 1.65; margin: 0 0 14px; }
+
+  /* 먼저 외우기 앞면 하단 바 — 📕 모름 / 뒤집기 / ✅ 아는 단어 3칸 */
+  .prebar3 { display: grid; grid-template-columns: 1fr 1.32fr 1fr; gap: 8px; }
+  .prebar3 button {
+    min-height: 54px; padding: 0 6px; border-radius: 14px; border: 1px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-family: var(--sans); font-size: 13.5px; font-weight: 700; letter-spacing: -0.03em;
+  }
+  .prebar3 .p3-no { background: var(--red-weak); color: var(--red); border-color: rgba(240, 68, 82, .26); }
+  .prebar3 .p3-yes { background: var(--green-weak); color: var(--green); border-color: rgba(11, 170, 106, .26); }
+  .prebar3 .p3-flip { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .prebar3 .rk { font-size: 10px; font-weight: 700; opacity: .6; letter-spacing: 0; }
+  .prebar3 button:active { filter: brightness(.97); }
+
 
   /* ---------- 버튼 ---------- */
   button {
@@ -1176,6 +1207,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=230"></script>
+<script src="app.js?v=231"></script>
 </body>
 </html>
