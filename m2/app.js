@@ -9569,7 +9569,8 @@ window.renderUniInfo = function () {
       if (curId === 'off') return;
       if (!a.currentTime && a.paused) toast('🎧를 한 번 더 눌러 주세요');
     }, 1200);
-    load(list[0]).then(play);
+    /* 첫 곡은 클릭(사용자 제스처) 안에서 바로 재생해야 모바일이 막지 않아요 */
+    play(list[0]);
   }
   function bgmPlayerEl() {
     if (!BGM.el) {
