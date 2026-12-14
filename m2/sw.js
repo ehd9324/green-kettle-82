@@ -111,7 +111,7 @@
  *   먼저 외우기 앞면 하단 바는 📕 모름(0) / 뒤집어서 뜻 보기 / ✅ 아는 단어(9) 3칸으로 바꾸고,
  *   카드 안에 중복으로 있던 '완전 외움 · 제외' 버튼과 옛 안내 문구를 정리했어요.
  */
-var CACHE = 'tm-memo-v235-m2';
+var CACHE = 'tm-memo-v236-m2';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
