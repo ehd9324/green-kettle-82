@@ -8497,7 +8497,19 @@ function boot() {
   });
   if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('popstate', onPopState);
 
-  var wordsP = fetch('words.json').then(function (r) { return r.json(); });
+  /* words.json은 한 번 실패해도 세 번까지 다시 받아요 (캐시가 어긋난 순간에 대비) */
+  function fetchRetry(url, tries) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).catch(function (e) {
+      if (tries <= 1) throw e;
+      return new Promise(function (res) { setTimeout(res, 700); }).then(function () {
+        return fetchRetry(url, tries - 1);
+      });
+    });
+  }
+  var wordsP = fetchRetry('words.json', 3);
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
   var confP = fetch('confusables.json').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
