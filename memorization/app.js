@@ -2899,30 +2899,44 @@ function renderClusterCards(id) {
   if (qb) qb.addEventListener('click', renderClusterList);
   var ab = el('app').querySelector('[data-act="ab-one"]');
   if (ab) ab.addEventListener('click', function () { startABQuiz(id); });
-  showActionBar(CLUI.idx + 1 >= list.length ? '목록으로 →' : '다음 →', function () {
-    if (CLUI.idx + 1 >= list.length) { renderClusterList(); return; }
+  var last = CLUI.idx + 1 >= list.length;
+  clearActionBar();
+  var bar = document.createElement('div');
+  bar.className = 'actionbar';
+  bar.id = 'actionbar';
+  bar.innerHTML = '<div class="inner">'
+    + '<div style="display:flex;gap:8px;align-items:stretch">'
+    + '<button class="btn-secondary" type="button" id="cl-prev" style="flex:0 0 72px;margin:0">←</button>'
+    + '<button class="cta" type="button" id="cl-next" style="flex:1">' + (last ? '목록으로 →' : '다음 →') + '</button>'
+    + '</div><p class="kbd-hint bar-hint"><kbd>Space</kbd> / <kbd>Enter</kbd> 다음</p></div>';
+  document.body.appendChild(bar);
+  document.body.classList.add('has-bar');
+  var nextFn = function () {
+    if (last) { renderClusterList(); return; }
     CLUI.idx++;
     renderClusterCards(id);
+  };
+  UI.nextFn = nextFn;
+  el('cl-next').addEventListener('click', nextFn);
+  el('cl-prev').addEventListener('click', function () {
+    if (CLUI.idx <= 0) { renderClusterList(); return; }
+    CLUI.idx--;
+    renderClusterCards(id);
   });
-  var old = el('actionbar');
-  if (old) {
-    var prev = document.createElement('button');
-    prev.className = 'btn-secondary';
-    prev.type = 'button';
-    prev.textContent = '←';
-    prev.style.cssText = 'flex:0 0 72px;margin:0';
-    prev.addEventListener('click', function () {
-      if (CLUI.idx <= 0) { renderClusterList(); return; }
-      CLUI.idx--;
-      renderClusterCards(id);
-    });
-    old.querySelector('.inner').insertBefore(prev, old.querySelector('.inner').firstChild);
-  }
 }
 
 /* ---------- 🔍 A vs B 비교 퀴즈 (같은 묶음 안 두 단어 2지선다) ---------- */
 var AB = null;
 var AB_SKIP = { worsen: 1 };   /* 약화 쌍은 내지 않아요 */
+/* 두 뜻이 사실상 같은가 — '악화시키다'와 '악화되다'처럼 어간이 같으면 비교 문제로 내지 않아요 */
+function abStem(s) {
+  return String(s || '').replace(/[\s~∼]/g, '').replace(/(하게 하다|시키다|하다|되다|한|된|인|운|는)$/, '');
+}
+function abTooClose(a, b) {
+  var x = abStem(a), y = abStem(b);
+  if (!x || !y) return true;
+  return x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1;
+}
 function abPool(onlyId) {
   var qs = [];
   CLUSTERS.forEach(function (c) {
@@ -2931,8 +2945,8 @@ function abPool(onlyId) {
     for (var i = 0; i < list.length; i++) {
       for (var j = i + 1; j < list.length; j++) {
         var a = list[i], b = list[j];
-        if (String(a.mean) === String(b.mean)) continue;
         if (onlyId && c.id !== onlyId) continue;
+        if (abTooClose(a.mean, b.mean)) continue;
         qs.push({ c: c, a: a, b: b });
       }
     }
@@ -2941,6 +2955,7 @@ function abPool(onlyId) {
 }
 function startABQuiz(onlyId) {
   var pool = shuffle(abPool(onlyId));
+  if (!pool.length && onlyId) pool = shuffle(abPool(''));   /* 이 묶음에 낼 문제가 없으면 전체에서 */
   if (!pool.length) { toast('낼 수 있는 비교 문제가 없어요'); return; }
   AB = { qs: pool.slice(0, Math.min(10, pool.length)), i: 0, correct: 0, answered: false };
   renderABQuestion();
