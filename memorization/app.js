@@ -5915,6 +5915,8 @@ function isAssocKey(e) {
  * 연상(entry.assoc) 하나만 보여 줘요. 정답(mean)·어원(tip)·파생어·예문·평가 버튼은 절대 같이 나오지 않아요. */
 /* 암기팁 속 뜻 단어를 가려요 — 정답 맞추기 전 스포 방지 */
 function maskMeaningInAssoc(entry, a) {
+  /* 설명만 있는 항목(소리 표기 없이 정의로 끝나는 긴 문장)은 그대로 둬요 */
+  if (a.indexOf('(') === -1 && a.length >= 25 && /(이다|한다|된다|현상|학문|질환|장애|공포증)\.?$/.test(a.trim())) return a;
   var senses = [entry && entry.mean].concat((entry && entry.ms) || []);
   var cands = {};
   senses.forEach(function (m) {
