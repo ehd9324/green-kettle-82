@@ -1134,6 +1134,18 @@
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=164"></script>
+<script>
+/* 부팅 중 스크립트 오류가 나면 화면에 원인을 보여 줘요 */
+window.addEventListener('error', function (ev) {
+  try {
+    var m = document.querySelector('main');
+    if (m && m.textContent.indexOf('불러오는 중') >= 0) {
+      m.innerHTML = '<section class="card"><p class="h2">JS 오류</p><p class="muted">'
+        + String(ev.message || '') + ' (line ' + String(ev.lineno || '') + ')</p></section>';
+    }
+  } catch (e) {}
+});
+</script>
+<script src="app.js?v=165"></script>
 </body>
 </html>
