@@ -1,0 +1,8 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>ping</title>
+<body style="font:16px -apple-system,sans-serif;padding:20px">
+<h3>데이터 확인</h3><pre id="o">시작…</pre>
+<script>
+var o=document.getElementById('o'), t0=Date.now();
+function log(s){o.textContent += "\n"+s;}
+fetch('words.json').then(function(r){log('HTTP '+r.status);return r.text();}).then(function(t){log('bytes '+t.length);try{var j=JSON.parse(t);log('parsed '+j.length);}catch(e){log('PARSE ERR '+e.message);}}).catch(function(e){log('ERR '+e.message);}).then(function(){log('done in '+((Date.now()-t0)/1000).toFixed(1)+'s');});
+</script>
