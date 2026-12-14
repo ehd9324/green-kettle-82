@@ -6538,13 +6538,11 @@ function prePool() {
   return out;
 }
 function startPreFromToday() {
-function startPreFromHome() {
   var entries = prePool().slice(0, preCountWanted());
   if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
   startPreStudy(entries, { label: '기출 빈출 순', source: 'word', back: renderHome });
 }
 function startPreFromStart() {
-function startPreFresh() {
   var today = todayStr();
   var sorted = WORDS.slice().sort(function (a, b) {
     var sa = wordExamPriorityScore(a), sb = wordExamPriorityScore(b);
