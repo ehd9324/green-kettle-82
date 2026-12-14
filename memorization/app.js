@@ -8485,6 +8485,12 @@ function tqAnsList(it) {
     for (var j = 0; j < parts.length; j++) push(parts[j]);
   }
   var entry = tqEntry(it);
+  /* v198: 카드에 보이는 새 대표 뜻(mean)·다른 뜻(ms)도 정답으로 인정해요.
+   * 뜻 표기를 다듬어도 빈칸 채점이 예전 뜻에 묶여 있지 않게. */
+  if (entry) {
+    push(entry.mean);
+    (entry.ms || []).forEach(function (m) { push(m); });
+  }
   var syn = (entry && entry.syn) || [];
   for (var k = 0; k < syn.length; k++) {
     var p = syn[k];
@@ -8503,6 +8509,9 @@ function tqShake() {
  * 예) 빈칸이 '신중하게 걷는다'여도 정답은 '신중하게'로 보여요. */
 function tqPrimaryMean(it) {
   if (!it) return '';
+  /* v198: 정답 표시도 카드의 대표 뜻과 같은 말로 — 빈칸 정답(x)이 옛 표기여도 카드와 어긋나지 않게 */
+  var we = tqEntry(it);
+  if (we && we.mean) return String(we.mean);
   var src = String(it.ans || it.mean || '');
   var first = String(src).split(/[,·／\/;]/)[0] || '';
   first = first.replace(/\([^)]*\)/g, ' ').replace(/[\[\]{}]/g, ' ').trim();
