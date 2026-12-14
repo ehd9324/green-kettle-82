@@ -2879,6 +2879,22 @@ function abTooClose(a, b) {
   if (!x || !y) return true;
   return x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1;
 }
+function abIsSynonymPair(a, b) {
+  var aw = String(a.w || '').toLowerCase(), bw = String(b.w || '').toLowerCase();
+  var asyn = (a.syn || []).map(function (s) { return String(s[0] || '').toLowerCase(); });
+  var bsyn = (b.syn || []).map(function (s) { return String(s[0] || '').toLowerCase(); });
+  if (asyn.indexOf(bw) !== -1 || bsyn.indexOf(aw) !== -1) return true;
+  var ameans = [a.mean].concat(a.ms || []).concat((a.syn || []).map(function (s) { return s[1] || ''; }));
+  var bmeans = [b.mean].concat(b.ms || []).concat((b.syn || []).map(function (s) { return s[1] || ''; }));
+  for (var i = 0; i < ameans.length; i++) {
+    if (!ameans[i]) continue;
+    for (var j = 0; j < bmeans.length; j++) {
+      if (!bmeans[j]) continue;
+      if (abTooClose(ameans[i], bmeans[j])) return true;
+    }
+  }
+  return false;
+}
 function abPool(onlyId) {
   var qs = [];
   CLUSTERS.forEach(function (c) {
@@ -2889,6 +2905,7 @@ function abPool(onlyId) {
         var a = list[i], b = list[j];
         if (onlyId && c.id !== onlyId) continue;
         if (abTooClose(a.mean, b.mean)) continue;
+        if (abIsSynonymPair(a, b)) continue;
         qs.push({ c: c, a: a, b: b });
       }
     }
@@ -2950,7 +2967,7 @@ function answerAB(i) {
   var box = el('fb');
   if (box) {
     box.innerHTML = '<div class="fb-card ' + (ok ? 'good' : 'bad') + '">'
-      + '<p class="fb-title">' + (ok ? '맞았어요' : '아쉬워요') + '</p>'
+      + '<p class="fb-title">' + (ok ? '✅ 맞았어요!' : '❌ 아쉬워요') + '</p>'
       + abWordLine(AB.cur.ask) + abWordLine(AB.cur.other) + '</div>';
   }
   showActionBar(AB.i + 1 >= AB.qs.length ? '결과 보기 →' : '다음 →', function () {
