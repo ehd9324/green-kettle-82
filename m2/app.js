@@ -9339,9 +9339,7 @@ window.renderUniInfo = function () {
     { id: 'morning', icon: '☀️', label: '아침 힘내기 (5곡)', type: 'list', srcs: ['bgm/morning_1.mp3','bgm/morning_2.mp3','bgm/morning_3.mp3','bgm/morning_4.mp3','bgm/morning_5.mp3'] },
     { id: 'deep', icon: '🎯', label: '딥 집중 (5곡)', type: 'list', srcs: ['bgm/deep_1.mp3','bgm/deep_2.mp3','bgm/deep_3.mp3','bgm/deep_4.mp3','bgm/deep_5.mp3'] },
     { id: 'chill', icon: '🎵', label: '기분 좋은 브금 (7곡)', type: 'list', srcs: ['bgm/happy_1.mp3','bgm/happy_2.mp3','bgm/happy_3.mp3','bgm/happy_4.mp3','bgm/happy_5.mp3','bgm/happy_6.mp3','focus_bgm.mp3'] },
-    { id: 'mozart', icon: '🎼', label: '모차르트 조용한 피아노 (2곡)', type: 'list', srcs: ['bgm/mozart_1.mp3','bgm/mozart_2.mp3'] },
-    { id: 'classic', icon: '🎹', label: '쇼팽 녹턴 (4곡)', type: 'list', srcs: ['bgm/classic_1.mp3','bgm/classic_2.mp3','bgm/classic_3.mp3','bgm/classic_4.mp3'] },
-    { id: 'vivaldi', icon: '🌦️', label: '비발디 사계 (4곡)', type: 'list', srcs: ['bgm/vivaldi_spring.mp3','bgm/vivaldi_summer.mp3','bgm/vivaldi_autumn.mp3','bgm/vivaldi_winter.mp3'] },
+    { id: 'classic', icon: '🎼', label: '클래식 (10곡)', type: 'list', srcs: ['bgm/mozart_1.mp3','bgm/mozart_2.mp3','bgm/classic_1.mp3','bgm/classic_2.mp3','bgm/classic_3.mp3','bgm/classic_4.mp3','bgm/vivaldi_spring.mp3','bgm/vivaldi_summer.mp3','bgm/vivaldi_autumn.mp3','bgm/vivaldi_winter.mp3'] },
     { id: 'evening', icon: '🌙', label: '하루 마무리 (5곡)', type: 'list', srcs: ['bgm/evening_1.mp3','bgm/evening_2.mp3','bgm/evening_3.mp3','bgm/evening_4.mp3','bgm/evening_5.mp3'] },
     { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
     { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
@@ -9448,6 +9446,8 @@ window.renderUniInfo = function () {
   function stopBgmAudio() {
     if (BGM.timer) { clearTimeout(BGM.timer); BGM.timer = null; }
     if (BGM.pre) { clearTimeout(BGM.pre); BGM.pre = null; }
+    if (BGM.el) { try { BGM.el.pause(); BGM.el.onended = null; } catch (e) {} }
+    BGM.fail = 0;
     if (BGM.src) {
       try { BGM.src.onended = null; BGM.src.stop(); } catch (e) {}
       BGM.src = null;
@@ -9507,8 +9507,10 @@ window.renderUniInfo = function () {
           loadBuf(nu).catch(function () {});
         }, Math.max(500, remainMs * 0.6));
       }).catch(function () {
-        /* 한 곡 실패하면 1초 뒤 다음 곡으로 넘어가요 */
         if (curId === 'off') return;
+        /* Web Audio가 막히는 기기(iOS 등)면 오디오 요소 방식으로 넘어가요 */
+        BGM.fail = (BGM.fail || 0) + 1;
+        if (BGM.fail >= 1) { startHtmlPlaylist(list); return; }
         BGM.timer = setTimeout(function () {
           if (curId === 'off') return;
           schedule(nextUrl(list), 0);
@@ -9517,6 +9519,44 @@ window.renderUniInfo = function () {
     }
     var first = nextUrl(list);
     schedule(first, 0);
+  }
+
+  /* 폴백: 오디오 요소 하나로 곡을 이어 재생 (Web Audio가 안 되는 기기용) */
+  function startHtmlPlaylist(list) {
+    stopBgmAudio();
+    var a = bgmPlayerEl();
+    var i = 0, nextBlob = null;
+    bgmAudio = a;
+    function load(u) {
+      return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+        .catch(function () { return u; });
+    }
+    function play(u) {
+      if (curId === 'off') return;
+      try { a.src = u; } catch (e) {}
+      window.__bgmNow = a;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { toast('재생 버튼을 한 번 더 눌러 주세요'); });
+      var nx = list[i % list.length]; i++;
+      nextBlob = null;
+      load(nx).then(function (v) { nextBlob = v; });
+    }
+    a.onended = function () {
+      if (curId === 'off') return;
+      if (nextBlob) { play(nextBlob); return; }
+      var nx = list[i % list.length]; i++;
+      load(nx).then(play);
+    };
+    load(list[0]).then(play);
+  }
+  function bgmPlayerEl() {
+    if (!BGM.el) {
+      BGM.el = new Audio();
+      BGM.el.preload = 'auto';
+      BGM.el.setAttribute('playsinline', '');
+      BGM.el.volume = 0.42;
+    }
+    return BGM.el;
   }
 
   function makeNoiseBuffer(c, seconds, brown) {
