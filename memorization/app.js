@@ -2032,6 +2032,19 @@ function renderHome() {
   /* 암기팁 집중 모드 — 맨 위에 큰 버튼 하나 */
   html += '<section class="card" style="border:1px solid rgba(10,115,201,.28)">';
   html += '<p class="card-k">암기팁 집중</p>';
+  (function () {
+    var dn = todayDoneCount(), gl = state.newPerDay || 700;
+    var pc = Math.max(0, Math.min(100, Math.round(dn / gl * 100)));
+    html += '<div style="display:flex;align-items:baseline;gap:6px;margin:2px 0 8px">'
+      + '<b style="font-size:20px">' + fmt(dn) + '</b><span class="muted" style="font-size:13px">/ ' + fmt(gl) + '개 · ' + pc + '%</span></div>';
+    html += '<div style="height:8px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden;margin-bottom:10px">'
+      + '<i style="display:block;height:100%;width:' + pc + '%;border-radius:999px;background:var(--blue)"></i></div>';
+    var mt = masteredCount(), tt = WORDS.length || 1;
+    var p2 = Math.max(0, Math.min(100, Math.round(mt / tt * 1000) / 10));
+    html += '<p class="muted" style="font-size:12.5px;margin:0 0 6px">전체 진도 · ' + fmt(mt) + ' / ' + fmt(tt) + '개 (' + p2 + '%)</p>';
+    html += '<div style="height:6px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden;margin-bottom:10px">'
+      + '<i style="display:block;height:100%;width:' + p2 + '%;border-radius:999px;background:#18b47a"></i></div>';
+  })();
   html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:6px">✍️ 암기팁 빈칸 채우기 (' + fmt(WORDS.length) + '개)</button>';
   html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
   html += '</section>';
