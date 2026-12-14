@@ -9555,7 +9555,23 @@ window.renderUniInfo = function () {
   function startHtmlPlaylist(list) {
     stopBgmAudio();
     var a = bgmPlayerEl();
-    var i = 0, nextBlob = null;
+    var i = 0, nextBlob = null, lastPlayed = null;
+    /* 한 바퀴 돌면 순서를 다시 섞어서 같은 순서로 반복되지 않게 해요 */
+    var queue = list.slice();
+    function shuffle(arr) {
+      for (var k = arr.length - 1; k > 0; k--) {
+        var j = Math.floor(Math.random() * (k + 1));
+        var tmp = arr[k]; arr[k] = arr[j]; arr[j] = tmp;
+      }
+      return arr;
+    }
+    function nextSrc() {
+      if (i >= queue.length) { queue = shuffle(list.slice()); i = 0; }
+      var v = queue[i]; i++;
+      if (queue.length > 1 && v === lastPlayed) { v = queue[i % queue.length]; i++; }
+      lastPlayed = v;
+      return v;
+    }
     bgmAudio = a;
     function load(u) {
       return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
@@ -9568,15 +9584,14 @@ window.renderUniInfo = function () {
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function (er) { toast('재생 실패: ' + ((er && er.name) || 'blocked')); });
       a.onerror = function () { toast('음원 오류 ' + ((a.error && a.error.code) || '?')); };
-      var nx = list[i % list.length]; i++;
+      var nx = nextSrc();
       nextBlob = null;
       load(nx).then(function (v) { nextBlob = v; });
     }
     a.onended = function () {
       if (curId === 'off') return;
       if (nextBlob) { play(nextBlob); return; }
-      var nx = list[i % list.length]; i++;
-      load(nx).then(play);
+      load(nextSrc()).then(play);
     };
     /* 재생이 시작되지 않았으면(자동재생 차단) 안내 */
     setTimeout(function () {
@@ -9584,7 +9599,7 @@ window.renderUniInfo = function () {
       if (!a.currentTime && a.paused) { /* 자동재생 차단은 조용히 넘어가요 */ }
     }, 1200);
     /* 첫 곡은 클릭(사용자 제스처) 안에서 바로 재생해야 모바일이 막지 않아요 */
-    play(list[0]);
+    play(nextSrc());
   }
   function bgmPlayerEl() {
     if (!BGM.el) {
