@@ -1757,6 +1757,28 @@ function renderHome() {
   var pct = Math.round(mastered / total * 1000) / 10;
 
   var html = '';
+  /* ---------- 오늘 목표 게이지 (여기서 바로 목표도 바꿔요) ---------- */
+  (function () {
+    var doneToday = todayDoneCount();
+    var goalN = state.newPerDay || 700;
+    var pctG = Math.max(0, Math.min(100, Math.round(doneToday / goalN * 100)));
+    html += '<section class="card">';
+    html += '<p class="card-k">오늘 목표</p>';
+    html += '<div style="display:flex;align-items:baseline;gap:6px;margin:2px 0 10px">'
+      + '<b style="font-size:28px;letter-spacing:-0.02em">' + fmt(doneToday) + '</b>'
+      + '<span class="muted" style="font-size:14px">/ ' + fmt(goalN) + '개 · ' + pctG + '%</span></div>';
+    html += '<div style="height:10px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden">'
+      + '<i style="display:block;height:100%;width:' + pctG + '%;border-radius:999px;background:var(--blue);transition:width .25s ease"></i></div>';
+    html += '<p class="note" style="margin:8px 0 0">' + (doneToday >= goalN
+      ? '🎉 오늘 목표 채웠어요! 남은 시간은 복습에 쓰면 좋아요.'
+      : (goalN - doneToday) + '개 남았어요.') + '</p>';
+    html += '<div class="seg answer" role="group" aria-label="하루 목표" style="margin-top:10px">';
+    [100, 300, 500, 700].forEach(function (n) {
+      html += '<button type="button" data-goal="' + n + '" aria-pressed="' + (goalN === n ? 'true' : 'false') + '">' + n + '개</button>';
+    });
+    html += '</div>';
+    html += '</section>';
+  })();
   /* 상태 배너 + 첫 화면 동기부여 배너 */
   var td = todayDoneCount();
   var kn = Object.keys(state.known || {}).length;
@@ -2086,6 +2108,13 @@ function bindHome() {
     b.addEventListener('click', function () {
       state.studyMode = b.getAttribute('data-mode');
       saveState(state); renderHomeKeepScroll();
+    });
+  });
+  el('app').querySelectorAll('[data-goal]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.newPerDay = parseInt(b.getAttribute('data-goal'), 10);
+      saveState(state); renderHomeKeepScroll();
+      toast('하루 목표 ' + state.newPerDay + '개로 바꿨어요');
     });
   });
   el('app').querySelectorAll('[data-answermode]').forEach(function (b) {
