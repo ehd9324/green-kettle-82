@@ -1757,16 +1757,6 @@ function renderHome() {
   var pct = Math.round(mastered / total * 1000) / 10;
 
   var html = '';
-  /* 홈 맨 위 — 손쉬운 사용 하나로 모든 문제가 보기 4개로 바뀌어요 */
-  html += '<section class="card">';
-  html += '<p class="card-k">답하는 방식 (전체 적용)</p>';
-  html += '<div class="seg answer" role="group" aria-label="손쉬운 사용" style="margin-top:6px">';
-  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
-  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
-  html += '</div>';
-  html += '<p class="note">' + (isTqTouch() ? '오늘 공부·빠른 퀴즈·암기팁 모두 보기 4개로 나와요.' : '직접 입력으로 나와요.') + '</p>';
-  html += '</section>';
-
   /* 상태 배너 + 첫 화면 동기부여 배너 */
   var td = todayDoneCount();
   var kn = Object.keys(state.known || {}).length;
@@ -8485,6 +8475,25 @@ function boot() {
   if (toggle) toggle.addEventListener('click', toggleTheme);
   var asBtn = el('autospeak-toggle');
   if (asBtn) { syncAutoSpeakBtn(); asBtn.addEventListener('click', toggleAutoSpeak); }
+  /* 헤더의 👆 손쉬운 사용 — 누르면 모든 문제가 보기 4개 / 직접 입력으로 */
+  (function () {
+    var eb = el('btn-easy');
+    if (!eb) return;
+    function paint() {
+      var on = isTqTouch();
+      eb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      eb.textContent = on ? '👆' : '⌨️';
+      eb.title = on ? '손쉬운 사용 켜짐 — 누르면 직접 입력으로' : '직접 입력 — 누르면 보기 4개로';
+    }
+    paint();
+    eb.addEventListener('click', function () {
+      setTqTouch(!isTqTouch());
+      paint();
+      toast(isTqTouch() ? '👆 손쉬운 사용 ON — 모든 문제가 보기 4개예요' : '⌨️ 직접 입력으로 바꿨어요');
+      if (UI.screen === 'home') renderHomeKeepScroll();
+    });
+  })();
+
   var backBtn = el('back-btn');
   if (backBtn) backBtn.addEventListener('click', goBack);
   var ddayBtn = el('dday');
