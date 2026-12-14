@@ -9041,6 +9041,7 @@ window.renderUniInfo = function () {
       if (curId === 'off') return;
       started = true;
       try { a.src = url; } catch (e) {}
+      try { window.__bgmNow = a; } catch (e2) {}
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
       var ns = srcs[i % srcs.length];
