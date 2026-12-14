@@ -2468,17 +2468,18 @@ function senseRowHtml(no, text) {
 /* 정답 뜻 — 1번(대표 뜻)과 2·3번(ms: 다른 뜻)을 같은 크기·같은 굵기로 이어서 보여 줘요.
  * 뜻이 하나뿐이면 예전처럼 번호 없이 한 줄만 나와요. */
 function sensesHtml(entry) {
+  /* 뜻은 한 줄에 '대표 뜻 · 뜻2 · 뜻3' 꼴로 이어 붙여요(화면 폭을 넘으면 자연스럽게 줄바꿈).
+   * 대표 뜻(mean)은 굵게, 나머지(ms)는 조금 옅게 — 1·2·3 번호는 쓰지 않아요. */
   if (!entry) return '';
-  var list = [entry.mean].concat((entry.ms || []).filter(function (m) { return !!m; }));
-  if (!list.length) return '';
-  var multi = list.length > 1;
-  var out = '<div class="senses">';
-  list.forEach(function (text, i) {
-    out += '<div class="sense">'
-      + (multi ? '<span class="no">' + (i + 1) + '.</span>' : '')
-      + '<span class="t">' + esc(text) + '</span></div>';
+  var mean = String(entry.mean || '').trim();
+  var rest = (entry.ms || []).filter(function (m) { return !!m; });
+  if (!mean && !rest.length) return '';
+  var out = '<div class="senses flow"><div class="sense">'
+    + '<span class="t lead">' + esc(mean) + '</span>';
+  rest.forEach(function (m) {
+    out += '<span class="sep">·</span><span class="t sub">' + esc(m) + '</span>';
   });
-  return out + '</div>';
+  return out + '</div></div>';
 }
 /* 표제어를 뜻 목록 위에 함께 보여 줄 때 */
 function answerWordHtml(word, quoted) {

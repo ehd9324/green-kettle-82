@@ -590,6 +590,12 @@
    * 번호만 조금 작고 파랗게 두어 눈에 은은하게 걸리게 했어요. (크기는 부모 글씨를 그대로 받아요) */
   .senses { display: flex; flex-direction: column; gap: 3px; }
   .senses .sense { display: flex; gap: 6px; align-items: baseline; }
+  /* v197: 뜻을 한 줄에 '대표 뜻 · 뜻2 · 뜻3'로 이어 붙여요.
+   * 대표 뜻만 굵게, 나머지는 조금 옅게 — 폭을 넘으면 그때만 자연스럽게 줄바꿈돼요. */
+  .senses.flow .sense { flex-wrap: wrap; gap: 2px 6px; }
+  .senses.flow .t.lead { flex: 0 1 auto; font-weight: 700; }
+  .senses.flow .t.sub { flex: 0 1 auto; font-weight: 500; opacity: .74; }
+  .senses.flow .sep { flex: 0 0 auto; opacity: .34; font-weight: 700; }
   .senses .no {
     flex: 0 0 auto; font-size: .72em; font-weight: 800; color: var(--blue);
     letter-spacing: 0; font-variant-numeric: tabular-nums; min-width: .95em;
@@ -1159,6 +1165,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=m3i"></script>
+<script src="app.js?v=197"></script>
 </body>
 </html>
