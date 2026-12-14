@@ -47,3 +47,26 @@ icon-maskable-512.png
 | `/diagnosis/` | 진단 도구 |
 
 각 하위 앱의 서비스워커는 그 폴더 범위(`/transfer-master/<앱>/`)에서만 동작하며, 루트 서비스워커는 건드리지 않습니다.
+
+## 🎼 배경음악 음원 출처 (memorization 앱)
+
+`/memorization/`의 집중 사운드 중 **클래식**·**잔잔한 로파이** 테마에 쓰는 음원 목록입니다.
+새로 넣은 클래식 10곡은 위키미디어 공용(Wikimedia Commons)의 연주를 64kbps 모노 mp3로 줄여 담았습니다.
+작곡가는 모두 퍼블릭 도메인이고, 아래 표기된 연주 라이선스를 따릅니다.
+
+| 곡 | 연주 | 라이선스 | 원본 |
+|---|---|---|---|
+| 짐노페디 1번 (사티) | 마이클 로크 (기타) | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_1_performed_by_Michael_Laucke.flac) |
+| 짐노페디 3번 (사티) | 마이클 로크 (기타) | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_3_performed_by_Michael_Laucke.flac) |
+| 달빛 / Clair de Lune (드뷔시) | 익명 피아노 (1905년 출판본) | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Clair_de_Lune_by_Claude_Debussy_(1905,_piano_solo).opus) |
+| 월광 소나타 1악장 (베토벤) | 폴 핏먼, Musopen | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg) |
+| G선상의 아리아 (바흐) | 미 공군 밴드 Air Force Strings | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Air_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3) |
+| 전주곡 1번 다장조 BWV 846 (바흐) | 이시자카 기미코 (피아노) | CC0 1.0 | [Commons](https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg) |
+| 아침 / Morning Mood (그리그) | Musopen Symphony Orchestra | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Musopen_-_Morning.ogg) |
+| 트로이메라이 (슈만) | Musopen | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg) |
+| 캐논 (파헬벨) | 케빈 맥클라우드 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Canon_in_D_Major_(ISRC_USUAN1100301).mp3) |
+| 왈츠 Op.39 15번 (브람스) | eldüendesüarez (피아노) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Brahms_-_Waltz_in_A-flat_Op-39_No-15_(Piano_Performance_by_eld%C3%BCendes%C3%BCarez).wav) |
+
+- `잔잔한 로파이` 6곡은 이 앱을 위해 새로 만든 곡입니다(자유롭게 사용).
+- 기존 `클래식` 10곡(모차르트·쇼팽·비발디)과 나머지 테마 곡은 이전에 넣은 음원입니다.
+- 앱 안에서도 🎧 → **음원 출처**에서 같은 목록을 볼 수 있습니다.

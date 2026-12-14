@@ -9367,7 +9367,8 @@ window.renderUniInfo = function () {
     { id: 'morning', icon: '☀️', label: '아침 힘내기 (5곡)', type: 'list', srcs: ['bgm/morning_1.mp3','bgm/morning_2.mp3','bgm/morning_3.mp3','bgm/morning_4.mp3','bgm/morning_5.mp3'] },
     { id: 'deep', icon: '🎯', label: '딥 집중 (5곡)', type: 'list', srcs: ['bgm/deep_1.mp3','bgm/deep_2.mp3','bgm/deep_3.mp3','bgm/deep_4.mp3','bgm/deep_5.mp3'] },
     { id: 'chill', icon: '🎵', label: '기분 좋은 브금 (7곡)', type: 'list', srcs: ['bgm/happy_1.mp3','bgm/happy_2.mp3','bgm/happy_3.mp3','bgm/happy_4.mp3','bgm/happy_5.mp3','bgm/happy_6.mp3','focus_bgm.mp3'] },
-    { id: 'classic', icon: '🎼', label: '클래식 (10곡)', type: 'list', srcs: ['bgm/mozart_1.mp3','bgm/mozart_2.mp3','bgm/classic_1.mp3','bgm/classic_2.mp3','bgm/classic_3.mp3','bgm/classic_4.mp3','bgm/vivaldi_spring.mp3','bgm/vivaldi_summer.mp3','bgm/vivaldi_autumn.mp3','bgm/vivaldi_winter.mp3'] },
+    { id: 'classic', icon: '🎼', label: '클래식 (20곡)', type: 'list', srcs: ['bgm/mozart_1.mp3','bgm/mozart_2.mp3','bgm/classic_1.mp3','bgm/classic_2.mp3','bgm/classic_3.mp3','bgm/classic_4.mp3','bgm/vivaldi_spring.mp3','bgm/vivaldi_summer.mp3','bgm/vivaldi_autumn.mp3','bgm/vivaldi_winter.mp3','bgm/classic2_1.mp3','bgm/classic2_2.mp3','bgm/classic2_3.mp3','bgm/classic2_4.mp3','bgm/classic2_5.mp3','bgm/classic2_6.mp3','bgm/classic2_7.mp3','bgm/classic2_8.mp3','bgm/classic2_9.mp3','bgm/classic2_10.mp3'] },
+    { id: 'lofi', icon: '🎹', label: '잔잔한 로파이 (6곡)', type: 'list', srcs: ['bgm/lofi_1.mp3','bgm/lofi_2.mp3','bgm/lofi_3.mp3','bgm/lofi_4.mp3','bgm/lofi_5.mp3','bgm/lofi_6.mp3'] },
     { id: 'evening', icon: '🌙', label: '하루 마무리 (5곡)', type: 'list', srcs: ['bgm/evening_1.mp3','bgm/evening_2.mp3','bgm/evening_3.mp3','bgm/evening_4.mp3','bgm/evening_5.mp3'] },
     { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
     { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
@@ -9754,6 +9755,8 @@ window.renderUniInfo = function () {
       h += '<button type="button" data-tid="' + t.id + '" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:none;background:' + (active ? 'rgba(49,130,246,0.12)' : 'transparent') + ';color:' + (active ? '#3182f6' : 'var(--ink,#191f28)') + ';font-size:13px;font-weight:' + (active ? '700' : '600') + ';cursor:pointer;text-align:left;">';
       h += '<span>' + t.icon + '</span><span>' + t.label + '</span></button>';
     });
+    h += '<div style="height:1px;background:var(--line,#e5e8eb);margin:6px 4px;"></div>';
+    h += '<button type="button" data-cred="1" style="width:100%;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;border:none;background:transparent;color:var(--sub,#6b7684);font-size:12px;font-weight:600;cursor:pointer;text-align:left;"><span>🎼</span><span>음원 출처</span></button>';
     p.innerHTML = h;
     document.body.appendChild(p);
     setTimeout(function () {
@@ -9772,6 +9775,51 @@ window.renderUniInfo = function () {
         selectTrack(tid);
       };
     });
+    var credBtn = p.querySelector('[data-cred]');
+    if (credBtn) credBtn.onclick = function () { p.remove(); window.showBgmCredits(); };
+  };
+
+  /* ---------- 🎼 음원 출처 (클래식 추가분은 대부분 위키미디어 공용 퍼블릭 도메인/CC0 연주) ---------- */
+  var BGM_CREDITS = [
+    ['짐노페디 1번', '에릭 사티 · 마이클 로크(기타)', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_1_performed_by_Michael_Laucke.flac'],
+    ['짐노페디 3번', '에릭 사티 · 마이클 로크(기타)', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Satie_Gymnopedie_No_3_performed_by_Michael_Laucke.flac'],
+    ['달빛(클레르 드 륀)', '드뷔시', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Clair_de_Lune_by_Claude_Debussy_(1905,_piano_solo).opus'],
+    ['월광 소나타 1악장', '베토벤 · 폴 핏먼(피아노), Musopen', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_sonata_no._14_in_c_sharp_minor_%27moonlight%27,_op._27_no._2_-_i._adagio_sostenuto.ogg'],
+    ['G선상의 아리아', '바흐 · 미 공군 밴드 Air Force Strings', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Air_-_Air_Force_Strings_-_United_States_Air_Force_Band.mp3'],
+    ['전주곡 1번 다장조 BWV 846', '바흐 · 이시자카 기미코(피아노)', 'CC0', 'https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg'],
+    ['아침(페르 귄트)', '그리그 · Musopen Symphony Orchestra', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Musopen_-_Morning.ogg'],
+    ['트로이메라이', '슈만 · Musopen', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg'],
+    ['캐논', '파헬벨 · 케빈 맥클라우드', 'CC BY 3.0', 'https://commons.wikimedia.org/wiki/File:Canon_in_D_Major_(ISRC_USUAN1100301).mp3'],
+    ['왈츠 Op.39 15번', '브람스 · eldüendesüarez(피아노)', 'CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:Brahms_-_Waltz_in_A-flat_Op-39_No-15_(Piano_Performance_by_eld%C3%BCendes%C3%BCarez).wav'],
+    ['헝가리 무곡 1번', '브람스 · 미 공군 밴드 Strolling Strings', '퍼블릭 도메인', 'https://commons.wikimedia.org/wiki/File:Hungarian_Dance_No._1_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3'],
+    ['잔잔한 로파이 1~6', '이 앱을 위해 새로 만든 곡', '', '']
+  ];
+
+  window.showBgmCredits = function () {
+    var old = document.getElementById('bgm-cred-modal');
+    if (old) { old.remove(); return; }
+    var rows = BGM_CREDITS.map(function (c) {
+      var line = '<div style="padding:7px 0;border-bottom:1px solid var(--line,#eceff2);">'
+        + '<div style="font-size:13px;font-weight:700;">' + c[0] + '</div>'
+        + '<div style="font-size:11.5px;color:var(--sub,#6b7684);line-height:1.5;">' + c[1]
+        + (c[2] ? ' · ' + c[2] : '') + '</div>'
+        + (c[3] ? '<a href="' + c[3] + '" target="_blank" rel="noopener" style="font-size:10.5px;color:#3182f6;word-break:break-all;">원본 보기</a>' : '')
+        + '</div>';
+      return line;
+    }).join('');
+    var wrap = document.createElement('div');
+    wrap.id = 'bgm-cred-modal';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:9995;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;padding:18px;';
+    wrap.innerHTML = '<div style="width:100%;max-width:420px;max-height:78vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#191f28);border-radius:18px;padding:18px 18px 10px;box-shadow:0 18px 40px rgba(0,0,0,0.25);">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
+      + '<div style="font-size:15px;font-weight:800;">🎼 음원 출처</div>'
+      + '<button type="button" id="bgm-cred-close" style="border:none;background:none;font-size:19px;line-height:1;color:var(--sub,#6b7684);cursor:pointer;">✕</button></div>'
+      + '<p style="font-size:11.5px;color:var(--sub,#6b7684);line-height:1.55;margin:0 0 6px;">새로 넣은 클래식은 위키미디어 공용의 연주를 64kbps로 줄여 담았고, 표기된 라이선스를 따릅니다. 원곡 작곡가는 모두 퍼블릭 도메인입니다.</p>'
+      + rows + '<div style="height:8px;"></div></div>';
+    wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+    document.body.appendChild(wrap);
+    var cb = document.getElementById('bgm-cred-close');
+    if (cb) cb.onclick = function () { wrap.remove(); };
   };
 })();
 
