@@ -105,7 +105,7 @@
  *   암기팁 빈칸 채점은 tips.json의 x·ans를 그대로 써서 영향받지 않아요.
  * v198은 암기팁 빈칸 채점·정답 표시가 카드의 새 뜻(mean·ms)도 함께 인정하도록 맞췄어요.
  */
-var CACHE = 'memapp-v208-m3x';
+var CACHE = 'memapp-v209-m3y';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
@@ -113,7 +113,7 @@ var CORE = [
 ];
 /* 단어 데이터: 설치 때 CORE와 함께(같은 Promise.all 안에서) 캐시해요.
  * 한 파일이 실패해도 설치는 그대로 진행되고, 다음 접속의 fetch에서 다시 받아 갱신돼요. */
-var DATA = ['words.json', 'confusables.json', 'prefixes.json', 'idioms.json'];
+var DATA = ['words.json', 'confusables.json', 'prefixes.json', 'idioms.json', 'clusters.json'];
 
 function precache(cache, file) {
   return fetch(new Request(file, { cache: 'reload' })).then(function (res) {
@@ -157,7 +157,7 @@ function isFresh(request) {
   if (request.mode === 'navigate') return true;
   var p = '';
   try { p = new URL(request.url).pathname; } catch (e) { return false; }
-  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|confusables\.json|prefixes\.json|idioms\.json|tips\.json)$/.test(p);
+  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|confusables\.json|prefixes\.json|idioms\.json|clusters\.json|tips\.json)$/.test(p);
 }
 
 self.addEventListener('fetch', function (e) {
