@@ -7960,7 +7960,7 @@ function tqBar() {
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
     + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">0</span></button>'
-    + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
+    + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700;background:#dff0ff;color:#0a73c9;border:1px solid #b9ddff"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
     + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">9</span></button>'
     + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
