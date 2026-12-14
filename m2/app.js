@@ -9721,7 +9721,7 @@ window.renderUniInfo = function () {
       else if (t.type === 'fire') startFire();
       else if (t.type === 'exam') startExamHall();
       updateBtn();
-      toast(t.icon + ' ' + t.label + (id === 'off' ? '' : ' ON'));
+      /* 토스트 없이 조용히 전환해요 */
     } catch (e) {
       toast('브금 오류: ' + ((e && e.message) || e));
     }
