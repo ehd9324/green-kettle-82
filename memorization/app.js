@@ -2193,6 +2193,10 @@ function renderHome() {
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
+    if (CLUSTERS.length) {
+      html += menuRow('clusters', '🔗', '비슷한 단어 묶음', CLUSTERS.length + '묶음 · 카드로 넘겨 보기');
+      html += menuRow('abquiz', '🔍', 'A vs B 비교 퀴즈', '같은 묶음 두 단어 2지선다');
+    }
     html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
     html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
     html += '</div>';
@@ -2325,6 +2329,8 @@ function bindHome() {
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
+      else if (act === 'clusters') renderClusterList();
+      else if (act === 'abquiz') startABQuiz();
       else if (act === 'tipquiz') renderTipQuiz();
       else if (act === 'listen') startListen();
       else if (act === 'grammar') renderGrammar();
@@ -2468,18 +2474,27 @@ function senseRowHtml(no, text) {
 /* 정답 뜻 — 1번(대표 뜻)과 2·3번(ms: 다른 뜻)을 같은 크기·같은 굵기로 이어서 보여 줘요.
  * 뜻이 하나뿐이면 예전처럼 번호 없이 한 줄만 나와요. */
 function sensesHtml(entry) {
-  /* 뜻은 한 줄에 '대표 뜻 · 뜻2 · 뜻3' 꼴로 이어 붙여요(화면 폭을 넘으면 자연스럽게 줄바꿈).
-   * 대표 뜻(mean)은 굵게, 나머지(ms)는 조금 옅게 — 1·2·3 번호는 쓰지 않아요. */
+  /* 뜻이 하나면 번호 없이 한 줄, 여럿이면 1. 대표 뜻 / 2. 뜻2 / 3. 뜻3 으로 줄을 나눠요.
+   * (비슷한 뜻도 각각 번호를 매겨요. 화면에는 앞 3줄까지만 보여 줘요.) */
   if (!entry) return '';
+  var lines = [];
   var mean = String(entry.mean || '').trim();
-  var rest = (entry.ms || []).filter(function (m) { return !!m; });
-  if (!mean && !rest.length) return '';
-  var out = '<div class="senses flow"><div class="sense">'
-    + '<span class="t lead">' + esc(mean) + '</span>';
-  rest.forEach(function (m) {
-    out += '<span class="sep">·</span><span class="t sub">' + esc(m) + '</span>';
+  if (mean) lines.push(mean);
+  (entry.ms || []).forEach(function (m) {
+    m = String(m || '').trim();
+    if (m && m !== mean && lines.indexOf(m) === -1) lines.push(m);
   });
-  return out + '</div></div>';
+  if (!lines.length) return '';
+  if (lines.length === 1) {
+    return '<div class="senses"><div class="sense"><span class="t lead">' + esc(lines[0]) + '</span></div></div>';
+  }
+  lines = lines.slice(0, 3);
+  var out = '<div class="senses">';
+  lines.forEach(function (t, i) {
+    out += '<div class="sense"><span class="no">' + (i + 1) + '.</span>'
+      + '<span class="t ' + (i === 0 ? 'lead' : 'sub') + '">' + esc(t) + '</span></div>';
+  });
+  return out + '</div>';
 }
 /* 표제어를 뜻 목록 위에 함께 보여 줄 때 */
 function answerWordHtml(word, quoted) {
@@ -2798,6 +2813,218 @@ function finishDiag(quit) {
     startKeySession(keys, { retry: true, label: '다시 풀기' });
   });
   diag = null;
+}
+
+/* ---------- 🔗 비슷한 단어 묶음 (clusters.json) ---------- */
+var CLUSTERS = [];
+var CL_BY_WORD = {};
+function clusterById(id) {
+  for (var i = 0; i < CLUSTERS.length; i++) if (CLUSTERS[i].id === id) return CLUSTERS[i];
+  return null;
+}
+function clusterOf(word) {
+  return CL_BY_WORD[String(word || '').toLowerCase()] || '';
+}
+function sameClusterAs(a, b) {
+  var ca = clusterOf(a);
+  return !!ca && ca === clusterOf(b);
+}
+function clusterEntries(c) {
+  var out = [];
+  ((c && c.members) || []).forEach(function (w) {
+    var e = BY_WORD[String(w).toLowerCase()];
+    if (e) out.push(e);
+  });
+  return out;
+}
+function renderClusterList() {
+  UI.screen = 'clusterList';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('clusterList');
+  setDday();
+  var html = '<section class="card">';
+  html += '<p class="card-k">🔗 비슷한 단어 묶음</p>';
+  html += '<p class="h2">뜻이 비슷한 단어를 모아 봐요</p>';
+  html += '<p class="muted">묶음 하나를 누르면 그 단어들만 카드로 넘겨 볼 수 있어요.</p>';
+  html += '<button class="cta" type="button" data-act="ab-start">🔍 A vs B 비교 퀴즈 (10문제)</button>';
+  html += '</section>';
+  html += '<div class="menu">';
+  CLUSTERS.forEach(function (c) {
+    var n = clusterEntries(c).length;
+    if (!n) return;
+    html += '<button class="mrow" type="button" data-cl="' + esc(c.id) + '">'
+      + '<span class="ml">' + esc(c.title) + ' <span class="cnt">' + n + '</span>'
+      + '<span class="mh" style="display:block;margin-top:2px">' + esc(clusterEntries(c).slice(0, 4).map(function (e) { return e.w; }).join(' · ')) + (n > 4 ? ' …' : '') + '</span></span>'
+      + '<span class="chev">›</span></button>';
+  });
+  html += '</div>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  el('app').innerHTML = html;
+  el('app').querySelectorAll('[data-cl]').forEach(function (b) {
+    b.addEventListener('click', function () { renderClusterCards(b.getAttribute('data-cl')); });
+  });
+  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+}
+
+var CLUI = { id: '', idx: 0 };
+function renderClusterCards(id) {
+  var c = clusterById(id);
+  if (!c) { renderClusterList(); return; }
+  var list = clusterEntries(c);
+  if (!list.length) { renderClusterList(); return; }
+  if (CLUI.id !== id) { CLUI.id = id; CLUI.idx = 0; }
+  if (CLUI.idx >= list.length) CLUI.idx = list.length - 1;
+  if (CLUI.idx < 0) CLUI.idx = 0;
+  var e = list[CLUI.idx];
+  UI.screen = 'clusterCards'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('clusterCards');
+  document.body.classList.add('cardview');
+  setDday();
+  var html = topbarHtml(CLUI.idx, list.length, 'clquit');
+  html += '<section class="card">';
+  html += '<div class="study-head"><span class="kind blue">🔗 ' + esc(c.title) + '</span>'
+    + '<button class="kind" type="button" data-act="ab-one">A vs B</button></div>';
+  html += '<div class="word-row"><span class="word' + (String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
+    + esc(e.w) + '</span>' + speakBtn(e.w) + '</div>';
+  html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
+  html += '<div class="fb-answer center">' + sensesHtml(e) + '</div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  bindSpeak();
+  var qb = el('app').querySelector('[data-act="clquit"]');
+  if (qb) qb.addEventListener('click', renderClusterList);
+  var ab = el('app').querySelector('[data-act="ab-one"]');
+  if (ab) ab.addEventListener('click', function () { startABQuiz(id); });
+  showActionBar(CLUI.idx + 1 >= list.length ? '목록으로 →' : '다음 →', function () {
+    if (CLUI.idx + 1 >= list.length) { renderClusterList(); return; }
+    CLUI.idx++;
+    renderClusterCards(id);
+  });
+  var old = el('actionbar');
+  if (old) {
+    var prev = document.createElement('button');
+    prev.className = 'btn-secondary';
+    prev.type = 'button';
+    prev.textContent = '←';
+    prev.style.cssText = 'flex:0 0 72px;margin:0';
+    prev.addEventListener('click', function () {
+      if (CLUI.idx <= 0) { renderClusterList(); return; }
+      CLUI.idx--;
+      renderClusterCards(id);
+    });
+    old.querySelector('.inner').insertBefore(prev, old.querySelector('.inner').firstChild);
+  }
+}
+
+/* ---------- 🔍 A vs B 비교 퀴즈 (같은 묶음 안 두 단어 2지선다) ---------- */
+var AB = null;
+var AB_SKIP = { worsen: 1 };   /* 약화 쌍은 내지 않아요 */
+function abPool(onlyId) {
+  var qs = [];
+  CLUSTERS.forEach(function (c) {
+    if (!onlyId && AB_SKIP[c.id]) return;
+    var list = clusterEntries(c);
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        if (String(a.mean) === String(b.mean)) continue;
+        if (onlyId && c.id !== onlyId) continue;
+        qs.push({ c: c, a: a, b: b });
+      }
+    }
+  });
+  return qs;
+}
+function startABQuiz(onlyId) {
+  var pool = shuffle(abPool(onlyId));
+  if (!pool.length) { toast('낼 수 있는 비교 문제가 없어요'); return; }
+  AB = { qs: pool.slice(0, Math.min(10, pool.length)), i: 0, correct: 0, answered: false };
+  renderABQuestion();
+}
+function renderABQuestion() {
+  if (!AB) { renderClusterList(); return; }
+  if (AB.i >= AB.qs.length) { renderABResult(); return; }
+  UI.screen = 'abQuiz'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('abQuiz');
+  setDday();
+  var q = AB.qs[AB.i];
+  /* 묻는 쪽과 보기 순서를 매번 섞어요 */
+  var askFirst = Math.random() < 0.5;
+  var ask = askFirst ? q.a : q.b;
+  var other = askFirst ? q.b : q.a;
+  var opts = shuffle([ask, other]);
+  AB.cur = { ask: ask, other: other, opts: opts };
+  var html = topbarHtml(AB.i, AB.qs.length, 'abquit');
+  html += '<section class="card">';
+  html += '<div class="study-head"><span class="kind blue">🔍 ' + esc(q.c.title) + '</span></div>';
+  html += '<p class="prompt">다음 중 <b>' + esc(ask.mean) + '</b>에 해당하는 단어는?</p>';
+  html += '<div class="opts">';
+  opts.forEach(function (e, i) {
+    html += '<button class="opt" type="button" data-i="' + i + '"><span class="num">' + (i + 1) + '</span><span class="t">' + esc(e.w) + '</span></button>';
+  });
+  html += '</div>';
+  html += '<div id="fb"></div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  el('app').querySelectorAll('.opt').forEach(function (b) {
+    b.addEventListener('click', function () { answerAB(parseInt(b.getAttribute('data-i'), 10)); });
+  });
+  var qb = el('app').querySelector('[data-act="abquit"]');
+  if (qb) qb.addEventListener('click', renderClusterList);
+}
+function answerAB(i) {
+  if (!AB || AB.answered || !AB.cur) return;
+  AB.answered = true; UI.answered = true;
+  var picked = AB.cur.opts[i];
+  var ok = picked && picked.w === AB.cur.ask.w;
+  if (ok) AB.correct++;
+  el('app').querySelectorAll('.opt').forEach(function (b, k) {
+    b.classList.add('done');
+    var e = AB.cur.opts[k];
+    if (e.w === AB.cur.ask.w) b.classList.add('ok');
+    else if (k === i) b.classList.add('no');
+  });
+  var box = el('fb');
+  if (box) {
+    box.innerHTML = '<div class="fb-card ' + (ok ? 'good' : 'bad') + '">'
+      + '<p class="fb-title">' + (ok ? '맞았어요' : '아쉬워요') + '</p>'
+      + abWordLine(AB.cur.ask) + abWordLine(AB.cur.other) + '</div>';
+  }
+  showActionBar(AB.i + 1 >= AB.qs.length ? '결과 보기 →' : '다음 →', function () {
+    AB.i++;
+    AB.answered = false;
+    renderABQuestion();
+  });
+}
+function abWordLine(e) {
+  return '<div class="ab-line"><b>' + esc(e.w) + '</b>' + sensesHtml(e) + '</div>';
+}
+function renderABResult() {
+  if (!AB) { renderClusterList(); return; }
+  UI.screen = 'abResult';
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('abResult');
+  setDday();
+  var n = AB.qs.length, c = AB.correct;
+  var html = '<section class="card">';
+  html += '<p class="card-k">A vs B 비교 퀴즈 결과</p>';
+  html += '<p class="result-num">' + c + '<small>/ ' + n + ' 맞았어요</small></p>';
+  html += '<button class="cta" type="button" data-act="ab-again">한 번 더 (10문제)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="cluster-list">묶음 목록으로</button>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="cluster-list"]').addEventListener('click', renderClusterList);
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+  AB = null;
 }
 
 /* ---------- 헷갈리는 단어 비교 (confusables.json) ---------- */
@@ -3563,6 +3790,7 @@ function buildSynOptions(entry, words, byWord) {
     var k = String(word || '').toLowerCase();
     if (!k || used[k]) return false;
     if (banned[k]) return false;
+    if (sameClusterAs(entry.w, word)) return false;   /* 같은 묶음 단어는 오답 보기로 쓰지 않아요 */
     if (!mean) return false;
     if (meaningClash(mean, correctMean)) return false;          /* 정답 뜻과 같으면 안 됨 */
     if (clashesWithEntry(mean, entry)) return false;            /* 원 단어 뜻(동의어 포함)과도 겹치면 안 됨 */
@@ -8890,7 +9118,9 @@ function boot() {
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
   var preP = fetch('prefixes.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   var idioP = fetch('idioms.json').then(function (r) { return r.json(); }).catch(function () { return null; });
-  Promise.all([wordsP, confP, preP, idioP]).then(function (res) {
+  /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
+  var clP = fetch('clusters.json').then(function (r) { return r.json(); }).catch(function () { return null; });
+  Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
     GROUPS = buildGroups(WORDS);
@@ -8902,6 +9132,11 @@ function boot() {
     var idio = res[3];
     IDIOMS = (idio && Array.isArray(idio.items)) ? idio.items : [];
     IDIOMS.forEach(function (x) { IDIOM_BY_WORD[String(x.w).toLowerCase()] = x; });
+    var cl = res[4];
+    CLUSTERS = (cl && Array.isArray(cl.clusters)) ? cl.clusters : [];
+    CLUSTERS.forEach(function (c) {
+      (c.members || []).forEach(function (w) { CL_BY_WORD[String(w).toLowerCase()] = c.id; });
+    });
     renderHome();
   }).catch(function (e) {
     var msg = (e && (e.message || e.name)) ? String(e.message || e.name) : String(e);
