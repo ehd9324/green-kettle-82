@@ -9060,7 +9060,7 @@ window.renderUniInfo = function () {
     { id: 'off', icon: '🎧', label: '사운드 끄기', type: 'off' },
     { id: 'morning', icon: '☀️', label: '아침 힘내기 (5곡)', type: 'list', srcs: ['bgm/morning_1.mp3','bgm/morning_2.mp3','bgm/morning_3.mp3','bgm/morning_4.mp3','bgm/morning_5.mp3'] },
     { id: 'deep', icon: '🎯', label: '딥 집중 (5곡)', type: 'list', srcs: ['bgm/deep_1.mp3','bgm/deep_2.mp3','bgm/deep_3.mp3','bgm/deep_4.mp3','bgm/deep_5.mp3'] },
-    { id: 'chill', icon: '🎵', label: '기분 좋은 브금 (4곡)', type: 'list', srcs: ['bgm/happy_1.mp3','bgm/happy_2.mp3','bgm/happy_3.mp3','focus_bgm.mp3'] },
+    { id: 'chill', icon: '🎵', label: '기분 좋은 브금 (7곡)', type: 'list', srcs: ['bgm/happy_1.mp3','bgm/happy_2.mp3','bgm/happy_3.mp3','bgm/happy_4.mp3','bgm/happy_5.mp3','bgm/happy_6.mp3','focus_bgm.mp3'] },
     { id: 'evening', icon: '🌙', label: '하루 마무리 (5곡)', type: 'list', srcs: ['bgm/evening_1.mp3','bgm/evening_2.mp3','bgm/evening_3.mp3','bgm/evening_4.mp3','bgm/evening_5.mp3'] },
     { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
     { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
