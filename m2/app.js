@@ -9566,7 +9566,9 @@ window.renderUniInfo = function () {
       try { a.src = u; } catch (e) {}
       window.__bgmNow = a;
       var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { toast('재생 버튼을 한 번 더 눌러 주세요'); });
+      if (pr && pr.catch) pr.catch(function (er) { toast('재생 실패: ' + ((er && er.name) || 'blocked')); });
+      a.onplaying = function () { toast('🎵 재생 중'); };
+      a.onerror = function () { toast('음원 오류 ' + ((a.error && a.error.code) || '?')); };
       var nx = list[i % list.length]; i++;
       nextBlob = null;
       load(nx).then(function (v) { nextBlob = v; });
