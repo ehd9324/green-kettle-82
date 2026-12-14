@@ -2040,6 +2040,10 @@ function renderHome() {
 
   var html = '';
 
+  if (isCramMode(now)) {
+    html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
+  }
+
   /* ================= 1. 오늘 목표 & 오늘의 현황 (통합 카드) ================= */
   html += '<section class="card">';
   html += '<p class="card-k">오늘 목표 & 현황</p>';
@@ -2068,9 +2072,7 @@ function renderHome() {
   /* 상태 배너 */
   if (doneToday >= 100) html += bannerHtml('🔥', 'info', '오늘만 벌써 <b>' + doneToday + '단어</b> 클리어! 🏆 이 페이스면 시험장 가서 단어 다 보여요.');
   else if (doneToday >= 30) html += bannerHtml('🔥', 'info', '오늘 <b>' + doneToday + '단어</b>째 달리는 중! 꾸준히 쌓이고 있어요.');
-  if (isCramMode(now)) {
-    html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
-  }
+
 
   /* ================= 2. 1단계: 💡 먼저 외우기 (연상·어원 선행 학습) ================= */
   var preAvail = prePool().length;
@@ -2136,6 +2138,7 @@ function renderHome() {
   if (IDIOMS.length || PREFIXES.length) {
     html += '<div class="menu">';
     html += '<p class="menu-k">학습 도구</p>';
+    html += menuRow('flashcard', '🃏', '심플 암기카드 (전체 · 500개 · 100개 · 랜덤)');
     html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문');
     html += menuRow('clusters', '🔗', '비슷한 단어 묶음 (' + fmt(CLUSTERS.length) + '묶음)');
     html += menuRow('cluster-quiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
@@ -6515,15 +6518,27 @@ function wordExamPriorityScore(w) {
   return [srcLen, rk];
 }
 
+function preFilteredBase() {
+  var list = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i];
+    if (!w || !w.w) continue;
+    if (!tierMatch(w, state.difficulty)) continue;
+    if (examOnly() && !hasExamTag(w)) continue;
+    list.push(w);
+  }
+  return orderWords(list, state.order || 'freq');
+}
+function preOrderLabel() {
+  var ord = state.order || 'freq';
+  if (ord === 'hard') return '고난도 순';
+  if (ord === 'random') return '랜덤 순';
+  return '기출 빈출 순';
+}
 function prePool() {
   var today = todayStr();
   var out = [], seenK = {};
-  var sorted = WORDS.slice().sort(function (a, b) {
-    var sa = wordExamPriorityScore(a), sb = wordExamPriorityScore(b);
-    if (sb[0] !== sa[0]) return sb[0] - sa[0];
-    if (sa[1] !== sb[1]) return sa[1] - sb[1];
-    return 0;
-  });
+  var sorted = preFilteredBase();
   function push(e) {
     if (!e || !e.w) return;
     var k = String(e.w).toLowerCase();
@@ -6540,16 +6555,10 @@ function prePool() {
 function startPreFromToday() {
   var entries = prePool().slice(0, preCountWanted());
   if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
-  startPreStudy(entries, { label: '기출 빈출 순', source: 'word', back: renderHome });
+  startPreStudy(entries, { label: preOrderLabel(), source: 'word', back: renderHome });
 }
 function startPreFromStart() {
-  var today = todayStr();
-  var sorted = WORDS.slice().sort(function (a, b) {
-    var sa = wordExamPriorityScore(a), sb = wordExamPriorityScore(b);
-    if (sb[0] !== sa[0]) return sb[0] - sa[0];
-    if (sa[1] !== sb[1]) return sa[1] - sb[1];
-    return 0;
-  });
+  var sorted = preFilteredBase();
   var out = [];
   for (var i = 0; i < sorted.length; i++) {
     var e = sorted[i];
@@ -6560,7 +6569,7 @@ function startPreFromStart() {
   }
   var entries = out.slice(0, preCountWanted());
   if (!entries.length) { toast('볼 수 있는 단어가 없어요'); return; }
-  startPreStudy(entries, { label: '처음부터', source: 'word', back: renderHome });
+  startPreStudy(entries, { label: '처음부터 · ' + preOrderLabel(), source: 'word', back: renderHome });
 }
 
 /* ---------- 먼저 외우기 세션 ---------- */
