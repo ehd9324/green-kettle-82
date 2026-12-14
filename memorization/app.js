@@ -5577,7 +5577,7 @@ function onKeyDown(e) {
     if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
     if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
-    if (k === '5' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqAgain(); return; }
+    if (k === '5' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqAgain(); return; }
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
     /* 한글 자판에서 x는 'ㅌ'이라 빈칸에 치는 글자와 겹쳐요.
@@ -8049,7 +8049,8 @@ function tqBar() {
 }
 /* 🔁 한 번 더 — 지금 카드를 바로 뒤에 한 장 더 끼워 넣어요. */
 function tqAgain() {
-  if (!TIPQ || !TIPQ.cur || TIPQ.phase !== 'ask') return;
+  if (!TIPQ || !TIPQ.cur) return;
+  /* 정답·오답을 본 뒤에도 '한 번 더'가 되게 (ask/right/wrong 모두 허용) */
   var key = tqPosKey();
   var pos = TIPQ.state.pos[key] || 0;
   TIPQ.ids.splice(pos, 0, TIPQ.cur.i);
