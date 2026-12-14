@@ -2030,111 +2030,62 @@ function renderHome() {
   var dleft = daysUntilExam(now);
   var due = dueReviews(nowMs);
   var mastered = masteredCount();
-  var wrongs = wrongList(1).filter(inRangeKey);   /* 홈 카운트는 고른 난이도·배경지식 28 범위 안의 틀린 단어만 세요 (목록 화면도 같은 범위만 보여요) */
-  var pool = poolStats(state.difficulty);
-  var want = state.newPerDay;
-  /* 고른 하루 목표 그대로. 그 범위에 남은 단어가 모자랄 때만 줄어요. */
-  var cap = Math.min(cappedNewCount(state, want), pool.left);
-  var f = forecastReviews(state, cap, nowMs);
   var total = WORDS.length || 1;
   var pct = Math.round(mastered / total * 1000) / 10;
+  var doneToday = todayDoneCount();
+  var goalN = state.newPerDay || 700;
+  var pctG = Math.max(0, Math.min(100, Math.round(doneToday / goalN * 100)));
+  var knT = countToday(state.known, todayStr());
+  var unT = countToday(state.unknownBox, todayStr());
 
   var html = '';
-  /* ---------- 오늘 목표 게이지 (여기서 바로 목표도 바꿔요) ---------- */
-  (function () {
-    var doneToday = todayDoneCount();
-    var goalN = state.newPerDay || 700;
-    var pctG = Math.max(0, Math.min(100, Math.round(doneToday / goalN * 100)));
-    html += '<section class="card">';
-    html += '<p class="card-k">오늘 목표</p>';
-    html += '<div style="display:flex;align-items:baseline;gap:6px;margin:2px 0 10px">'
-      + '<b style="font-size:28px;letter-spacing:-0.02em">' + fmt(doneToday) + '</b>'
-      + '<span class="muted" style="font-size:14px">/ ' + fmt(goalN) + '개 · ' + pctG + '%</span></div>';
-    html += '<div style="height:10px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden">'
-      + '<i style="display:block;height:100%;width:' + pctG + '%;border-radius:999px;background:var(--blue);transition:width .25s ease"></i></div>';
-    html += '<p class="note" style="margin:8px 0 0">' + (doneToday >= goalN
-      ? '🎉 오늘 목표 채웠어요! 남은 시간은 복습에 쓰면 좋아요.'
-      : (goalN - doneToday) + '개 남았어요.') + '</p>';
-    html += '<div class="seg answer" role="group" aria-label="하루 목표" style="margin-top:10px">';
-    [100, 300, 500, 700].forEach(function (n) {
-      html += '<button type="button" data-goal="' + n + '" aria-pressed="' + (goalN === n ? 'true' : 'false') + '">' + n + '개</button>';
-    });
-    html += '</div>';
-    html += '</section>';
-  })();
-  /* 암기팁 집중 모드 — 맨 위에 큰 버튼 하나 */
-  html += '<section class="card" style="border:1px solid rgba(10,115,201,.28)">';
-  html += '<p class="card-k">암기팁 집중</p>';
-  (function () {
-    var dn = todayDoneCount(), gl = state.newPerDay || 700;
-    var pc = Math.max(0, Math.min(100, Math.round(dn / gl * 100)));
-    html += '<div style="display:flex;align-items:baseline;gap:6px;margin:2px 0 8px">'
-      + '<b style="font-size:20px">' + fmt(dn) + '</b><span class="muted" style="font-size:13px">/ ' + fmt(gl) + '개 · ' + pc + '%</span></div>';
-    html += '<div style="height:8px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden;margin-bottom:10px">'
-      + '<i style="display:block;height:100%;width:' + pc + '%;border-radius:999px;background:var(--blue)"></i></div>';
-    var mt = masteredCount(), tt = WORDS.length || 1;
-    var p2 = Math.max(0, Math.min(100, Math.round(mt / tt * 1000) / 10));
-    html += '<p class="muted" style="font-size:12.5px;margin:0 0 6px">전체 진도 · ' + fmt(mt) + ' / ' + fmt(tt) + '개 (' + p2 + '%)</p>';
-    html += '<div style="height:6px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden;margin-bottom:10px">'
-      + '<i style="display:block;height:100%;width:' + p2 + '%;border-radius:999px;background:#18b47a"></i></div>';
-  })();
-  html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:6px">✍️ 암기팁 빈칸 채우기 (' + fmt(WORDS.length) + '개)</button>';
-  html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
-  html += '</section>';
 
-  /* 상태 배너 + 첫 화면 동기부여 배너 */
-  var td = todayDoneCount();
-  var kn = Object.keys(state.known || {}).length;
-  var mText = '';
-  if (td >= 100) mText = '오늘만 벌써 <b>' + td + '단어</b> 클리어! 🏆 이 페이스면 시험장 가서 단어 다 보여요.';
-  else if (td >= 30) mText = '오늘 <b>' + td + '단어</b>째 달리는 중! 🔥 누적 아는 단어 <b>' + fmt(kn) + '개</b>, 꾸준히 쌓이고 있어요.';
-  else if (td > 0) mText = '오늘 <b>' + td + '단어</b> 시작했어요! ⚡ 기출 빈출 단어 하나씩만 더 잡아봐요.';
-  else mText = '합격까지 <b>' + dleft + '일</b>! 💪 오늘 첫 10단어만 가볍게 뚫고 시작해 볼까요?';
-  html += bannerHtml('🔥', 'info', mText);
-  if (isCramMode(now)) {
-    html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
-  }
-
-  /* ① 먼저 외우기 (연상·어원 선행 학습) — 오늘 공부보다 앞, 화면 맨 위에 */
-  var preAvail = prePool().length;
-  html += preCardHtml(preAvail);
-
-  /* 오늘의 현황 */
+  /* ================= 1. 오늘 목표 & 오늘의 현황 (통합 카드) ================= */
   html += '<section class="card">';
-  html += '<p class="card-k">오늘의 현황</p>';
-  var knT = countToday(state.known, todayStr()), unT = countToday(state.unknownBox, todayStr());
+  html += '<p class="card-k">오늘 목표 & 현황</p>';
+  html += '<div style="display:flex;align-items:baseline;gap:6px;margin:2px 0 8px">'
+    + '<b style="font-size:28px;letter-spacing:-0.02em">' + fmt(doneToday) + '</b>'
+    + '<span class="muted" style="font-size:14px">/ ' + fmt(goalN) + '개 · ' + pctG + '%</span></div>';
+  html += '<div style="height:10px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden">'
+    + '<i style="display:block;height:100%;width:' + pctG + '%;border-radius:999px;background:var(--blue);transition:width .25s ease"></i></div>';
+  html += '<p class="note" style="margin:8px 0 12px">' + (doneToday >= goalN
+    ? '🎉 오늘 목표 달성! 남은 시간은 복습에 쓰면 좋아요.'
+    : (goalN - doneToday) + '개 남았어요.') + '</p>';
+  html += '<div class="seg answer" role="group" aria-label="하루 목표" style="margin-bottom:14px">';
+  [100, 300, 500, 700].forEach(function (n) {
+    html += '<button type="button" data-goal="' + n + '" aria-pressed="' + (goalN === n ? 'true' : 'false') + '">' + n + '개</button>';
+  });
+  html += '</div>';
+
+  /* 오늘의 현황 3칸 타일 */
   html += '<div class="tiles">';
   html += tileHtml('✅ 안다', fmt(knT), '개', knT ? 'blue' : '', 'known-list');
   html += tileHtml('📕 모른다', fmt(unT), '개', unT ? 'warn' : '', 'unknown-list');
   html += tileHtml('🔁 복습', fmt(due.length), '개', due.length ? 'blue' : '', 'review-only');
   html += '</div>';
-  html += '<div class="prog-row"><span>3일 성공 기준</span><span>' + (Math.round(pct * 10) / 10) + '%</span></div>';
-  html += '<div class="prog"><i style="width:' + pct + '%"></i></div>';
-  html += '<p class="note">오늘 ' + cap + '개를 새로 배우면 7일 뒤까지 복습이 약 <b>' + f.total + '개</b>예요.'
-    + ' 새 단어는 고른 목표 개수대로 나와요.</p>';
-  if (cap < want) {
-    html += '<p class="note warn">고른 범위의 새 단어가 ' + pool.left + '개 남아서 오늘은 ' + cap + '개만 나와요.</p>';
-  }
-  html += '<div class="divider"></div>';
-  html += '<p class="card-k">새 단어 하루 목표</p>';
-  html += '<div class="seg" role="group" aria-label="새 단어 하루 목표">';
-  [100, 300, 500, 700].forEach(function (n) {
-    html += '<button type="button" data-newperday="' + n + '" aria-pressed="' + (state.newPerDay === n ? 'true' : 'false') + '">' + n + '개</button>';
-  });
-  html += '</div>';
   html += '</section>';
 
-  /* ★ 안 외워지는 단어 보관함 — 문제 풀다 0으로 담은 단어만 모아 두는 칸 */
-  var starN = starCount();
-  html += '<button class="star-card" type="button" data-act="star-list">'
-    + '<span class="sc-top"><span class="sc-k">★ 안 외워지는 단어</span>'
-    + '<span class="sc-n"><span id="star-count">' + starN + '</span><small>개</small></span></span>'
-    + '<span class="sc-sub">' + (starN
-      ? '담아둔 ' + starN + '개만 모아서 집중 공부·빠른 퀴즈로 돌릴 수 있어요.'
-      : '문제 풀다 <kbd>0</kbd>을 누르면 여기 담겨요. 나중에 이 단어들만 모아 공부해요.') + '</span>'
-    + '<span class="sc-go">보관함 열기 ›</span></button>';
+  /* 상태 배너 */
+  if (doneToday >= 100) html += bannerHtml('🔥', 'info', '오늘만 벌써 <b>' + doneToday + '단어</b> 클리어! 🏆 이 페이스면 시험장 가서 단어 다 보여요.');
+  else if (doneToday >= 30) html += bannerHtml('🔥', 'info', '오늘 <b>' + doneToday + '단어</b>째 달리는 중! 꾸준히 쌓이고 있어요.');
+  if (isCramMode(now)) {
+    html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
+  }
 
-  /* 📕 모르는 단어 — 먼저 외우기에서 '모른다(1)'로 따로 담은 단어 */
+  /* ================= 2. 1단계: 💡 먼저 외우기 (연상·어원 선행 학습) ================= */
+  var preAvail = prePool().length;
+  html += preCardHtml(preAvail);
+
+  /* ================= 3. 2단계: ✍️ 암기팁 빈칸 채우기 ================= */
+  html += '<section class="card" style="border:1px solid rgba(10,115,201,.28)">';
+  html += '<div class="pre-badge" style="background:rgba(10,115,201,.1);color:var(--blue);font-weight:600">✍️ 2단계 · 암기팁 빈칸</div>';
+  html += '<p class="h2">암기팁 빈칸 채우기</p>';
+  html += '<p class="muted">방금 먼저 외운 단어를 빈칸 채우기로 바로 테스트해요. <b>기출 빈출 순서</b>로 1:1로 이어져요.</p>';
+  html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:8px">✍️ 암기팁 빈칸 채우기 (' + fmt(WORDS.length) + '개)</button>';
+  html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
+  html += '</section>';
+
+  /* ================= 4. 3단계: 단어 보관함 (모른다 · 안 외워짐 · 아는 단어) ================= */
   var unkHomeN = unknownBoxCount();
   html += '<button class="unknown-card" type="button" data-act="unknown-list">'
     + '<span class="sc-top"><span class="sc-k">📕 모르는 단어</span>'
@@ -2144,58 +2095,25 @@ function renderHome() {
       : '먼저 외우기에서 <kbd>0</kbd> 모른다를 누르면 여기 담겨요.') + '</span>'
     + '<span class="sc-go">모르는 단어 공부하기 ›</span></button>';
 
-  /* ✅ 아는 단어 — 안다(2)·완전 외움(9)으로 뺀 단어 */
+  var starN = starCount();
+  html += '<button class="star-card" type="button" data-act="star-list">'
+    + '<span class="sc-top"><span class="sc-k">★ 안 외워지는 단어</span>'
+    + '<span class="sc-n"><span id="star-count">' + starN + '</span><small>개</small></span></span>'
+    + '<span class="sc-sub">' + (starN
+      ? '담아둔 ' + starN + '개만 모아서 집중 공부·빠른 퀴즈로 돌릴 수 있어요.'
+      : '문제 풀다 <kbd>0</kbd>을 누르면 여기 담겨요. 나중에 이 단어들만 모아 공부해요.') + '</span>'
+    + '<span class="sc-go">보관함 열기 ›</span></button>';
+
   var knownHomeN = knownList().length;
   html += '<button class="known-card" type="button" data-act="known-list">'
     + '<span class="sc-top"><span class="sc-k">✅ 아는 단어</span>'
     + '<span class="sc-n"><span id="known-count">' + knownHomeN + '</span><small>개</small></span></span>'
     + '<span class="sc-sub">' + (knownHomeN
-      ? '안다·완전 외움으로 뺀 ' + fmt(knownHomeN) + '개예요. 뜻·암기팁을 다시 보고 넣을 수 있어요.'
-      : '안다(<kbd>2</kbd>)·완전 외움(<kbd>9</kbd>)으로 뺀 단어가 여기 모여요.') + '</span>'
+      ? '안다(<kbd>9</kbd>)로 뺀 ' + fmt(knownHomeN) + '개예요. 출제에서 제외되어 있어요.'
+      : '안다(<kbd>9</kbd>)로 뺀 단어가 여기 모여요.') + '</span>'
     + '<span class="sc-go">아는 단어 보기 ›</span></button>';
 
-  /* 출제 설정: 난이도 + 순서 */
-  html += '<section class="card tight">';
-  html += '<p class="card-k">난이도</p>';
-  html += '<div class="seg dense" role="group" aria-label="난이도">';
-  DIFFICULTIES.forEach(function (d) {
-    html += '<button type="button" data-diff="' + d.id + '" aria-pressed="' + (state.difficulty === d.id ? 'true' : 'false') + '">' + d.label + '</button>';
-  });
-  html += '</div>';
-  /* 배경지식 28 전용 칩: 난이도와 별개로 259단어만 모아서 오늘 공부·빠른 퀴즈 */
-  html += '<button class="seg-bg" type="button" data-diff="bg28" aria-pressed="' + (state.difficulty === 'bg28' ? 'true' : 'false') + '">'
-    + '📖 배경지식 28 <span class="cnt">' + fmt(bgCount()) + '단어</span></button>';
-  html += '<button class="seg-bg" type="button" data-diff="kimyoung" aria-pressed="' + (state.difficulty === 'kimyoung' ? 'true' : 'false') + '">'
-    + '📝 김영편입 집중 <span class="cnt">' + fmt(kyCount()) + '단어</span></button>';
-  html += '<button class="seg-bg" type="button" data-act="expl-list">'
-    + '📖 개념·용어 설명 <span class="cnt">' + fmt(explCount()) + '단어</span></button>';
-  html += '<p class="note">' + (state.difficulty === 'all' ? '<b>전체</b> 단어' : '<b>' + diffLabel(state.difficulty) + '</b>')
-    + ' · 남은 <b>' + fmt(pool.left) + '개</b> / 전체 ' + fmt(pool.total) + '개'
-    + (state.difficulty === 'all' ? '' : ' · ' + diffHint(state.difficulty)) + '</p>';
-  html += '<div class="divider"></div>';
-  html += '<p class="card-k">새 단어 순서</p>';
-  html += '<div class="seg" role="group" aria-label="새 단어 순서">';
-  ORDERS.forEach(function (o) {
-    html += '<button type="button" data-order="' + o.id + '" aria-pressed="' + (state.order === o.id ? 'true' : 'false') + '">' + o.label + '</button>';
-  });
-  html += '</div>';
-  html += '<p class="note">새 단어는 고른 순서대로 나와요. <b>기출 빈출</b>=여러 학교 기출에 겹친 단어부터, <b>고난도부터</b>=드문 어려운 단어부터.</p>';
-  html += '<div class="divider"></div>';
-  /* 기출 없는 단어 빼기 — 켜면 새 단어·퀴즈에 기출 태그가 있는 단어만 나와요 */
-  html += '<p class="card-k">기출 없는 단어 빼기</p>';
-  html += '<div class="seg dense" role="group" aria-label="기출 없는 단어 빼기">';
-  html += '<button type="button" data-examonly="1" aria-pressed="' + (examOnly() ? 'true' : 'false') + '">켜기</button>';
-  html += '<button type="button" data-examonly="0" aria-pressed="' + (examOnly() ? 'false' : 'true') + '">끄기</button>';
-  html += '</div>';
-  html += '<p class="note">' + (examOnly()
-    ? '편입 기출 17개 대학에 나온 <b>' + fmt(examWordCount()) + '단어</b>만 봐요.'
-    : '기출에 안 나온 단어까지 전체 <b>' + fmt(WORDS.length) + '단어</b>를 다 봐요.') + '</p>';
-  html += '</section>';
-
-  /* 메인 CTA */
-  /* 진단 없이 바로 시작해요 — 진단은 화면에서 뺐어요(필요하면 보조 메뉴에서) */
-  html += startCardHtml(due.length, cap);
-
+  /* ================= 5. 추가 학습 및 설정 (빠른 퀴즈 & 학습 도구 & 출제 설정) ================= */
   /* 빠른 퀴즈 */
   html += '<section class="card tight">';
   html += '<p class="card-k">⚡ 빠른 퀴즈</p>';
@@ -2212,54 +2130,43 @@ function renderHome() {
   html += '</div>';
   html += '<button class="btn-quiz" type="button" data-act="quiz-start"' + (quizNowCount() ? '' : ' disabled') + '>'
     + '⚡ ' + QUIZ_TYPE_LABEL[quizType()] + ' ' + fmt(quizNowCount()) + '문제 풀기</button>';
-  if (!quizNowCount()) html += '<p class="note warn">' + ((quizType() === 'conf' || quizType() === 'conf4')
-    ? '이 범위에는 헷갈리는 단어(빈칸) 문제가 없어요. 다른 유형을 골라요.'
-    : '이 범위에는 낼 수 있는 문제가 없어요. 다른 유형을 골라요.') + '</p>';
-  html += '<p class="note center">' + diffLabel(state.difficulty) + ' 단어 · ✅ 아는 단어·📕 모르는 단어·★ 안 외워짐은 빼고 나와요</p>';
   html += '</section>';
 
-  /* 학습 도구: 먼저 외우기와 짝이 되는 접두사·회화 (진단 전에도 열 수 있어요) */
+  /* 학습 도구 */
   if (IDIOMS.length || PREFIXES.length) {
     html += '<div class="menu">';
     html += '<p class="menu-k">학습 도구</p>';
-    html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문하기', '단어·문법·독해 뭐든 물어보세요');
-    if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
-    if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
-    html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
-    if (CLUSTERS.length) {
-      html += menuRow('clusters', '🔗', '비슷한 단어 묶음', CLUSTERS.length + '묶음 · 카드로 넘겨 보기');
-      html += menuRow('abquiz', '🔍', 'A vs B 비교 퀴즈', '같은 묶음 두 단어 2지선다');
-    }
-    html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
-    html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
-    html += menuRow('flag-list', '⚠️', '표시한 단어', flagCount() ? flagCount() + '개' : '없음');
+    html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문');
+    html += menuRow('clusters', '🔗', '비슷한 단어 묶음 (' + fmt(CLUSTERS.length) + '묶음)');
+    html += menuRow('cluster-quiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
+    html += menuRow('autoplay', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
+    if (PREFIXES.length) html += menuRow('prefixes', '🧩', '접두사별 모아 외우기 (' + PREFIXES.length + '개)');
+    if (IDIOMS.length) html += menuRow('idioms', '💬', '회화 · 관용표현 (' + IDIOMS.length + '개)');
+    html += menuRow('marked-words', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
     html += '</div>';
   }
 
-  /* 보조 메뉴 */
-  if (true) {
-    var knownN = knownList().length;
-    html += '<div class="menu">';
-    html += menuRow('review-list', ICON.list, '복습 목록 보기', due.length ? '지금 ' + due.length + '개' : '');
-    html += menuRow('review-only', ICON.review, '복습만 하기', due.length ? due.length + '개' : '');
-    html += menuRow('wrong-list', ICON.alert, '틀린 단어 모아보기', wrongs.length ? wrongs.length + '개' : '');
-    if (knownN) html += menuRow('known-list', ICON.eye, '✅ 아는 단어', knownN + '개');
-    if (CONFUSABLES.length) html += menuRow('confusables', ICON.swap, '헷갈리는 단어 비교', '');
-    html += menuRow('reset', ICON.reset, '처음부터 다시', '', 'danger');
-    html += '</div>';
-  }
-
-  /* 진도 백업 */
-  html += '<div class="menu">';
-  html += '<p class="menu-k">진도 백업</p>';
-  html += menuRow('export', ICON.out, '내보내기', '');
-  html += menuRow('import', ICON.inn, '가져오기', '');
-  html += menuRow('noti', '🔔', '시간 알림 켜기', '9:30 · 11:00 · 12:30 · 14:00 · 19:00 · 21:00');
-  html += menuRow('reset', ICON.reset, '처음부터 다시', '진도 전부 지우기', 'danger');
+  /* 출제 설정: 난이도 + 순서 */
+  var pool = poolStats(state.difficulty);
+  html += '<section class="card tight">';
+  html += '<p class="card-k">출제 설정</p>';
+  html += '<div class="seg dense" role="group" aria-label="난이도">';
+  DIFFICULTIES.forEach(function (d) {
+    html += '<button type="button" data-diff="' + d.id + '" aria-pressed="' + (state.difficulty === d.id ? 'true' : 'false') + '">' + d.label + '</button>';
+  });
   html += '</div>';
-  html += '<input type="file" id="import-file" accept=".json,application/json" class="hidden">';
-  html += '<p class="note center">핸드폰(안드로이드 앱)과 아이패드 사이에서 진도를 옮기려면 내보내기 → 가져오기를 해요.<br>'
-    + '한 번 맞았다고 외운 게 아니에요. <b>서로 다른 날 3번</b> 맞아야 외운 단어가 돼요.</p>';
+  html += '<div style="margin-top:8px">';
+  html += '<button class="seg-bg" type="button" data-diff="bg28" aria-pressed="' + (state.difficulty === 'bg28' ? 'true' : 'false') + '">📖 배경지식 28 <span class="cnt">' + fmt(bgCount()) + '단어</span></button>';
+  html += '<button class="seg-bg" type="button" data-diff="kimyoung" aria-pressed="' + (state.difficulty === 'kimyoung' ? 'true' : 'false') + '">📝 김영편입 집중 <span class="cnt">' + fmt(kyCount()) + '단어</span></button>';
+  html += '</div>';
+  html += '<div class="divider"></div>';
+  html += '<p class="card-k">새 단어 순서</p>';
+  html += '<div class="seg" role="group" aria-label="새 단어 순서">';
+  ORDERS.forEach(function (o) {
+    html += '<button type="button" data-order="' + o.id + '" aria-pressed="' + (state.order === o.id ? 'true' : 'false') + '">' + o.label + '</button>';
+  });
+  html += '</div>';
+  html += '</section>';
 
   el('app').innerHTML = html;
   bindHome();
@@ -6613,11 +6520,13 @@ function prePool() {
   }
   return out;
 }
+function startPreFromToday() {
 function startPreFromHome() {
   var entries = prePool().slice(0, preCountWanted());
   if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
   startPreStudy(entries, { label: '기출 빈출 순', source: 'word', back: renderHome });
 }
+function startPreFromStart() {
 function startPreFresh() {
   var today = todayStr();
   var sorted = WORDS.slice().sort(function (a, b) {
