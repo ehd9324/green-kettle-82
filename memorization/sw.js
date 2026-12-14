@@ -117,8 +117,9 @@
  *   nurse(원한을 품다)·channel(노력을 돌리다)·press(강요하다)·term(관계)·mean(수단)·
  *   order(수도회·계급)·post(기둥·부임시키다)·promise(유망함)·subject(~하기 쉬운)·plastic(유연한)·
  *   minute(미세한)·cleave(달라붙다)·sanction(제재를 가하다)·merit(~할 만하다) 같은 뜻이에요.
+ * v239은 뜻이 6줄을 넘던 23개 단어의 비슷한 뜻을 한 줄로 합쳐, 카드에 모든 뜻이 다 보이게 했어요.
  */
-var CACHE = 'tm-memo-v238-memorization';
+var CACHE = 'tm-memo-v239-memorization';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
