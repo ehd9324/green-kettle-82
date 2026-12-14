@@ -9939,7 +9939,7 @@ window.renderGrammar = function () {
     } else {
       var types = ['전체', '동사', '형용사', '명사', '구'];
       var curF = GR_STATE.pFilter || '전체';
-      html += '<div class="seg dense" style="margin-bottom:10px;">';
+      html += '<div class="seg dense wrap" style="margin-bottom:10px;">';
       types.forEach(function (ty) {
         var n = (ty === '전체') ? PREP_PAIRS.length : PREP_PAIRS.filter(function (p) { return p.t === ty; }).length;
         html += '<button type="button" aria-pressed="' + (curF === ty ? 'true' : 'false') + '" onclick="grPrepFilter(\'' + ty + '\')" style="font-size:12.5px;">' + ty + ' ' + n + '</button>';
