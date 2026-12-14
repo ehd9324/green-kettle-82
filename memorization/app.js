@@ -6774,11 +6774,8 @@ function renderPreCard() {
   var preKey = String(e.w || '').toLowerCase();
   if (BY_WORD[preKey]) html += starToggleHtml(preKey);
   var isFlagged = !!(state.flagTips && state.flagTips[e.w]);
-  var flagBtn = '<button class="pre-flag-btn" type="button" id="pre-flag" title="암기팁·단어 오류 표시 [ ]" style="margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid ' + (isFlagged ? '#fecaca' : '#e5e7eb') + ';background:' + (isFlagged ? '#fef2f2' : '#f9fafb') + ';color:' + (isFlagged ? '#dc2626' : '#6b7280') + ';font-size:12px;font-weight:700;cursor:pointer;">' + (isFlagged ? '⚠️ 표시됨' : '⚠️ 표시') + ' <kbd style="font-size:10px;">[ ]</kbd></button>';
   html += '<div class="word-row"><span class="word' + (idio || String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
-    + esc(e.w) + '</span>' + speakBtn(e.w)
-    + '<button class="pre-ai-btn" type="button" id="pre-ai-ask" title="AI 튜터에게 질문" style="margin-left:6px;padding:6px 10px;border-radius:10px;border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;">🤖 AI</button>'
-    + flagBtn
+    + esc(e.w) + '</span>' + speakBtn(e.w) + (isFlagged ? '<span id="pre-flag" style="margin-left:6px;font-size:13px;" title="오류 표시됨">⚠️</span>' : '')
     + '</div>';
   html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
   if (!c.flip) {
