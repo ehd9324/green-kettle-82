@@ -5831,10 +5831,10 @@ function onKeyDown(e) {
         }, 'Enter');
       } else if (!e.repeat && isExcludeKey(e)) {
         TQ_IME_STALE = true;
-        tqDeferUntilImeEnd(function () { tqKnow(); }, '9');
+        tqDeferUntilImeEnd(function () { tqDontKnow(); }, '9');
       } else if (!e.repeat && isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) {
         TQ_IME_STALE = true;
-        tqDeferUntilImeEnd(function () { tqDontKnow(); }, '0');
+        tqDeferUntilImeEnd(function () { tqKnow(); }, '0');
       } else if (!e.repeat && space && TIPQ.phase !== 'ask') {
         TQ_IME_STALE = true;
         tqDeferUntilImeEnd(function () { tqNext(true); }, ' ');
@@ -5843,8 +5843,8 @@ function onKeyDown(e) {
     }
     /* 조합 확정 뒤 늦게 도착한 같은 키가 한 번 더 동작하지 않게 걸러요 */
     if (tqConsumeSuppressedKey(k)) { e.preventDefault(); return; }
-    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
-    if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
+    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
+    if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
     if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
     if (k === '5' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqAgain(); return; }
@@ -6366,7 +6366,7 @@ function showPreBar(flipped) {
   } else {
     /* 뒷면: 헷갈리는 단어·회화·접두사 암기카드와 똑같은 평가 바 — 1 모른다 · 2 안다 */
     bar.innerHTML = '<div class="inner">' + subRateHtml()
-      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
+      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 안다 · <kbd>9</kbd> 모른다</p></div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
@@ -8321,9 +8321,9 @@ function tqBar() {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
-    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">0</span></button>'
+    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">9</span></button>'
     + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700;background:#dff0ff;color:#0a73c9;border:1px solid #b9ddff"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
-    + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">9</span></button>'
+    + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">0</span></button>'
     + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
