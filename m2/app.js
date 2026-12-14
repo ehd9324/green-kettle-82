@@ -8680,7 +8680,11 @@ function tqUndo() {
   saveState(state);
   if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
   else TIPQ.state.hist[u.id] = u.prevHist;
-  TIPQ.state.pos[u.posKey] = u.prevPos;
+  /* 위치가 아니라 '그 단어'로 되돌아가요 — 필터·진도 때문에 인덱스가 밀려 2칸씩 가던 문제 */
+  var idsU = tqActiveIds();
+  var at = -1;
+  for (var ui = 0; ui < idsU.length; ui++) { if (idsU[ui] === u.id) { at = ui; break; } }
+  TIPQ.state.pos[u.posKey] = (at >= 0) ? at : Math.max(0, u.prevPos);
   tqSaveNow();
   toast('↩ ' + u.w + ' 단어로 되돌렸어요');
   tqLoadCard(true);
