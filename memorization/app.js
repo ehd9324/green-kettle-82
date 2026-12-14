@@ -611,6 +611,7 @@ function shuffle(arr) {
 function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
   /* targetMean을 주면 그 뜻을 정답으로 하는 보기를 만들어요 ('두 번째 뜻' 카드를 4지선다로 낼 때) */
   var correctText = targetMean || entry.mean;
+  var kind = koFormKind(correctText);          /* 보기끼리 같은 형태로만 내요 */
   var opts = [{ text: correctText, correct: true, why: '정답이에요.' }];
   var usedExact = {};
   usedExact[normKo(correctText)] = 1;
@@ -626,6 +627,7 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
     var n = normKo(text);
     if (!n) return false;
     if (usedExact[n]) return false;
+    if (kind && koFormKind(text) !== kind) return false;   /* 활용형·부사구 섞이지 않게 */
     if (clashesWithEntry(text, entry)) return false;
     return true;
   }
@@ -660,6 +662,31 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
     push(antShuffled[a].text, antShuffled[a].word);
   }
 
+  /* 1.5순위: 같은 묶음(계열) 단어 — 악화시키다 문제에 완화·강화처럼 헷갈리는 보기 */
+  function takeFromCluster() {
+    var sib = tqClusterSiblings(entry.w);
+    var cands = [];
+    for (var i = 0; i < words.length && cands.length < 200; i++) {
+      var w = words[i];
+      if (!w || !w.w) continue;
+      var key = String(w.w).toLowerCase();
+      if (!sib[key]) continue;
+      if (bannedWords[key]) continue;
+      if (!w.mean || !acceptable(w.mean)) continue;
+      var similar = false;
+      for (var t = 0; t < usedTexts.length; t++) {
+        if (meaningClash(w.mean, usedTexts[t])) { similar = true; break; }
+      }
+      if (similar) continue;
+      cands.push(w);
+    }
+    var picked = shuffle(cands);
+    for (var j = 0; j < picked.length && !filled(); j++) {
+      if (acceptable(picked[j].mean)) push(picked[j].mean, picked[j].w);
+    }
+  }
+  takeFromCluster();
+
   /* 2~4순위: 같은 품사의 다른 단어 → 조건을 차례로 풀어요 */
   function takeFromWords(samePos, avoidSimilar) {
     var cands = [];
@@ -679,7 +706,13 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
       }
       cands.push(w);
     }
-    var picked = shuffle(cands);
+    /* 같은 계열(끝 글자·길이·구/단어 모양) 먼저 — 보기를 더 헷갈리게 */
+    cands.forEach(function (c) { c._fam = tqFamilyScore(correctText, c.mean); });
+    cands.sort(function (a, b) {
+      if (a._fam !== b._fam) return b._fam - a._fam;
+      return Math.random() - 0.5;
+    });
+    var picked = shuffle(cands.slice(0, 16)).concat(cands.slice(16));
     for (var j = 0; j < picked.length && !filled(); j++) {
       if (acceptable(picked[j].mean)) push(picked[j].mean, picked[j].w);
     }
@@ -8242,6 +8275,123 @@ function tqWordSizeClass(word) {
   return cls;
 }
 
+/* 한국어 뜻의 '모양' — 보기끼리 같은 형태로만 내기 위해 써요.
+ * 동사는 ~하다/…시키다, 형용사는 ~한/…운, 명사는 명사형끼리. 활용형(악화시켰다·마신다)·부사구(눈이 부시게)는 걸렀니다. */
+function koFormKind(text) {
+  var m = String(text || '').trim();
+  if (!m) return '';
+  /* 활용형(과거·현재)은 보기로 쓰지 않아요 — 악화시켰다 · 마신다 · 임는다 */
+  if (/다$/.test(m)) {
+    if (/(았|었|였|했|켰|겼|렸|났|쳤|렀|웠|줬|봤|갔|왔)다$/.test(m)) return 'x:활용';
+    if (/[ㄴ는]다$/.test(m) && !/(있|없)다$/.test(m)) return 'x:활용';
+    if (/(있|없)다$/.test(m)) return 'a';          /* 있다·없다 → 형용사 */
+    return 'v';                                    /* ~하다 · ~시키다 · ~되다 */
+  }
+  if (/(한|운|든|린|긴|은)$/.test(m)) return 'a';  /* 형용사 ~한 */
+  if (/(게|히|로)$/.test(m)) return 'adv';
+  return 'n';                                      /* 명사·명사구 */
+}
+/* 같은 계열 점수 — 끝 글자가 같거나(악화↔완화·강화) 길이·구/단어 모양이 비슷한 보기를 먼저
+ * 고르게 해서 보기가 헷갈리도록 만들어요. */
+function tqFamilyScore(ans, cand) {
+  var a = String(ans || ''), c = String(cand || '');
+  var s = 0;
+  if ((a.indexOf(' ') !== -1) === (c.indexOf(' ') !== -1)) s += 2;   /* 구·단어 모양 맞추기 */
+  var sa = koStem(a), sc = koStem(c);
+  if (sa && sc) {
+    if (sa.slice(-1) === sc.slice(-1)) s += 2;
+    if (sa.slice(0, 2) === sc.slice(0, 2)) s += 1;
+    if (sa.length === sc.length) s += 1;
+  }
+  return s;
+}
+function tqClusterSiblings(word) {
+  var out = {};
+  var self = String(word || '').toLowerCase();
+  try {
+    (CLUSTERS || []).forEach(function (c) {
+      var mem = (c.members || []).map(function (x) { return String(x).toLowerCase(); });
+      if (mem.indexOf(self) === -1) return;
+      mem.forEach(function (x) { if (x !== self) out[x] = 1; });
+    });
+  } catch (e) {}
+  return out;
+}
+/* 터치 모드 보기 — 늘 사전형(대표 뜻) 그대로예요.
+ *   · 정답 보기 = 그 단어의 mean 그대로 (활용형 금지)
+ *   · 오답 = 같은 품사·같은 어미 모양, 같은 묶음(계열) 우선, 길이가 비슷한 것 우선
+ *   · 뜻이 겹치는 보기(복수 정답)는 빼요 */
+function tqBuildChoices(it) {
+  var entry = tqEntry(it);
+  var ans = String(entry.mean || it.x || '').trim();
+  var out = [{ text: ans, ok: true }];
+  var seen = {};
+  seen[normKo(ans)] = 1;
+  var pos = entry.pos || it.pos || '';
+  var kind = koFormKind(ans);
+  if (kind === 'x:활용') kind = 'v';          /* 정답이 활용형이면 동사 틀로 맞춰요 */
+  var ansLen = ans.replace(/\s+/g, '').length;
+  var banned = {};
+  entryMeanings(entry).forEach(function (m) { banned[normKo(m)] = 1; });
+  var sib = tqClusterSiblings(it.w);
+  var cands = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i];
+    if (!w || !w.w) continue;
+    var k = String(w.w).toLowerCase();
+    if (banned[normKo(w.w)]) continue;
+    if (String(w.w).toLowerCase() === String(it.w || '').toLowerCase()) continue;
+    if (pos && w.pos && w.pos !== pos) continue;          /* 같은 품사 */
+    var m = String(w.mean || '').trim();
+    if (!m || m.length < 2 || m.length > 16) continue;
+    if (seen[normKo(m)]) continue;
+    if (banned[normKo(m)]) continue;
+    if (kind && koFormKind(m) !== kind) continue;          /* 같은 어미 모양 */
+    if (clashesWithEntry(m, entry)) continue;              /* 뜻이 겹치면 복수 정답 */
+    cands.push({ m: m, cl: sib[k] ? 1 : 0, fam: tqFamilyScore(ans, m), d: Math.abs(m.replace(/\s+/g, '').length - ansLen) });
+  }
+  /* 같은 계열 먼저 → 같은 묶음 → 길이 비슷한 순. 같은 조건끼리는 섞어 매번 달라지게 */
+  cands.sort(function (a, b) {
+    if (a.fam !== b.fam) return b.fam - a.fam;
+    if (a.cl !== b.cl) return b.cl - a.cl;
+    if (a.d !== b.d) return a.d - b.d;
+    return Math.random() - 0.5;
+  });
+  var rest = cands;
+  var order = [];
+  /* 앞 12개 안에서 무작위로 — 너무 먼 동네 단어까지 가져오지 않게 */
+  var near = rest.slice(0, 12);
+  for (var s = near.length - 1; s > 0; s--) { var r = Math.floor(Math.random() * (s + 1)); var t = near[s]; near[s] = near[r]; near[r] = t; }
+  order = near.concat(rest.slice(12));
+  for (var j = 0; j < order.length && out.length < 4; j++) {
+    var cand = order[j];
+    var dup = false;
+    for (var q = 1; q < out.length; q++) { if (meaningClash(cand.m, out[q].text)) { dup = true; break; } }
+    if (dup) continue;
+    out.push({ text: cand.m, ok: false });
+  }
+  /* 그래도 4개가 안 되면 길이·품사 조건만 풀고, 형태(품사 모양)와 뜻 겹침은 끝까지 지켜요 */
+  if (out.length < 4) {
+    for (var z = 0; z < WORDS.length && out.length < 4; z++) {
+      var w2 = WORDS[z];
+      if (!w2 || !w2.mean) continue;
+      var m2 = String(w2.mean).trim();
+      if (!m2 || seen[normKo(m2)] || banned[normKo(m2)]) continue;
+      if (kind && koFormKind(m2) !== kind) continue;
+      if (clashesWithEntry(m2, entry)) continue;
+      var dup2 = false;
+      for (var q2 = 1; q2 < out.length; q2++) { if (meaningClash(m2, out[q2].text)) { dup2 = true; break; } }
+      if (dup2) continue;
+      out.push({ text: m2, ok: false });
+    }
+  }
+  for (var f = out.length - 1; f > 0; f--) {
+    var rr = Math.floor(Math.random() * (f + 1));
+    var tmp = out[f]; out[f] = out[rr]; out[rr] = tmp;
+  }
+  return out;
+}
+
 function tqPaint(focusNow) {
   var it = TIPQ.cur;
   var entry = tqEntry(it);
@@ -8262,36 +8412,6 @@ function tqPaint(focusNow) {
   var goalN2 = (state && state.newPerDay) || 700;
   motiv = '오늘 <b>' + td + '</b> / ' + goalN2 + '개 · ' + motiv;
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
-function tqBuildChoices(it) {
-  var ans = String(it.x || '').trim();
-  var out = [{ text: ans, ok: true }];
-  var seen = {};
-  seen[ans.replace(/\s+/g, '')] = true;
-  var pool = (TIPQ && TIPQ.items && TIPQ.items.length > 20) ? TIPQ.items : (WORDS || []);
-  var samePos = [], anyPos = [];
-  for (var k = 0; k < 220 && (samePos.length < 18 || anyPos.length < 18); k++) {
-    var pick = pool[Math.floor(Math.random() * pool.length)];
-    if (!pick) continue;
-    var cand = String(pick.x || pick.mean || '').split(',')[0].trim();
-    if (!cand || cand.length > 18) continue;
-    var norm = cand.replace(/\s+/g, '');
-    if (seen[norm]) continue;
-    if (it.pos && pick.pos && pick.pos === it.pos) samePos.push(cand);
-    else anyPos.push(cand);
-  }
-  var src = samePos.concat(anyPos);
-  for (var i = 0; i < src.length && out.length < 4; i++) {
-    var n2 = src[i].replace(/\s+/g, '');
-    if (seen[n2]) continue;
-    seen[n2] = true;
-    out.push({ text: src[i], ok: false });
-  }
-  for (var j = out.length - 1; j > 0; j--) {
-    var r = Math.floor(Math.random() * (j + 1));
-    var tmp = out[j]; out[j] = out[r]; out[r] = tmp;
-  }
-  return out;
-}
   var touchOn = isTqTouch();
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
@@ -8820,7 +8940,8 @@ function tqWrong(typed) { TIPQ.streak = 0;
   if (inp) {
     tqUnfreezeInput(inp);
     inp.value = '';            /* 한 번만 비워요 — 글자마다 값을 다시 쓰지 않아요 */
-    try { inp.focus(); } catch (e) {}
+    /* focus()를 부르지 않아요 — 틀렸을 때 터치 모드에서 키보드가 저절로 올라오던 원인.
+     * 키보드는 사용자가 빈칸을 직접 눌렀을 때만 올라와요. */
   }
   tqFeedback('bad', '<div class="fb-top"><div class="fb-status"><span>✕</span>아쉬워요, 한 번 더</div>'
     + '<div class="fb-note">‘' + esc(typed || '') + '’ 아니에요. 초성 힌트를 눌러도 돼요.</div></div>');
@@ -9266,7 +9387,7 @@ function boot() {
   var preP = fetch('prefixes.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   var idioP = fetch('idioms.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=222').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=223').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
