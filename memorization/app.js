@@ -8529,8 +8529,13 @@ function boot() {
     IDIOMS.forEach(function (x) { IDIOM_BY_WORD[String(x.w).toLowerCase()] = x; });
     renderHome();
   }).catch(function (e) {
+    var msg = (e && (e.message || e.name)) ? String(e.message || e.name) : String(e);
     el('app').innerHTML = '<section class="card"><p class="h2">단어 파일을 못 불러왔어요 😢</p>'
-      + '<p class="muted">앱을 다시 켜 보세요. (words.json이 필요해요)</p></section>';
+      + '<p class="muted">' + esc(msg) + '</p>'
+      + '<p class="muted" style="font-size:12px;opacity:.75">기기: ' + esc((navigator.userAgent || '').slice(-60)) + '</p>'
+      + '<button class="cta" type="button" id="boot-retry">다시 시도</button></section>';
+    var rb = el('boot-retry');
+    if (rb) rb.addEventListener('click', function () { location.reload(); });
   });
   if ('serviceWorker' in navigator) {
     /* sw.js는 HTTP 캐시에서 꺼내지 않아요 (iOS Safari가 옛 워커를 붙들지 않게) */
