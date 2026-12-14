@@ -9110,7 +9110,7 @@ window.renderUniInfo = function () {
    * 그래서 곡마다 새 Audio를 만들지 않고, 요소 하나를 두고 src만 갈아 끼워요. */
   /* 곡 사이가 끊기지 않게 Web Audio로 미리 디코딩해 두고, 다음 곡을 정확한 시각에 붙여 재생해요.
    * (예전엔 Audio 요소의 src를 갈아 끼워 곡 사이에 버퍼링 같은 공백이 생겼어요.) */
-  var BGM = { buf: {}, gain: null, src: null, timer: null, order: [], at: 0, stopAt: 0, seedHour: -1, loading: {} };
+  var BGM = { buf: {}, gain: null, src: null, timer: null, pre: null, order: [], at: 0, stopAt: 0, seedHour: -1, loading: {} };
 
   function bgmCtx() {
     try { return getCtx(); } catch (e) { return null; }
@@ -9166,6 +9166,7 @@ window.renderUniInfo = function () {
 
   function stopBgmAudio() {
     if (BGM.timer) { clearTimeout(BGM.timer); BGM.timer = null; }
+    if (BGM.pre) { clearTimeout(BGM.pre); BGM.pre = null; }
     if (BGM.src) {
       try { BGM.src.onended = null; BGM.src.stop(); } catch (e) {}
       BGM.src = null;
@@ -9181,8 +9182,9 @@ window.renderUniInfo = function () {
     if (!c) return;
     try { if (c.state === 'suspended') c.resume(); } catch (e) {}
     bgmOut(c);
-    /* 첫 곡은 바로, 나머지는 미리 받아 둬요 (받아 두면 곡 사이 공백이 없어요) */
-    list.forEach(function (u) { loadBuf(u).catch(function () {}); });
+    /* 곡을 전부 미리 디코딩하면 메모리가 터져서(곡당 30MB) 끊겨요.
+     * 지금 곡만 디코딩하고, 다음 곡은 흐르는 동안 미리 받아 둬요. */
+    /* (loadBuf는 필요한 순간에만 불러요) */
 
     var seq = 0;
     function schedule(url, when) {
@@ -9196,6 +9198,15 @@ window.renderUniInfo = function () {
         var at = Math.max(when, cc.currentTime + 0.06);
         try { s2.start(at); } catch (e) { s2.start(); at = cc.currentTime; }
         BGM.src = s2;
+        /* 메모리: 지금 곡 + 다음 곡 버퍼만 남겨요 */
+        (function () {
+          var keys = Object.keys(BGM.buf);
+          if (keys.length > 3) {
+            keys.forEach(function (k) {
+              if (k !== url && k !== BGM.order[BGM.at % BGM.order.length]) delete BGM.buf[k];
+            });
+          }
+        })();
         BGM.stopAt = at + buf.duration;
         window.__bgmNow = { at: BGM.stopAt, url: url, seq: seq };
         /* 끝나기 1.2초 전에 다음 곡을 예약해 붙여요 */
@@ -9206,6 +9217,14 @@ window.renderUniInfo = function () {
           schedule(nextUrl(list), BGM.stopAt);
         }, Math.max(200, lead));
         seq++;
+        /* 다음 곡은 이 곡이 60%쯤 흐를 때 미리 디코딩해요 (메모리 절약 + 무끊김) */
+        if (BGM.pre) { clearTimeout(BGM.pre); BGM.pre = null; }
+        var remainMs = Math.max(0, (BGM.stopAt - cc.currentTime) * 1000);
+        BGM.pre = setTimeout(function () {
+          if (curId === 'off') return;
+          var nu = BGM.order[BGM.at % BGM.order.length];
+          loadBuf(nu).catch(function () {});
+        }, Math.max(500, remainMs * 0.6));
       }).catch(function () {
         /* 한 곡 실패하면 1초 뒤 다음 곡으로 넘어가요 */
         if (curId === 'off') return;
