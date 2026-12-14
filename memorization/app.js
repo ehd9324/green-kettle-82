@@ -9713,15 +9713,19 @@ window.renderUniInfo = function () {
   }
 
   function selectTrack(id) {
-    curId = id;
-    stopAll();
-    var t = TRACKS.filter(function (x) { return x.id === id; })[0] || TRACKS[0];
-    if (t.type === 'list') startPlaylist(t.srcs);
-    else if (t.type === 'rain') startRain();
-    else if (t.type === 'fire') startFire();
-    else if (t.type === 'exam') startExamHall();
-    updateBtn();
-    toast(t.icon + ' ' + t.label + (id === 'off' ? '' : ' ON'));
+    try {
+      curId = id;
+      stopAll();
+      var t = TRACKS.filter(function (x) { return x.id === id; })[0] || TRACKS[0];
+      if (t.type === 'list') startPlaylist(t.srcs);
+      else if (t.type === 'rain') startRain();
+      else if (t.type === 'fire') startFire();
+      else if (t.type === 'exam') startExamHall();
+      updateBtn();
+      toast(t.icon + ' ' + t.label + (id === 'off' ? '' : ' ON'));
+    } catch (e) {
+      toast('브금 오류: ' + ((e && e.message) || e));
+    }
   }
 
   window.toggleFocusBgm = function () {
