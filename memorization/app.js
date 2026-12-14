@@ -3542,6 +3542,11 @@ function quizTotal() {
 }
 
 function startQuiz(type, count, retryItems) {
+  /* 손쉬운 사용이 켜져 있으면 타이핑 문제는 보기 고르기로 바꿔요. */
+  if (isTqTouch()) {
+    if (type === 'write' || type === 'spell') type = 'mean';
+    else if (type === 'conf') type = 'conf4';
+  }
   var queue = [];
   if (retryItems && retryItems.length) {
     retryItems.forEach(function (it) {
@@ -3549,11 +3554,16 @@ function startQuiz(type, count, retryItems) {
       if (!inRangeKey(it.key)) return;
       var entry = BY_WORD[it.key];
       if (!entry) return;
-      var q = it.kind === 'syn' ? buildSynQuestion(entry)
-        : it.kind === 'conf' ? buildConfQuestion(confGroupFor(it.key), entry.w)
-          : it.kind === 'conf4' ? buildConf4Question(confGroupFor(it.key), entry.w)
-            : it.kind === 'spell' ? buildSpellQuestion(entry)
-              : it.kind === 'write' ? buildWriteQuestion(entry)
+      var wantKind = it.kind;
+      if (isTqTouch()) {
+        if (wantKind === 'write' || wantKind === 'spell') wantKind = 'mean';
+        else if (wantKind === 'conf') wantKind = 'conf4';
+      }
+      var q = wantKind === 'syn' ? buildSynQuestion(entry)
+        : wantKind === 'conf' ? buildConfQuestion(confGroupFor(it.key), entry.w)
+          : wantKind === 'conf4' ? buildConf4Question(confGroupFor(it.key), entry.w)
+            : wantKind === 'spell' ? buildSpellQuestion(entry)
+              : wantKind === 'write' ? buildWriteQuestion(entry)
                 : buildMeanQuestion(entry);
       if (q) queue.push(q);
     });
