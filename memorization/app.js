@@ -7887,13 +7887,26 @@ function tqBar() {
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
     + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">0</span></button>'
+    + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:74px;padding:0 8px;font-size:13px;font-weight:700">🔁 한 번 더</button>'
     + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">9</span></button>'
     + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   el('tq-dont').addEventListener('click', tqDontKnow);
   el('tq-know').addEventListener('click', tqKnow);
+  var ag = el('tq-again');
+  if (ag) ag.addEventListener('click', tqAgain);
   UI.nextFn = function () { if (TIPQ && TIPQ.phase !== 'ask') tqNext(true); };
+}
+/* 🔁 한 번 더 — 지금 카드를 바로 뒤에 한 장 더 끼워 넣어요. */
+function tqAgain() {
+  if (!TIPQ || !TIPQ.cur || TIPQ.phase !== 'ask') return;
+  var key = tqPosKey();
+  var pos = TIPQ.state.pos[key] || 0;
+  TIPQ.ids.splice(pos, 0, TIPQ.cur.i);
+  tqSaveNow();
+  toast('🔁 이 카드는 한 번 더 나와요');
+  tqNext(true);
 }
 function tqDisableRating(no, yes) {
   var a = el('tq-dont'), b = el('tq-know');
