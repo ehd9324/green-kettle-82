@@ -1921,6 +1921,7 @@ function renderHome() {
   html += '<p class="menu-k">진도 백업</p>';
   html += menuRow('export', ICON.out, '내보내기', '');
   html += menuRow('import', ICON.inn, '가져오기', '');
+  html += menuRow('reset', ICON.reset, '처음부터 다시', '진도 전부 지우기', 'danger');
   html += '</div>';
   html += '<input type="file" id="import-file" accept=".json,application/json" class="hidden">';
   html += '<p class="note center">핸드폰(안드로이드 앱)과 아이패드 사이에서 진도를 옮기려면 내보내기 → 가져오기를 해요.<br>'
