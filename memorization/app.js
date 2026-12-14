@@ -24,6 +24,14 @@ var LEECH_FAILS = 3;        /* 3번 틀리면 어려운 단어(leeches) */
 /* 복습이 아무리 많이 쌓여도 새 단어는 고른 하루 목표(newPerDay) 그대로 냅니다.
  * (예전에는 복습 예상 200개를 넘으면 새 단어를 0개로 줄였는데, 그 상한을 없앴습니다.) */
 var LS_KEY = 'memapp.v1';
+
+/* 암기팁 '손쉬운 사용' 설정 — 켜면 보기 4개, 끄면 직접 입력 */
+function isTqTouch() {
+  try { return localStorage.getItem('memapp.tqTouch') !== '0'; } catch (e) { return true; }
+}
+function setTqTouch(on) {
+  try { localStorage.setItem('memapp.tqTouch', on ? '1' : '0'); } catch (e) {}
+}
 var THEME_KEY = 'memapp.theme';
 
 /* ---------- 날짜/시간 유틸 (순수 함수: 테스트 가능) ---------- */
@@ -7641,13 +7649,6 @@ function tqPaint(focusNow) {
   else if (td > 0) motiv = '🔥 오늘 ' + td + '단어째 · 기출 빈출 단어부터 정복해 봐요!';
   else motiv = '🎯 기출 빈출 단어 우선 정렬 · 첫 단어부터 가볍게 시작해요!';
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
-function isTqTouch() {
-  /* 손쉬운 사용이 기본이에요 — 끄면 직접 입력만 해요. */
-  try { return localStorage.getItem('memapp.tqTouch') !== '0'; } catch (e) { return true; }
-}
-function setTqTouch(on) {
-  try { localStorage.setItem('memapp.tqTouch', on ? '1' : '0'); } catch (e) {}
-}
 function tqBuildChoices(it) {
   var ans = String(it.x || '').trim();
   var out = [{ text: ans, ok: true }];
