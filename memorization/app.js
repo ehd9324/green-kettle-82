@@ -4066,8 +4066,16 @@ function launchSession(cards, opts) {
 }
 
 function startSession(reviewOnly, leechesOnly) {
-  launchSession(buildSessionCards({ reviewOnly: !!reviewOnly, leechesOnly: !!leechesOnly }),
-    { label: leechesOnly ? '집중 관리' : (reviewOnly ? '복습' : '') });
+  var cards = buildSessionCards({ reviewOnly: !!reviewOnly, leechesOnly: !!leechesOnly });
+  /* 복습은 같은 카드가 한 번 더 나와요 — 한 번 맞히고 끝내면 다음 날 다 잊어서요. */
+  if (reviewOnly && !leechesOnly && cards.length) {
+    cards = cards.concat(cards);
+    for (var i = cards.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = cards[i]; cards[i] = cards[j]; cards[j] = t;
+    }
+  }
+  launchSession(cards, { label: leechesOnly ? '집중 관리' : (reviewOnly ? '복습 · 한 번 더' : '') });
 }
 /* '새 단어부터 보기' — 새 단어(하루 목표 개수) 먼저, 그 다음 복습.
  * 새 단어도 복습도 없으면 빈 세션 화면(renderEmptySession)이 나와요. */
