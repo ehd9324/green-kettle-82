@@ -814,6 +814,13 @@ function isKnown(key) { return !!(state.known && state.known[key]); }
 function markKnown(key, now) {
   if (!state.known) state.known = {};
   state.known[key] = (now || new Date()).toISOString();
+  /* 오늘 목표 게이지에도 잡히게 (오늘 처음 본 단어로 기록) */
+  try {
+    if (!state.fcSeen) state.fcSeen = {};
+    var t = todayStr();
+    Object.keys(state.fcSeen).forEach(function (k) { if (state.fcSeen[k] !== t) delete state.fcSeen[k]; });
+    state.fcSeen[String(key).toLowerCase()] = t;
+  } catch (e) {}
   saveState(state);
 }
 function unmarkKnown(key) {
@@ -1409,6 +1416,7 @@ function recordSuccess(key, now) {
   var p = ensureProg(key);
   p.succ++;
   var d = todayStr();
+  p.lastDay = d;   /* 오늘 목표 게이지에 잡히게 */
   if (p.succDays.indexOf(d) === -1) p.succDays.push(d);
   p.step++;
   p.due = successDue(now, p.step);
@@ -1424,6 +1432,7 @@ function recordRetrySuccess(key, now) {
 }
 function recordFail(key, now) {
   var p = ensureProg(key);
+  p.lastDay = todayStr();
   p.fails++;
   p.step = 0; /* 틀리면 처음 간격(10분)부터 다시 */
   p.due = nextDue(now.getTime(), 0, nearestExam(now).ts);
@@ -1432,6 +1441,7 @@ function recordFail(key, now) {
  * 여기서 recordFail을 쓰면 단계가 0으로 돌아가 1번 뜻부터 다시 하게 되니 쓰지 않아요. */
 function recordSense2Fail(key, now) {
   var p = ensureProg(key);
+  p.lastDay = todayStr();
   p.fails = (p.fails || 0) + 1;
   p.sense2Need = 1;  /* 다음 재출제도 2번 뜻만 */
   p.due = nextDue(now.getTime(), 0, nearestExam(now).ts); /* 10분 뒤 다시 (step은 유지) */
@@ -8367,7 +8377,8 @@ function tqKnow() {
   tqSnapshotUndo();
   var it = TIPQ.cur, entry = tqEntry(it);
   markKnown(it.w.toLowerCase());
-  ensureProg(it.w.toLowerCase());   /* 오늘 새 단어로 친다 — 하루 목표에 잡히게 */
+  var pg = ensureProg(it.w.toLowerCase());
+  pg.lastDay = todayStr();   /* 오늘 새 단어로 친다 — 하루 목표에 잡히게 */
   TIPQ.state.hist[it.i] = 1;
   tqSaveNow();
   toast('✅ 아는 단어로 옮겼어요 · ' + it.w);
