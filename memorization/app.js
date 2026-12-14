@@ -9681,6 +9681,135 @@ var GR_THEMES = [{"id": "t1", "title": "1. 주어-동사 수일치", "badge": "�
 var GR_QUIZ = [{"q": "The number of students enrolling in online courses (has / have) increased dramatically.", "opts": ["has", "have"], "ans": 0, "tag": "수일치", "exp": "the number of + 복수명사(~의 수)는 단수 취급하므로 단수동사 has가 정답! (a number of는 복수)"}, {"q": "Not only the manager but also his assistants (was / were) surprised by the announcement.", "opts": ["was", "were"], "ans": 1, "tag": "수일치", "exp": "not only A but also B 구문에서는 동사를 B(his assistants, 복수)에 일치시킵니다."}, {"q": "The professor, as well as her graduate students, (is / are) attending the conference.", "opts": ["is", "are"], "ans": 0, "tag": "수일치", "exp": "A as well as B 구문에서는 동사를 앞의 주어 A(The professor, 단수)에 일치시킵니다."}, {"q": "Three-fourths of the earth's surface (is / are) covered with water.", "opts": ["is", "are"], "ans": 0, "tag": "수일치", "exp": "부분/분수 + of + 명사 구문은 of 뒤 명사(surface, 단수)에 수일치합니다."}, {"q": "Each of the applicants (was / were) required to submit two letters of recommendation.", "opts": ["was", "were"], "ans": 0, "tag": "수일치", "exp": "Each of + 복수명사라도 주어는 단수인 Each이므로 단수동사 was가 옵니다."}, {"q": "A serious traffic accident (was occurred / occurred) at the intersection last night.", "opts": ["was occurred", "occurred"], "ans": 1, "tag": "자동사 수동불가", "exp": "occur, happen, take place, appear 등은 대표적인 완전자동사로 수동태(be+p.p.)가 절대 불가능합니다."}, {"q": "The committee will discuss (about the budget / the budget) at tomorrow's meeting.", "opts": ["about the budget", "the budget"], "ans": 1, "tag": "혼동 타동사", "exp": "discuss는 전치사 없이 바로 목적어를 취하는 타동사입니다 (discuss about X)."}, {"q": "Her daughter closely resembles (with her / her) in both appearance and temperament.", "opts": ["with her", "her"], "ans": 1, "tag": "혼동 타동사", "exp": "resemble은 '~을 닮다'라는 타동사이므로 전치사 with 없이 바로 목적어를 씁니다."}, {"q": "The new policy consists (of / is consisted of) three major guidelines.", "opts": ["of", "is consisted of"], "ans": 0, "tag": "자동사 수동불가", "exp": "consist of(~로 구성되다)는 자동사구이므로 수동태로 쓸 수 없습니다."}, {"q": "I am looking forward to (hear / hearing) from you as soon as possible.", "opts": ["hear", "hearing"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "look forward to의 to는 전치사이므로 뒤에 동명사(hearing)나 명사가 와야 합니다."}, {"q": "She devoted her entire career to (improve / improving) public healthcare.", "opts": ["improve", "improving"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "devote A to B의 to는 전치사이므로 뒤에 동명사 improving이 옵니다."}, {"q": "We must object to (change / changing) the schedule without prior notice.", "opts": ["change", "changing"], "ans": 1, "tag": "전치사 to + V-ing", "exp": "object to(~에 반대하다)의 to 역시 전치사이므로 동명사 changing이 옵니다."}, {"q": "The doctor insisted that the patient (take / takes) the medicine immediately.", "opts": ["take", "takes"], "ans": 0, "tag": "당위성 should 생략", "exp": "insist(주장하다) + that + S + (should) 동사원형: '~해야 한다'는 당위성이므로 원형 take가 정답!"}, {"q": "The witness insisted that he (had seen / see) the suspect near the bank.", "opts": ["had seen", "see"], "ans": 0, "tag": "단순 사실 주장", "exp": "'목격했다'는 과거 사실의 진술(당위성 X)이므로 시제 일치에 따라 had seen이 맞습니다."}, {"q": "If I had taken your advice back then, I (would be / would have been) much happier now.", "opts": ["would be", "would have been"], "ans": 0, "tag": "혼합 가정법", "exp": "과거 사실 반대(had p.p.)이지만 뒤에 현재 시점 'now'가 있으므로 혼합 가정법 주절(would + 동사원형)이 정답!"}, {"q": "(Were / If were) I in your position, I would accept the job offer immediately.", "opts": ["Were", "If were"], "ans": 0, "tag": "If 생략 도치", "exp": "가정법에서 If가 생략되면 Were I ~ 처럼 주어와 동사가 도치됩니다."}, {"q": "(Had / Did) he known the truth earlier, he would never have trusted them.", "opts": ["Had", "Did"], "ans": 0, "tag": "If 생략 도치", "exp": "If he had known에서 If가 생략되면 Had he known으로 도치됩니다."}, {"q": "(Written / Writing) in simple language, the manual is easy for beginners to read.", "opts": ["Written", "Writing"], "ans": 0, "tag": "분사구문 능동/수동", "exp": "주절 주어 'the manual'이 쓰여진(수동) 대상이므로 과거분사 Written이 정답!"}, {"q": "He sat on the sofa with his arms (folded / folding) tightly across his chest.", "opts": ["folded", "folding"], "ans": 0, "tag": "with 분사구문", "exp": "팔(his arms)은 접혀진(수동) 상태이므로 과거분사 folded가 맞습니다."}, {"q": "The results of the experiment were far more (disappointed / disappointing) than expected.", "opts": ["disappointed", "disappointing"], "ans": 1, "tag": "감정 분사", "exp": "주어(The results)가 실망감을 유발하는 사물이므로 현재분사 disappointing이 정답!"}, {"q": "This is the exact museum (which / where) the stolen painting was recovered.", "opts": ["which", "where"], "ans": 1, "tag": "관계부사 vs 대명사", "exp": "뒷문장(the stolen painting was recovered)이 수동태로 완전하므로 관계부사 where가 정답!"}, {"q": "She gave me a gift, (which / that) made me feel deeply appreciated.", "opts": ["which", "that"], "ans": 0, "tag": "계속적 용법", "exp": "콤마(,) 뒤 계속적 용법의 관계대명사로 that은 절대 쓸 수 없고 which만 가능합니다."}, {"q": "He couldn't understand (that / what) the speaker was trying to imply.", "opts": ["that", "what"], "ans": 1, "tag": "what vs that", "exp": "앞에 선행사가 없고 뒤 목적어(imply의 목적어)가 빠져 불완전하므로 선행사 포함 관계사 what이 정답!"}, {"q": "The reason why he resigned was (because / that) he wanted to start his own business.", "opts": ["because", "that"], "ans": 1, "tag": "보어절 that", "exp": "The reason ~ is 다음에는 이유를 나타내는 보어절 접속사 that을 씁니다 (is because X)."}, {"q": "The population of Tokyo is much larger than (Seoul / that of Seoul).", "opts": ["Seoul", "that of Seoul"], "ans": 1, "tag": "비교 대상 일치", "exp": "도쿄의 '인구(population, 단수)'와 비교해야 하므로 that of Seoul로 받아야 합니다."}, {"q": "The more you practice speaking, (the fluently / the more fluently) you will communicate.", "opts": ["the fluently", "the more fluently"], "ans": 1, "tag": "the 비교급", "exp": "the + 비교급 구문이므로 부사 fluently의 비교급 more fluently가 the 바로 뒤에 와야 합니다."}, {"q": "This updated software is far superior (than / to) the previous version.", "opts": ["than", "to"], "ans": 1, "tag": "라틴어 비교급", "exp": "superior, inferior, senior, junior, prior 뒤에는 than이 아닌 전치사 to를 씁니다."}, {"q": "Never (I have seen / have I seen) such a breathtaking performance in my life.", "opts": ["I have seen", "have I seen"], "ans": 1, "tag": "부정어 문두 도치", "exp": "부정어 Never가 문장 맨 앞에 오면 조동사(have)가 주어(I) 앞으로 도치됩니다."}, {"q": "No sooner had she arrived at the station (when / than) the train departed.", "opts": ["when", "than"], "ans": 1, "tag": "No sooner ~ than", "exp": "No sooner ~ than (~하자마자 ...했다) 세트입니다. (Hardly/Scarcely는 when/before와 짝)"}, {"q": "Only after reading the report twice (he realized / did he realize) the severity of the issue.", "opts": ["he realized", "did he realize"], "ans": 1, "tag": "Only 부사구 도치", "exp": "Only + 부사구/부사절이 문두에 오면 주절의 주어-동사가 의문문 어순(did he realize)으로 도치됩니다."}, {"q": "(Despite / Although) the heavy rain, the outdoor concert proceeded as scheduled.", "opts": ["Despite", "Although"], "ans": 0, "tag": "전치사 vs 접속사", "exp": "뒤에 명사구(the heavy rain)만 왔으므로 전치사 Despite가 정답! (Although 뒤에는 주어+동사)"}, {"q": "The soup tasted so (delicious / deliciously) that everyone asked for a second bowl.", "opts": ["delicious", "deliciously"], "ans": 0, "tag": "감각동사 보어", "exp": "taste, look, sound, smell, feel 뒤에는 주격 보어로 형용사(delicious)만 올 수 있습니다."}, {"q": "There has been (hard / hardly) any progress in the negotiations since last month.", "opts": ["hard", "hardly"], "ans": 1, "tag": "혼동 부사", "exp": "any와 함께 쓰여 '거의 ~않다'라는 부정의 뜻을 만드는 부사 hardly가 정답입니다."}, {"q": "She is (so / such) a talented pianist that audiences worldwide admire her.", "opts": ["so", "such"], "ans": 1, "tag": "so vs such 어순", "exp": "such + a(n) + 형용사 + 명사 어순입니다! (so를 쓰려면 so talented a pianist 순서)"}, {"q": "He didn't have (money enough / enough money) to afford the tuition fee.", "opts": ["money enough", "enough money"], "ans": 1, "tag": "enough 어순", "exp": "enough가 명사를 수식할 때는 명사 앞(enough money), 형용사·부사를 수식할 때는 뒤(rich enough)에 옵니다."}, {"q": "The building (in which / which) they work was constructed in 1920.", "opts": ["in which", "which"], "ans": 0, "tag": "전치사+관계대명사", "exp": "work는 자동사이므로 뒷문장(they work)이 완전합니다. 따라서 전치사+관계대명사 in which가 정답!"}, {"q": "Avoid (to make / making) the same grammatical errors on the actual exam.", "opts": ["to make", "making"], "ans": 1, "tag": "동명사 목적어", "exp": "avoid, enjoy, finish, mind, deny, admit 등은 목적어로 동명사(V-ing)만 취합니다."}, {"q": "The manager asked the staff to refrain (from using / to use) personal phones during work.", "opts": ["from using", "to use"], "ans": 0, "tag": "동사+전치사 짝", "exp": "refrain from V-ing (~하는 것을 삼가다/자제하다)는 필수 암기 동사구입니다."}, {"q": "It is high time that the government (takes / took) decisive action against pollution.", "opts": ["takes", "took"], "ans": 1, "tag": "It is time 가정법", "exp": "It is (high) time (that) S + 과거동사: '마땅히 ~해야 할 때이다'라는 가정법 과거 구문!"}, {"q": "Neither the students nor the teacher (was / were) aware of the sudden schedule change.", "opts": ["was", "were"], "ans": 0, "tag": "상관접속사 수일치", "exp": "Neither A nor B에서는 동사를 가까운 B(the teacher, 단수)에 일치시킵니다."}, {"q": "I will let you know as soon as the final decision (is / will be) made.", "opts": ["is", "will be"], "ans": 0, "tag": "시간 부사절 시제", "exp": "as soon as(~하자마자) 시간 부사절에서는 미래 대신 현재시제(is)를 씁니다."}, {"q": "The company prides (it / itself) on providing exceptional customer service.", "opts": ["it", "itself"], "ans": 1, "tag": "재귀대명사", "exp": "주어(The company)와 목적어가 동일하므로 재귀대명사 itself를 써야 합니다 (pride oneself on)."}, {"q": "This medicine is known to be effective not only in relieving pain (but also / and) reducing fever.", "opts": ["but also", "and"], "ans": 0, "tag": "상관접속사 짝", "exp": "not only A but (also) B 짝을 맞춰야 합니다!"}, {"q": "The movie was (so / too) boring for me to watch until the very end.", "opts": ["so", "too"], "ans": 1, "tag": "too ~ to 구문", "exp": "too + 형용사 + for 의미상주어 + to V (~하기에는 너무 ...하다) 구문입니다."}, {"q": "Please remind me (calling / to call) the admissions office before 5 p.m.", "opts": ["calling", "to call"], "ans": 1, "tag": "remind A to V", "exp": "remind A to V (~에게 앞으로 V할 것을 상기시키다) 구문입니다."}, {"q": "The problem (discussing / being discussed) at the seminar requires immediate attention.", "opts": ["discussing", "being discussed"], "ans": 1, "tag": "명사 수식 분사", "exp": "문제(The problem)가 논의되는(진행·수동) 대상이므로 being discussed가 정답!"}, {"q": "Little (she knew / did she know) that her research would win the Nobel Prize.", "opts": ["she knew", "did she know"], "ans": 1, "tag": "부정어 도치", "exp": "준부정어 Little이 문두에 오면 의문문 어순(did she know)으로 도치됩니다."}, {"q": "The climate of coastal cities is milder than (those / that) of inland areas.", "opts": ["those", "that"], "ans": 1, "tag": "비교 대명사", "exp": "단수 명사(The climate)를 대신하므로 단수 지시대명사 that이 정답!"}, {"q": "When (asking / asked) about his future plans, he remained silent.", "opts": ["asking", "asked"], "ans": 1, "tag": "접속사+분사구문", "exp": "주어(he)가 질문을 '받은' 수동 관계이므로 When (he was) asked가 정답!"}, {"q": "Whatever happens, we must remain (calm / calmly) and stick to our strategy.", "opts": ["calm", "calmly"], "ans": 0, "tag": "2형식 동사 보어", "exp": "remain(~한 상태로 남아있다) 뒤에는 형용사 보어(calm)가 옵니다."}];
 var GR_STATE = { tab: 'notes', qi: 0, ok: 0, bad: 0, answered: false, openId: 't1' };
 
+
+/* ---------- ✏️ 문법 애플펜슬 · 손글씨 필기 엔진 ---------- */
+var GR_PEN = {
+  fingerDraw: false,
+  tool: 'pen',      /* 'pen' | 'eraser' */
+  color: '#1971c2', /* 기본 파랑 */
+  width: 2.6,
+  strokesByKey: {}, /* key -> [ { tool, color, width, pts:[{x,y}] } ] */
+  activePid: null,
+  curStroke: null
+};
+function grCanvasKey() {
+  return GR_STATE.tab === 'quiz' ? ('q:' + GR_STATE.qi) : ('n:' + (GR_STATE.openId || 'all'));
+}
+function grGetStrokes() {
+  var k = grCanvasKey();
+  if (!GR_PEN.strokesByKey[k]) GR_PEN.strokesByKey[k] = [];
+  return GR_PEN.strokesByKey[k];
+}
+function grRedrawCanvas() {
+  var cv = document.getElementById('gr-canvas');
+  var wrap = document.getElementById('gr-canvas-wrap');
+  if (!cv || !wrap) return;
+  var w = wrap.clientWidth || 320;
+  var h = wrap.scrollHeight || wrap.clientHeight || 400;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+  }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  var list = grGetStrokes();
+  for (var i = 0; i < list.length; i++) {
+    var st = list[i];
+    if (!st.pts || !st.pts.length) continue;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (st.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.lineWidth = st.width || 16;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = st.color || '#1971c2';
+      ctx.lineWidth = st.width || 2.6;
+    }
+    ctx.beginPath();
+    ctx.moveTo(st.pts[0].x, st.pts[0].y);
+    if (st.pts.length === 1) {
+      ctx.lineTo(st.pts[0].x + 0.1, st.pts[0].y + 0.1);
+    } else {
+      for (var j = 1; j < st.pts.length - 1; j++) {
+        var mx = (st.pts[j].x + st.pts[j + 1].x) / 2;
+        var my = (st.pts[j].y + st.pts[j + 1].y) / 2;
+        ctx.quadraticCurveTo(st.pts[j].x, st.pts[j].y, mx, my);
+      }
+      var last = st.pts[st.pts.length - 1];
+      ctx.lineTo(last.x, last.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function grSetupCanvas() {
+  var wrap = document.getElementById('gr-canvas-wrap');
+  var cv = document.getElementById('gr-canvas');
+  if (!wrap || !cv) return;
+  grRedrawCanvas();
+  function ptFromEvent(e) {
+    var r = wrap.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+  function shouldDraw(e) {
+    if (e.pointerType === 'pen') return true;
+    return !!GR_PEN.fingerDraw;
+  }
+  wrap.style.touchAction = GR_PEN.fingerDraw ? 'none' : 'pan-y';
+  wrap.onpointerdown = function (e) {
+    if (!shouldDraw(e)) return;
+    if (GR_PEN.activePid !== null) return;
+    e.preventDefault();
+    GR_PEN.activePid = e.pointerId;
+    try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+    var st = {
+      tool: GR_PEN.tool,
+      color: GR_PEN.color,
+      width: GR_PEN.tool === 'eraser' ? 18 : GR_PEN.width,
+      pts: [ptFromEvent(e)]
+    };
+    GR_PEN.curStroke = st;
+    grGetStrokes().push(st);
+    grRedrawCanvas();
+  };
+  wrap.onpointermove = function (e) {
+    if (GR_PEN.activePid !== e.pointerId || !GR_PEN.curStroke) return;
+    e.preventDefault();
+    var p = ptFromEvent(e);
+    var pts = GR_PEN.curStroke.pts;
+    var prev = pts[pts.length - 1];
+    if (prev && Math.hypot(p.x - prev.x, p.y - prev.y) < 1.2) return;
+    pts.push(p);
+    grRedrawCanvas();
+  };
+  function endStroke(e) {
+    if (GR_PEN.activePid !== e.pointerId) return;
+    GR_PEN.activePid = null;
+    GR_PEN.curStroke = null;
+    try { wrap.releasePointerCapture(e.pointerId); } catch (err) {}
+  }
+  wrap.onpointerup = endStroke;
+  wrap.onpointercancel = endStroke;
+}
+window.grPenTool = function (t) { GR_PEN.tool = t; renderGrammar(); };
+window.grPenColor = function (c) { GR_PEN.tool = 'pen'; GR_PEN.color = c; renderGrammar(); };
+window.grPenFinger = function () { GR_PEN.fingerDraw = !GR_PEN.fingerDraw; renderGrammar(); };
+window.grPenUndo = function () {
+  var list = grGetStrokes();
+  if (list.length) { list.pop(); grRedrawCanvas(); }
+};
+window.grPenClear = function () {
+  GR_PEN.strokesByKey[grCanvasKey()] = [];
+  grRedrawCanvas();
+};
+
 window.renderGrammar = function () {
   UI.screen = 'grammar';
   UI.answered = false;
@@ -9690,10 +9819,24 @@ window.renderGrammar = function () {
   noteNav('grammar');
 
   var html = '';
-  html += '<div class="seg" style="margin-bottom:14px;">';
+  html += '<div class="seg" style="margin-bottom:10px;">';
   html += '<button type="button" class="' + (GR_STATE.tab === 'notes' ? 'active' : '') + '" onclick="grTab(\'notes\')">핵심 공식 8대 테마</button>';
   html += '<button type="button" class="' + (GR_STATE.tab === 'quiz' ? 'active' : '') + '" onclick="grTab(\'quiz\')">실전 어법 50제</button>';
   html += '</div>';
+
+  /* 필기 툴바 */
+  html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px;padding:8px 10px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--line,#e5e8eb);">';
+  html += '<button type="button" onclick="grPenTool(\'pen\')" style="padding:5px 10px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;border:1.5px solid ' + (GR_PEN.tool === 'pen' ? 'var(--blue,#3182f6)' : 'var(--line,#e5e8eb)') + ';background:' + (GR_PEN.tool === 'pen' ? 'rgba(49,130,246,.12)' : 'transparent') + ';color:var(--ink,#191f28);">✏️ 펜</button>';
+  [['#1971c2','파랑'],['#191f28','검정'],['#e03131','빨강']].forEach(function (pair) {
+    var on = (GR_PEN.tool === 'pen' && GR_PEN.color === pair[0]);
+    html += '<button type="button" aria-label="' + pair[1] + '" onclick="grPenColor(\'' + pair[0] + '\')" style="width:22px;height:22px;border-radius:999px;background:' + pair[0] + ';border:' + (on ? '2.5px solid var(--ink,#191f28)' : '2px solid #fff') + ';box-shadow:0 0 0 1px rgba(0,0,0,.2);cursor:pointer;"></button>';
+  });
+  html += '<button type="button" onclick="grPenTool(\'eraser\')" style="padding:5px 10px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;border:1.5px solid ' + (GR_PEN.tool === 'eraser' ? 'var(--blue,#3182f6)' : 'var(--line,#e5e8eb)') + ';background:' + (GR_PEN.tool === 'eraser' ? 'rgba(49,130,246,.12)' : 'transparent') + ';color:var(--ink,#191f28);">🧽 지우개</button>';
+  html += '<button type="button" onclick="grPenFinger()" style="padding:5px 10px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;border:1.5px solid ' + (GR_PEN.fingerDraw ? 'var(--blue,#3182f6)' : 'var(--line,#e5e8eb)') + ';background:' + (GR_PEN.fingerDraw ? 'rgba(49,130,246,.12)' : 'transparent') + ';color:var(--ink,#191f28);">' + (GR_PEN.fingerDraw ? '👆 손가락 필기 ON' : '🍏 펜슬 전용') + '</button>';
+  html += '<button type="button" onclick="grPenUndo()" style="margin-left:auto;padding:5px 9px;border-radius:8px;font-size:12.5px;border:1px solid var(--line,#e5e8eb);background:transparent;color:var(--ink,#191f28);cursor:pointer;">↩️</button>';
+  html += '<button type="button" onclick="grPenClear()" style="padding:5px 9px;border-radius:8px;font-size:12.5px;border:1px solid var(--line,#e5e8eb);background:transparent;color:var(--ink,#191f28);cursor:pointer;">🗑️</button>';
+  html += '</div>';
+  html += '<div id="gr-canvas-wrap" style="position:relative;">';
 
   if (GR_STATE.tab === 'notes') {
     GR_THEMES.forEach(function (t) {
@@ -9738,7 +9881,16 @@ window.renderGrammar = function () {
     html += '</div>';
     html += '</div>';
   }
+  html += '</div>';
   el('app').innerHTML = html;
+  var _wrap = document.getElementById('gr-canvas-wrap');
+  if (_wrap) {
+    var _cv = document.createElement('canvas');
+    _cv.id = 'gr-canvas';
+    _cv.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:20;';
+    _wrap.appendChild(_cv);
+    grSetupCanvas();
+  }
 };
 
 window.grTab = function (t) { GR_STATE.tab = t; GR_STATE.answered = false; renderGrammar(); };
