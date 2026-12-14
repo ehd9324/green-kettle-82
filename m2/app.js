@@ -7864,6 +7864,11 @@ function tqActiveIds() {
       });
     }
   }
+  /* 오늘 목표만큼만 나오게 — 700이면 하루 700개까지, 남은 만큼만 큐에 담아요 */
+  var goal = (typeof state !== 'undefined' && state.newPerDay) ? state.newPerDay : 700;
+  var left = goal - todayDoneCount();
+  if (left < 1) left = 0;
+  if (ids.length > left) ids = ids.slice(0, left);
   return ids;
 }
 
@@ -7925,7 +7930,11 @@ function tqLoadCard(focusNow) {
   var p = TIPQ.state.pos[key];
   if (typeof p !== 'number' || p < 0) p = 0;
   TIPQ.ids = ids;
-  if (!ids.length) { TIPQ.p = 0; TIPQ.cur = null; tqPaintEmpty(); return; }
+  if (!ids.length) {
+    var gl = (typeof state !== 'undefined' && state.newPerDay) ? state.newPerDay : 700;
+    if (todayDoneCount() >= gl) { TIPQ.p = 0; TIPQ.cur = null; tqPaintDone(); return; }
+    TIPQ.p = 0; TIPQ.cur = null; tqPaintEmpty(); return;
+  }
   if (p >= ids.length) { TIPQ.p = ids.length; TIPQ.cur = null; tqPaintDone(); return; }
   TIPQ.p = p;
   TIPQ.cur = TIPQ.byId[ids[p]] || TIPQ.byId[ids[0]];
