@@ -1718,6 +1718,11 @@ function startCardHtml(dueN, cap) {
   });
   html += '</div>';
   html += '<p class="note">' + answerModeNoteHtml() + '</p>';
+  html += '<p class="card-k" style="margin-top:14px">암기팁 답하는 방식</p>';
+  html += '<div class="seg answer" role="group" aria-label="암기팁 답하는 방식">';
+  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
+  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
+  html += '</div>';
   var none = m !== 'mix' && !cap;
   html += '<button class="cta" type="button" data-act="start"' + (none ? ' disabled' : '') + '>'
     + (m === 'newOnly' ? (cap ? '새 단어 ' + cap + '개 시작하기' : '새 단어가 없어요') : '오늘 공부 시작하기') + '</button>';
@@ -2048,6 +2053,12 @@ function bindHome() {
           state = blankState(); saveState(state); renderHome();
         }
       }
+    });
+  });
+  el('app').querySelectorAll('[data-tqtouch]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setTqTouch(b.getAttribute('data-tqtouch') === '1');
+      renderHomeKeepScroll();
     });
   });
   el('app').querySelectorAll('[data-quiztype]').forEach(function (b) {
@@ -7661,7 +7672,6 @@ function tqBuildChoices(it) {
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
     + '<button class="kind" type="button" id="tq-deck">' + esc(def.short) + ' ▾</button>'
-    + '<button class="kind" type="button" id="tq-touch-toggle" aria-pressed="' + (touchOn ? 'true' : 'false') + '">' + (touchOn ? '👆 손쉬운 사용 ON' : '⌨️ 직접 입력') + '</button>'
     + (it.t === 'f' ? '<span class="kind">어원 카드</span>' : '') + '</div>';
   html += '<div class="word-row"><span class="word' + tqWordSizeClass(it.w) + '" id="tq-word">' + esc(it.w) + '</span>'
     + speakBtn(it.w) + '</div>';
