@@ -611,6 +611,7 @@ function shuffle(arr) {
 function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
   /* targetMean을 주면 그 뜻을 정답으로 하는 보기를 만들어요 ('두 번째 뜻' 카드를 4지선다로 낼 때) */
   var correctText = targetMean || entry.mean;
+  var kind = koFormKind(correctText);          /* 보기끼리 같은 형태로만 내요 */
   var opts = [{ text: correctText, correct: true, why: '정답이에요.' }];
   var usedExact = {};
   usedExact[normKo(correctText)] = 1;
@@ -626,6 +627,7 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
     var n = normKo(text);
     if (!n) return false;
     if (usedExact[n]) return false;
+    if (kind && koFormKind(text) !== kind) return false;   /* 활용형·부사구 섞이지 않게 */
     if (clashesWithEntry(text, entry)) return false;
     return true;
   }
@@ -660,6 +662,31 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
     push(antShuffled[a].text, antShuffled[a].word);
   }
 
+  /* 1.5순위: 같은 묶음(계열) 단어 — 악화시키다 문제에 완화·강화처럼 헷갈리는 보기 */
+  function takeFromCluster() {
+    var sib = tqClusterSiblings(entry.w);
+    var cands = [];
+    for (var i = 0; i < words.length && cands.length < 200; i++) {
+      var w = words[i];
+      if (!w || !w.w) continue;
+      var key = String(w.w).toLowerCase();
+      if (!sib[key]) continue;
+      if (bannedWords[key]) continue;
+      if (!w.mean || !acceptable(w.mean)) continue;
+      var similar = false;
+      for (var t = 0; t < usedTexts.length; t++) {
+        if (meaningClash(w.mean, usedTexts[t])) { similar = true; break; }
+      }
+      if (similar) continue;
+      cands.push(w);
+    }
+    var picked = shuffle(cands);
+    for (var j = 0; j < picked.length && !filled(); j++) {
+      if (acceptable(picked[j].mean)) push(picked[j].mean, picked[j].w);
+    }
+  }
+  takeFromCluster();
+
   /* 2~4순위: 같은 품사의 다른 단어 → 조건을 차례로 풀어요 */
   function takeFromWords(samePos, avoidSimilar) {
     var cands = [];
@@ -679,7 +706,13 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
       }
       cands.push(w);
     }
-    var picked = shuffle(cands);
+    /* 같은 계열(끝 글자·길이·구/단어 모양) 먼저 — 보기를 더 헷갈리게 */
+    cands.forEach(function (c) { c._fam = tqFamilyScore(correctText, c.mean); });
+    cands.sort(function (a, b) {
+      if (a._fam !== b._fam) return b._fam - a._fam;
+      return Math.random() - 0.5;
+    });
+    var picked = shuffle(cands.slice(0, 16)).concat(cands.slice(16));
     for (var j = 0; j < picked.length && !filled(); j++) {
       if (acceptable(picked[j].mean)) push(picked[j].mean, picked[j].w);
     }
@@ -2193,8 +2226,13 @@ function renderHome() {
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
+    if (CLUSTERS.length) {
+      html += menuRow('clusters', '🔗', '비슷한 단어 묶음', CLUSTERS.length + '묶음 · 카드로 넘겨 보기');
+      html += menuRow('abquiz', '🔍', 'A vs B 비교 퀴즈', '같은 묶음 두 단어 2지선다');
+    }
     html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
     html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
+    html += menuRow('flag-list', '⚠️', '표시한 단어', flagCount() ? flagCount() + '개' : '없음');
     html += '</div>';
   }
 
@@ -2325,9 +2363,12 @@ function bindHome() {
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
+      else if (act === 'clusters') renderClusterList();
+      else if (act === 'abquiz') startABQuiz();
       else if (act === 'tipquiz') renderTipQuiz();
       else if (act === 'listen') startListen();
       else if (act === 'grammar') renderGrammar();
+      else if (act === 'flag-list') openFlagSheet();
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
@@ -2468,18 +2509,27 @@ function senseRowHtml(no, text) {
 /* 정답 뜻 — 1번(대표 뜻)과 2·3번(ms: 다른 뜻)을 같은 크기·같은 굵기로 이어서 보여 줘요.
  * 뜻이 하나뿐이면 예전처럼 번호 없이 한 줄만 나와요. */
 function sensesHtml(entry) {
-  /* 뜻은 한 줄에 '대표 뜻 · 뜻2 · 뜻3' 꼴로 이어 붙여요(화면 폭을 넘으면 자연스럽게 줄바꿈).
-   * 대표 뜻(mean)은 굵게, 나머지(ms)는 조금 옅게 — 1·2·3 번호는 쓰지 않아요. */
+  /* 뜻이 하나면 번호 없이 한 줄, 여럿이면 1. 대표 뜻 / 2. 뜻2 / 3. 뜻3 으로 줄을 나눠요.
+   * (비슷한 뜻도 각각 번호를 매겨요. 화면에는 앞 3줄까지만 보여 줘요.) */
   if (!entry) return '';
+  var lines = [];
   var mean = String(entry.mean || '').trim();
-  var rest = (entry.ms || []).filter(function (m) { return !!m; });
-  if (!mean && !rest.length) return '';
-  var out = '<div class="senses flow"><div class="sense">'
-    + '<span class="t lead">' + esc(mean) + '</span>';
-  rest.forEach(function (m) {
-    out += '<span class="sep">·</span><span class="t sub">' + esc(m) + '</span>';
+  if (mean) lines.push(mean);
+  (entry.ms || []).forEach(function (m) {
+    m = String(m || '').trim();
+    if (m && m !== mean && lines.indexOf(m) === -1) lines.push(m);
   });
-  return out + '</div></div>';
+  if (!lines.length) return '';
+  if (lines.length === 1) {
+    return '<div class="senses"><div class="sense"><span class="t lead">' + esc(lines[0]) + '</span></div></div>';
+  }
+  lines = lines.slice(0, 3);
+  var out = '<div class="senses">';
+  lines.forEach(function (t, i) {
+    out += '<div class="sense"><span class="no">' + (i + 1) + '.</span>'
+      + '<span class="t ' + (i === 0 ? 'lead' : 'sub') + '">' + esc(t) + '</span></div>';
+  });
+  return out + '</div>';
 }
 /* 표제어를 뜻 목록 위에 함께 보여 줄 때 */
 function answerWordHtml(word, quoted) {
@@ -2798,6 +2848,233 @@ function finishDiag(quit) {
     startKeySession(keys, { retry: true, label: '다시 풀기' });
   });
   diag = null;
+}
+
+/* ---------- 🔗 비슷한 단어 묶음 (clusters.json) ---------- */
+var CLUSTERS = [];
+var CL_BY_WORD = {};
+function clusterById(id) {
+  for (var i = 0; i < CLUSTERS.length; i++) if (CLUSTERS[i].id === id) return CLUSTERS[i];
+  return null;
+}
+function clusterOf(word) {
+  return CL_BY_WORD[String(word || '').toLowerCase()] || '';
+}
+function sameClusterAs(a, b) {
+  var ca = clusterOf(a);
+  return !!ca && ca === clusterOf(b);
+}
+function clusterEntries(c) {
+  var out = [];
+  ((c && c.members) || []).forEach(function (w) {
+    var e = BY_WORD[String(w).toLowerCase()];
+    if (e) out.push(e);
+  });
+  return out;
+}
+function renderClusterList() {
+  UI.screen = 'clusterList';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('clusterList');
+  setDday();
+  var html = '<section class="card">';
+  html += '<p class="card-k">🔗 비슷한 단어 묶음</p>';
+  html += '<p class="h2">뜻이 비슷한 단어를 모아 봐요</p>';
+  html += '<p class="muted">묶음 하나를 누르면 그 단어들만 카드로 넘겨 볼 수 있어요.</p>';
+  html += '<button class="cta" type="button" data-act="ab-start">🔍 A vs B 비교 퀴즈 (10문제)</button>';
+  html += '</section>';
+  html += '<div class="menu">';
+  CLUSTERS.forEach(function (c) {
+    var n = clusterEntries(c).length;
+    if (!n) return;
+    html += '<button class="mrow" type="button" data-cl="' + esc(c.id) + '">'
+      + '<span class="ml">' + esc(c.title) + ' <span class="cnt">' + n + '</span>'
+      + '<span class="mh" style="display:block;margin-top:2px">' + esc(clusterEntries(c).slice(0, 4).map(function (e) { return e.w; }).join(' · ')) + (n > 4 ? ' …' : '') + '</span></span>'
+      + '<span class="chev">›</span></button>';
+  });
+  html += '</div>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  el('app').innerHTML = html;
+  el('app').querySelectorAll('[data-cl]').forEach(function (b) {
+    b.addEventListener('click', function () { renderClusterCards(b.getAttribute('data-cl')); });
+  });
+  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+}
+
+var CLUI = { id: '', idx: 0 };
+function renderClusterCards(id) {
+  var c = clusterById(id);
+  if (!c) { renderClusterList(); return; }
+  var list = clusterEntries(c);
+  if (!list.length) { renderClusterList(); return; }
+  if (CLUI.id !== id) { CLUI.id = id; CLUI.idx = 0; }
+  if (CLUI.idx >= list.length) CLUI.idx = list.length - 1;
+  if (CLUI.idx < 0) CLUI.idx = 0;
+  var e = list[CLUI.idx];
+  UI.screen = 'clusterCards'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('clusterCards');
+  document.body.classList.add('cardview');
+  setDday();
+  var html = topbarHtml(CLUI.idx, list.length, 'clquit');
+  html += '<section class="card">';
+  html += '<div class="study-head"><span class="kind blue">🔗 ' + esc(c.title) + '</span>'
+    + '<button class="kind" type="button" data-act="ab-one">A vs B</button></div>';
+  html += '<div class="word-row"><span class="word' + (String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
+    + esc(e.w) + '</span>' + speakBtn(e.w) + '</div>';
+  html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
+  html += '<div class="fb-answer center">' + sensesHtml(e) + '</div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  bindSpeak();
+  var qb = el('app').querySelector('[data-act="clquit"]');
+  if (qb) qb.addEventListener('click', renderClusterList);
+  var ab = el('app').querySelector('[data-act="ab-one"]');
+  if (ab) ab.addEventListener('click', function () { startABQuiz(id); });
+  var last = CLUI.idx + 1 >= list.length;
+  clearActionBar();
+  var bar = document.createElement('div');
+  bar.className = 'actionbar';
+  bar.id = 'actionbar';
+  bar.innerHTML = '<div class="inner">'
+    + '<div style="display:flex;gap:8px;align-items:stretch">'
+    + '<button class="btn-secondary" type="button" id="cl-prev" style="flex:0 0 72px;margin:0">←</button>'
+    + '<button class="cta" type="button" id="cl-next" style="flex:1">' + (last ? '목록으로 →' : '다음 →') + '</button>'
+    + '</div><p class="kbd-hint bar-hint"><kbd>Space</kbd> / <kbd>Enter</kbd> 다음</p></div>';
+  document.body.appendChild(bar);
+  document.body.classList.add('has-bar');
+  var nextFn = function () {
+    if (last) { renderClusterList(); return; }
+    CLUI.idx++;
+    renderClusterCards(id);
+  };
+  UI.nextFn = nextFn;
+  el('cl-next').addEventListener('click', nextFn);
+  el('cl-prev').addEventListener('click', function () {
+    if (CLUI.idx <= 0) { renderClusterList(); return; }
+    CLUI.idx--;
+    renderClusterCards(id);
+  });
+}
+
+/* ---------- 🔍 A vs B 비교 퀴즈 (같은 묶음 안 두 단어 2지선다) ---------- */
+var AB = null;
+var AB_SKIP = { worsen: 1 };   /* 약화 쌍은 내지 않아요 */
+/* 두 뜻이 사실상 같은가 — '악화시키다'와 '악화되다'처럼 어간이 같으면 비교 문제로 내지 않아요 */
+function abStem(s) {
+  return String(s || '').replace(/[\s~∼]/g, '').replace(/(하게 하다|시키다|하다|되다|한|된|인|운|는)$/, '');
+}
+function abTooClose(a, b) {
+  var x = abStem(a), y = abStem(b);
+  if (!x || !y) return true;
+  return x === y || x.indexOf(y) !== -1 || y.indexOf(x) !== -1;
+}
+function abPool(onlyId) {
+  var qs = [];
+  CLUSTERS.forEach(function (c) {
+    if (!onlyId && AB_SKIP[c.id]) return;
+    var list = clusterEntries(c);
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        var a = list[i], b = list[j];
+        if (onlyId && c.id !== onlyId) continue;
+        if (abTooClose(a.mean, b.mean)) continue;
+        qs.push({ c: c, a: a, b: b });
+      }
+    }
+  });
+  return qs;
+}
+function startABQuiz(onlyId) {
+  var pool = shuffle(abPool(onlyId));
+  if (!pool.length && onlyId) pool = shuffle(abPool(''));   /* 이 묶음에 낼 문제가 없으면 전체에서 */
+  if (!pool.length) { toast('낼 수 있는 비교 문제가 없어요'); return; }
+  AB = { qs: pool.slice(0, Math.min(10, pool.length)), i: 0, correct: 0, answered: false };
+  renderABQuestion();
+}
+function renderABQuestion() {
+  if (!AB) { renderClusterList(); return; }
+  if (AB.i >= AB.qs.length) { renderABResult(); return; }
+  UI.screen = 'abQuiz'; UI.answered = false; UI.nextFn = null;
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('abQuiz');
+  setDday();
+  var q = AB.qs[AB.i];
+  /* 묻는 쪽과 보기 순서를 매번 섞어요 */
+  var askFirst = Math.random() < 0.5;
+  var ask = askFirst ? q.a : q.b;
+  var other = askFirst ? q.b : q.a;
+  var opts = shuffle([ask, other]);
+  AB.cur = { ask: ask, other: other, opts: opts };
+  var html = topbarHtml(AB.i, AB.qs.length, 'abquit');
+  html += '<section class="card">';
+  html += '<div class="study-head"><span class="kind blue">🔍 ' + esc(q.c.title) + '</span></div>';
+  html += '<p class="prompt">다음 중 <b>' + esc(ask.mean) + '</b>에 해당하는 단어는?</p>';
+  html += '<div class="opts">';
+  opts.forEach(function (e, i) {
+    html += '<button class="opt" type="button" data-i="' + i + '"><span class="num">' + (i + 1) + '</span><span class="t">' + esc(e.w) + '</span></button>';
+  });
+  html += '</div>';
+  html += '<div id="fb"></div>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  el('app').querySelectorAll('.opt').forEach(function (b) {
+    b.addEventListener('click', function () { answerAB(parseInt(b.getAttribute('data-i'), 10)); });
+  });
+  var qb = el('app').querySelector('[data-act="abquit"]');
+  if (qb) qb.addEventListener('click', renderClusterList);
+}
+function answerAB(i) {
+  if (!AB || AB.answered || !AB.cur) return;
+  AB.answered = true; UI.answered = true;
+  var picked = AB.cur.opts[i];
+  var ok = picked && picked.w === AB.cur.ask.w;
+  if (ok) AB.correct++;
+  el('app').querySelectorAll('.opt').forEach(function (b, k) {
+    b.classList.add('done');
+    var e = AB.cur.opts[k];
+    if (e.w === AB.cur.ask.w) b.classList.add('ok');
+    else if (k === i) b.classList.add('no');
+  });
+  var box = el('fb');
+  if (box) {
+    box.innerHTML = '<div class="fb-card ' + (ok ? 'good' : 'bad') + '">'
+      + '<p class="fb-title">' + (ok ? '맞았어요' : '아쉬워요') + '</p>'
+      + abWordLine(AB.cur.ask) + abWordLine(AB.cur.other) + '</div>';
+  }
+  showActionBar(AB.i + 1 >= AB.qs.length ? '결과 보기 →' : '다음 →', function () {
+    AB.i++;
+    AB.answered = false;
+    renderABQuestion();
+  });
+}
+function abWordLine(e) {
+  return '<div class="ab-line"><b>' + esc(e.w) + '</b>' + sensesHtml(e) + '</div>';
+}
+function renderABResult() {
+  if (!AB) { renderClusterList(); return; }
+  UI.screen = 'abResult';
+  clearActionBar();
+  setBack(renderClusterList);
+  noteNav('abResult');
+  setDday();
+  var n = AB.qs.length, c = AB.correct;
+  var html = '<section class="card">';
+  html += '<p class="card-k">A vs B 비교 퀴즈 결과</p>';
+  html += '<p class="result-num">' + c + '<small>/ ' + n + ' 맞았어요</small></p>';
+  html += '<button class="cta" type="button" data-act="ab-again">한 번 더 (10문제)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="cluster-list">묶음 목록으로</button>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  html += '</section>';
+  el('app').innerHTML = html;
+  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="cluster-list"]').addEventListener('click', renderClusterList);
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+  AB = null;
 }
 
 /* ---------- 헷갈리는 단어 비교 (confusables.json) ---------- */
@@ -3563,6 +3840,7 @@ function buildSynOptions(entry, words, byWord) {
     var k = String(word || '').toLowerCase();
     if (!k || used[k]) return false;
     if (banned[k]) return false;
+    if (sameClusterAs(entry.w, word)) return false;   /* 같은 묶음 단어는 오답 보기로 쓰지 않아요 */
     if (!mean) return false;
     if (meaningClash(mean, correctMean)) return false;          /* 정답 뜻과 같으면 안 됨 */
     if (clashesWithEntry(mean, entry)) return false;            /* 원 단어 뜻(동의어 포함)과도 겹치면 안 됨 */
@@ -5562,15 +5840,27 @@ function renderUnknownBox() {
   noteNav('unknownList');
   setDday();
   var keys = unknownBoxKeys();
+  var unkWant = unkQuizCount();                 /* 30 · 100 · 'all' */
+  var unkN = unkWant === 'all' ? keys.length : Math.min(unkWant, keys.length);
+  var unkCapped = unkWant !== 'all' && keys.length < unkWant;
   var html = '<section class="card">';
   html += '<p class="card-k">📕 모르는 단어 <span class="cnt">' + keys.length + '개</span></p>';
   html += '<p class="h2">' + (keys.length ? keys.length + '개만 따로 모았어요' : '아직 담아둔 단어가 없어요') + '</p>';
   html += '<p class="muted">먼저 외우기에서 <b>모른다(1)</b>를 누른 단어예요. 일반 복습·새 단어·빠른 퀴즈에는 나오지 않고 <b>여기서만</b> 공부해요. 공부하며 <b>안다</b>를 누르면 ✅ 아는 단어로 옮겨져요.</p>';
   if (keys.length) {
     html += '<button class="cta" type="button" data-act="unk-cards">📕 암기카드로 외우기 (' + fmt(keys.length) + '개)</button>';
-    html += '<div class="btn-row2">';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">✍️ 뜻 쓰기 ' + Math.min(10, keys.length) + '문제</button>';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">4지선다 ' + Math.min(10, keys.length) + '문제</button>';
+    html += '<p class="card-k" style="margin-top:14px">문제 수</p>';
+    html += '<div class="seg dense" role="group" aria-label="모르는 단어 문제 수">';
+    [30, 100, 'all'].forEach(function (v) {
+      html += '<button type="button" data-unkcount="' + v + '" aria-pressed="' + (String(unkWant) === String(v) ? 'true' : 'false') + '">'
+        + (v === 'all' ? '전체' : v + '문제') + '</button>';
+    });
+    html += '</div>';
+    if (unkCapped) html += '<p class="note">모르는 단어 ' + keys.length + '개 — ' + unkN + '문제</p>';
+    else if (unkWant === 'all') html += '<p class="note">모르는 단어 ' + keys.length + '개 — 전체 ' + unkN + '문제</p>';
+    html += '<div class="btn-row2" style="margin-top:10px">';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">✍️ 뜻 쓰기 ' + unkN + '문제</button>';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">4지선다 ' + unkN + '문제</button>';
     html += '</div>';
     html += '<p class="note">공부 화면에서 <kbd>/</kbd>를 누르면 정답 없이 <b>암기팁(연상)만</b> 볼 수 있어요.</p>';
   } else {
@@ -5604,6 +5894,14 @@ function renderUnknownBox() {
   el('app').querySelectorAll('[data-act="unk-quiz"]').forEach(function (b) {
     b.addEventListener('click', function () { startUnknownQuiz(b.getAttribute('data-mode')); });
   });
+  el('app').querySelectorAll('[data-unkcount]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-unkcount');
+      state.unkQuizCount = v === 'all' ? 'all' : parseInt(v, 10);
+      saveState(state);
+      renderUnknownBox();
+    });
+  });
   el('app').querySelectorAll('[data-unkknown]').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.getAttribute('data-unkknown');
@@ -5629,11 +5927,18 @@ function startUnknownCards() {
   startPreStudy(keys.map(function (k) { return BY_WORD[k]; }).filter(Boolean),
     { label: '📕 모르는 단어', source: 'unknownBox', back: renderUnknownBox });
 }
-/* 📕 모르는 단어만으로 뜻 쓰기·4지선다 (최대 10문제) */
+/* 📕 모르는 단어만으로 뜻 쓰기·4지선다 — 문제 수는 30·100·전체에서 고른 값 */
+function unkQuizCount() {
+  var v = state && state.unkQuizCount;
+  if (v === 'all' || v === 100 || v === 30) return v;
+  return 30;                      /* 기본 30문제 */
+}
 function startUnknownQuiz(mode) {
   var keys = unknownBoxKeys().filter(function (k) { return !isKnown(k); });
   if (!keys.length) { toast('담아둔 단어가 없어요'); return; }
-  var es = keys.slice(0, 10).map(function (k) { return BY_WORD[k]; }).filter(Boolean);
+  var want = unkQuizCount();
+  var n = want === 'all' ? keys.length : Math.min(want, keys.length);
+  var es = keys.slice(0, n).map(function (k) { return BY_WORD[k]; }).filter(Boolean);
   startPreTest(mode === 'mean' ? 'mean' : 'write', es, '📕 모르는 단어');
 }
 
@@ -5819,6 +6124,7 @@ function onKeyDown(e) {
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
   if (document.getElementById('ai-sheet-bg')) return;
+  if (document.getElementById('flag-sheet-bg')) return;
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
      * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
@@ -5852,7 +6158,7 @@ function onKeyDown(e) {
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
     /* 한글 자판에서 x는 'ㅌ'이라 빈칸에 치는 글자와 겹쳐요.
-     * 그래서 오류 표시는 [ ] 키에만 걸어요. */
+     * 그래서 오류 표시는 [ ] 키에만 걸어요 — [ 와 ] 둘 다 표시/해제(토글)예요. */
     if (k === '[' || k === ']') {
       e.preventDefault();
       if (e.repeat) return;
@@ -6367,7 +6673,7 @@ function showPreBar(flipped) {
   } else {
     /* 뒷면: 헷갈리는 단어·회화·접두사 암기카드와 똑같은 평가 바 — 1 모른다 · 2 안다 */
     bar.innerHTML = '<div class="inner">' + subRateHtml()
-      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 안다 · <kbd>9</kbd> 모른다</p></div>';
+      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
@@ -7596,7 +7902,7 @@ function fcRate(kind) {
  * 🧩 암기팁 빈칸 (tips.json?v=90) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
- *   · 모른다 = ★ 보관함에 · 안다 = ✅ 아는 단어로 (단어장 본체와 같은 칸)
+ *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
  * ============================================================ */
 var TIPQ_LS = 'memapp.tipquiz.v1';
 var TIPQ = null;   /* {items, byId, defs, state, ids, p, cur, phase, tries} */
@@ -7969,6 +8275,123 @@ function tqWordSizeClass(word) {
   return cls;
 }
 
+/* 한국어 뜻의 '모양' — 보기끼리 같은 형태로만 내기 위해 써요.
+ * 동사는 ~하다/…시키다, 형용사는 ~한/…운, 명사는 명사형끼리. 활용형(악화시켰다·마신다)·부사구(눈이 부시게)는 걸렀니다. */
+function koFormKind(text) {
+  var m = String(text || '').trim();
+  if (!m) return '';
+  /* 활용형(과거·현재)은 보기로 쓰지 않아요 — 악화시켰다 · 마신다 · 임는다 */
+  if (/다$/.test(m)) {
+    if (/(았|었|였|했|켰|겼|렸|났|쳤|렀|웠|줬|봤|갔|왔)다$/.test(m)) return 'x:활용';
+    if (/[ㄴ는]다$/.test(m) && !/(있|없)다$/.test(m)) return 'x:활용';
+    if (/(있|없)다$/.test(m)) return 'a';          /* 있다·없다 → 형용사 */
+    return 'v';                                    /* ~하다 · ~시키다 · ~되다 */
+  }
+  if (/(한|운|든|린|긴|은)$/.test(m)) return 'a';  /* 형용사 ~한 */
+  if (/(게|히|로)$/.test(m)) return 'adv';
+  return 'n';                                      /* 명사·명사구 */
+}
+/* 같은 계열 점수 — 끝 글자가 같거나(악화↔완화·강화) 길이·구/단어 모양이 비슷한 보기를 먼저
+ * 고르게 해서 보기가 헷갈리도록 만들어요. */
+function tqFamilyScore(ans, cand) {
+  var a = String(ans || ''), c = String(cand || '');
+  var s = 0;
+  if ((a.indexOf(' ') !== -1) === (c.indexOf(' ') !== -1)) s += 2;   /* 구·단어 모양 맞추기 */
+  var sa = koStem(a), sc = koStem(c);
+  if (sa && sc) {
+    if (sa.slice(-1) === sc.slice(-1)) s += 2;
+    if (sa.slice(0, 2) === sc.slice(0, 2)) s += 1;
+    if (sa.length === sc.length) s += 1;
+  }
+  return s;
+}
+function tqClusterSiblings(word) {
+  var out = {};
+  var self = String(word || '').toLowerCase();
+  try {
+    (CLUSTERS || []).forEach(function (c) {
+      var mem = (c.members || []).map(function (x) { return String(x).toLowerCase(); });
+      if (mem.indexOf(self) === -1) return;
+      mem.forEach(function (x) { if (x !== self) out[x] = 1; });
+    });
+  } catch (e) {}
+  return out;
+}
+/* 터치 모드 보기 — 늘 사전형(대표 뜻) 그대로예요.
+ *   · 정답 보기 = 그 단어의 mean 그대로 (활용형 금지)
+ *   · 오답 = 같은 품사·같은 어미 모양, 같은 묶음(계열) 우선, 길이가 비슷한 것 우선
+ *   · 뜻이 겹치는 보기(복수 정답)는 빼요 */
+function tqBuildChoices(it) {
+  var entry = tqEntry(it);
+  var ans = String(entry.mean || it.x || '').trim();
+  var out = [{ text: ans, ok: true }];
+  var seen = {};
+  seen[normKo(ans)] = 1;
+  var pos = entry.pos || it.pos || '';
+  var kind = koFormKind(ans);
+  if (kind === 'x:활용') kind = 'v';          /* 정답이 활용형이면 동사 틀로 맞춰요 */
+  var ansLen = ans.replace(/\s+/g, '').length;
+  var banned = {};
+  entryMeanings(entry).forEach(function (m) { banned[normKo(m)] = 1; });
+  var sib = tqClusterSiblings(it.w);
+  var cands = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i];
+    if (!w || !w.w) continue;
+    var k = String(w.w).toLowerCase();
+    if (banned[normKo(w.w)]) continue;
+    if (String(w.w).toLowerCase() === String(it.w || '').toLowerCase()) continue;
+    if (pos && w.pos && w.pos !== pos) continue;          /* 같은 품사 */
+    var m = String(w.mean || '').trim();
+    if (!m || m.length < 2 || m.length > 16) continue;
+    if (seen[normKo(m)]) continue;
+    if (banned[normKo(m)]) continue;
+    if (kind && koFormKind(m) !== kind) continue;          /* 같은 어미 모양 */
+    if (clashesWithEntry(m, entry)) continue;              /* 뜻이 겹치면 복수 정답 */
+    cands.push({ m: m, cl: sib[k] ? 1 : 0, fam: tqFamilyScore(ans, m), d: Math.abs(m.replace(/\s+/g, '').length - ansLen) });
+  }
+  /* 같은 계열 먼저 → 같은 묶음 → 길이 비슷한 순. 같은 조건끼리는 섞어 매번 달라지게 */
+  cands.sort(function (a, b) {
+    if (a.fam !== b.fam) return b.fam - a.fam;
+    if (a.cl !== b.cl) return b.cl - a.cl;
+    if (a.d !== b.d) return a.d - b.d;
+    return Math.random() - 0.5;
+  });
+  var rest = cands;
+  var order = [];
+  /* 앞 12개 안에서 무작위로 — 너무 먼 동네 단어까지 가져오지 않게 */
+  var near = rest.slice(0, 12);
+  for (var s = near.length - 1; s > 0; s--) { var r = Math.floor(Math.random() * (s + 1)); var t = near[s]; near[s] = near[r]; near[r] = t; }
+  order = near.concat(rest.slice(12));
+  for (var j = 0; j < order.length && out.length < 4; j++) {
+    var cand = order[j];
+    var dup = false;
+    for (var q = 1; q < out.length; q++) { if (meaningClash(cand.m, out[q].text)) { dup = true; break; } }
+    if (dup) continue;
+    out.push({ text: cand.m, ok: false });
+  }
+  /* 그래도 4개가 안 되면 길이·품사 조건만 풀고, 형태(품사 모양)와 뜻 겹침은 끝까지 지켜요 */
+  if (out.length < 4) {
+    for (var z = 0; z < WORDS.length && out.length < 4; z++) {
+      var w2 = WORDS[z];
+      if (!w2 || !w2.mean) continue;
+      var m2 = String(w2.mean).trim();
+      if (!m2 || seen[normKo(m2)] || banned[normKo(m2)]) continue;
+      if (kind && koFormKind(m2) !== kind) continue;
+      if (clashesWithEntry(m2, entry)) continue;
+      var dup2 = false;
+      for (var q2 = 1; q2 < out.length; q2++) { if (meaningClash(m2, out[q2].text)) { dup2 = true; break; } }
+      if (dup2) continue;
+      out.push({ text: m2, ok: false });
+    }
+  }
+  for (var f = out.length - 1; f > 0; f--) {
+    var rr = Math.floor(Math.random() * (f + 1));
+    var tmp = out[f]; out[f] = out[rr]; out[rr] = tmp;
+  }
+  return out;
+}
+
 function tqPaint(focusNow) {
   var it = TIPQ.cur;
   var entry = tqEntry(it);
@@ -7989,36 +8412,6 @@ function tqPaint(focusNow) {
   var goalN2 = (state && state.newPerDay) || 700;
   motiv = '오늘 <b>' + td + '</b> / ' + goalN2 + '개 · ' + motiv;
   html += '<p class="note center" style="margin:0 0 8px;color:var(--blue);font-weight:600">' + motiv + '</p>';
-function tqBuildChoices(it) {
-  var ans = String(it.x || '').trim();
-  var out = [{ text: ans, ok: true }];
-  var seen = {};
-  seen[ans.replace(/\s+/g, '')] = true;
-  var pool = (TIPQ && TIPQ.items && TIPQ.items.length > 20) ? TIPQ.items : (WORDS || []);
-  var samePos = [], anyPos = [];
-  for (var k = 0; k < 220 && (samePos.length < 18 || anyPos.length < 18); k++) {
-    var pick = pool[Math.floor(Math.random() * pool.length)];
-    if (!pick) continue;
-    var cand = String(pick.x || pick.mean || '').split(',')[0].trim();
-    if (!cand || cand.length > 18) continue;
-    var norm = cand.replace(/\s+/g, '');
-    if (seen[norm]) continue;
-    if (it.pos && pick.pos && pick.pos === it.pos) samePos.push(cand);
-    else anyPos.push(cand);
-  }
-  var src = samePos.concat(anyPos);
-  for (var i = 0; i < src.length && out.length < 4; i++) {
-    var n2 = src[i].replace(/\s+/g, '');
-    if (seen[n2]) continue;
-    seen[n2] = true;
-    out.push({ text: src[i], ok: false });
-  }
-  for (var j = out.length - 1; j > 0; j--) {
-    var r = Math.floor(Math.random() * (j + 1));
-    var tmp = out[j]; out[j] = out[r]; out[r] = tmp;
-  }
-  return out;
-}
   var touchOn = isTqTouch();
   html += '<section class="card tq-card" id="tq-card">';
   html += '<div class="study-head"><span class="kind blue">암기팁 빈칸</span>'
@@ -8037,9 +8430,10 @@ function tqBuildChoices(it) {
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
-    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd></button>'
-    + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 복사 <b id="tq-flagcount">0</b></button>'
-    + '</div>';
+    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd> <kbd>]</kbd></button>'
+    + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 <b id="tq-flagcount">0</b></button>'
+    + '</div>'
+    + '<p class="kbd-hint"><kbd>[</kbd> 또는 <kbd>]</kbd> 오류 표시 · 📋 표시한 단어</p>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
   el('app').innerHTML = html;
@@ -8322,10 +8716,10 @@ function tqBar() {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
-    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">9</span></button>'
+    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 📕 모르는 단어에</span><span class="rk">9</span></button>'
     + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700;background:#dff0ff;color:#0a73c9;border:1px solid #b9ddff"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
     + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">0</span></button>'
-    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
+    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 모른다 · <kbd>0</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   el('tq-dont').addEventListener('click', tqDontKnow);
@@ -8546,7 +8940,8 @@ function tqWrong(typed) { TIPQ.streak = 0;
   if (inp) {
     tqUnfreezeInput(inp);
     inp.value = '';            /* 한 번만 비워요 — 글자마다 값을 다시 쓰지 않아요 */
-    try { inp.focus(); } catch (e) {}
+    /* focus()를 부르지 않아요 — 틀렸을 때 터치 모드에서 키보드가 저절로 올라오던 원인.
+     * 키보드는 사용자가 빈칸을 직접 눌렀을 때만 올라와요. */
   }
   tqFeedback('bad', '<div class="fb-top"><div class="fb-status"><span>✕</span>아쉬워요, 한 번 더</div>'
     + '<div class="fb-note">‘' + esc(typed || '') + '’ 아니에요. 초성 힌트를 눌러도 돼요.</div></div>');
@@ -8556,51 +8951,146 @@ function tqWrong(typed) { TIPQ.streak = 0;
 function tqFlagList() {
   return (state.flagTips = state.flagTips || {});
 }
+function flagCount() { return Object.keys(tqFlagList()).length; }
+/* 카드 하단 ⚠️ 버튼·📋 버튼의 숫자와 색을 지금 표시 상태에 맞춰요 */
+function tqPaintFlag() {
+  var btn = el('tq-flag'), cp = el('tq-flagcopy');
+  var cur = TIPQ && TIPQ.cur;
+  var n = flagCount();
+  var c = el('tq-flagcount');
+  if (c) c.textContent = n;
+  if (cp) cp.style.display = '';
+  if (btn && cur) {
+    var on = !!tqFlagList()[cur.w];
+    btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>[</kbd> <kbd>]</kbd>';
+    btn.style.color = on ? '#f04452' : '';
+  }
+}
 function tqBindFlag() {
   var btn = el('tq-flag'), cp = el('tq-flagcopy');
   var cur = TIPQ && TIPQ.cur;
-  function paintCount() {
-    var n = Object.keys(tqFlagList()).length;
-    var c = el('tq-flagcount');
-    if (c) c.textContent = n;
-    if (cp) cp.style.display = n ? '' : 'none';
-    if (btn && cur) {
-      var on = !!tqFlagList()[cur.w];
-      btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>[</kbd>';
-      btn.style.color = on ? '#f04452' : '';
-    }
-  }
   if (btn) btn.onclick = function () {
     if (!cur) return;
     var L = tqFlagList();
     if (L[cur.w]) delete L[cur.w];
     else L[cur.w] = (TIPQ.cur.raw || '');
     saveState(state);
-    paintCount();
-    toast(L[cur.w] ? '⚠️ 표시했어요 — 복사해서 저에게 붙여넣어 주세요' : '표시를 풀었어요');
+    tqPaintFlag();
+    toast(L[cur.w] ? '⚠️ 표시했어요 — 📋 표시한 단어에 모였어요' : '표시를 풀었어요');
   };
-  if (cp) cp.onclick = function () {
-    var L = tqFlagList();
-    var lines = Object.keys(L).map(function (w) { return w + ' :: ' + L[w]; });
-    var text = lines.join('\n');
-    if (!text) return;
-    var done = function () { toast('복사했어요 · 채팅에 붙여넣어 주세요'); };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-      } else fallback();
-    } catch (e) { fallback(); }
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); done(); } catch (e2) { toast('복사가 안 됐어요'); }
-      ta.remove();
-    }
-  };
-  paintCount();
+  if (cp) cp.onclick = function () { openFlagSheet(); };
+  tqPaintFlag();
+}
+
+/* ---------- ⚠️ 표시한 단어 (오류 신고 목록) ----------
+ * [ 또는 ] 로 표시한 단어를 한곳에 모아 두고, 📋 전체 복사로 한 번에
+ * 채팅에 붙여넣어 저에게 보낼 수 있어요. 저장은 기존 state.flagTips 그대로예요. */
+function flagRowsHtml() {
+  var L = tqFlagList();
+  var keys = Object.keys(L);
+  if (!keys.length) {
+    return '<p style="color:var(--mute,#8b95a1);font-size:14px;line-height:1.7;margin:22px 0">'
+      + '표시한 단어가 없어요 — 카드에서 <b>[</b> 또는 <b>]</b>를 누르면 모여요.</p>';
+  }
+  var out = '';
+  keys.forEach(function (w) {
+    out += '<div style="display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line,#eef1f4)">'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-weight:700;font-size:15px;word-break:break-word">' + esc(w) + '</div>'
+      + '<div style="color:var(--mute,#8b95a1);font-size:13px;line-height:1.5;margin-top:2px;word-break:break-word">' + esc(L[w] || '') + '</div>'
+      + '</div>'
+      + '<button type="button" data-flagdel="' + esc(w) + '" aria-label="' + esc(w) + ' 표시 해제"'
+      + ' style="flex:0 0 auto;border:0;background:transparent;color:var(--mute,#8b95a1);font-size:17px;line-height:1;padding:4px 8px;cursor:pointer">✕</button>'
+      + '</div>';
+  });
+  out += '<p style="color:var(--mute,#8b95a1);font-size:12px;line-height:1.6;margin:14px 0 0">'
+    + '📋 전체 복사를 누르면 <b style="color:var(--ink,#191f28)">단어 :: 암기팁</b> 형식으로 복사돼요. 채팅에 붙여넣어 주세요.</p>';
+  return out;
+}
+function flagSheetHtml() {
+  var n = flagCount();
+  return '<div class="ai-sheet" role="dialog" aria-modal="true" aria-label="표시한 단어">'
+    + '<div class="ai-head">'
+    + '<div class="ai-title">⚠️ 표시한 단어 <span class="ai-word-tag">' + n + '</span></div>'
+    + '<div style="display:flex;align-items:center;gap:8px">'
+    + (n ? '<button type="button" class="ai-key-btn" id="flag-copy-all">📋 전체 복사</button>' : '')
+    + '<button type="button" class="ai-close" id="flag-close" aria-label="닫기">✕</button>'
+    + '</div></div>'
+    + '<div id="flag-list-body" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 16px 18px">'
+    + flagRowsHtml()
+    + '</div>'
+    + '</div>';
+}
+var FLAG_SHEET_KEY = null;
+function closeFlagSheet() {
+  var bg = document.getElementById('flag-sheet-bg');
+  if (bg) bg.remove();
+  if (FLAG_SHEET_KEY) {
+    document.removeEventListener('keydown', FLAG_SHEET_KEY, true);
+    FLAG_SHEET_KEY = null;
+  }
+  if (UI.screen === 'tipQuiz') { try { tqPaintFlag(); } catch (e) {} }
+}
+function openFlagSheet() {
+  var old = document.getElementById('flag-sheet-bg');
+  if (old) old.remove();
+  var bg = document.createElement('div');
+  bg.id = 'flag-sheet-bg';
+  bg.className = 'ai-sheet-bg';
+  bg.innerHTML = flagSheetHtml();
+  document.body.appendChild(bg);
+  bg.addEventListener('click', function (ev) { if (ev.target === bg) closeFlagSheet(); });
+  document.getElementById('flag-close').addEventListener('click', closeFlagSheet);
+  var cp = document.getElementById('flag-copy-all');
+  if (cp) cp.addEventListener('click', function () { copyFlagList(); });
+  bg.querySelectorAll('[data-flagdel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var w = b.getAttribute('data-flagdel');
+      var L = tqFlagList();
+      if (L[w] != null) delete L[w];
+      saveState(state);
+      tqPaintFlag();     /* 카드 버튼 숫자도 바로 맞춰요 */
+      openFlagSheet();   /* 목록 다시 그리기(숫자·행 갱신) */
+    });
+  });
+  /* 아이패드 키보드로 열었을 때 Esc로 닫아요. 앱 단축키는 모달이 떠 있는 동안 막혀요 */
+  if (!FLAG_SHEET_KEY) {
+    FLAG_SHEET_KEY = function (ev) {
+      if (ev.key === 'Escape' || ev.key === 'Esc') { ev.preventDefault(); closeFlagSheet(); }
+    };
+    document.addEventListener('keydown', FLAG_SHEET_KEY, true);
+  }
+}
+function flagListText() {
+  var L = tqFlagList();
+  var keys = Object.keys(L);
+  if (!keys.length) return '';
+  return '@표시한 암기팁 오류\n' + keys.map(function (w) { return w + ' :: ' + (L[w] || ''); }).join('\n');
+}
+function copyText(text, done) {
+  function fallback() {
+    /* 아이패드 사파리에서 clipboard API가 막힐 때: 글자를 선택해 복사 */
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    if (ok) done(); else toast('복사가 안 됐어요 — 목록을 길게 눌러 선택해 주세요');
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  } catch (e) { fallback(); }
+}
+function copyFlagList() {
+  var text = flagListText();
+  if (!text) { toast('표시한 단어가 없어요 — 카드에서 [ 또는 ]를 눌러 주세요'); return; }
+  copyText(text, function () { toast('복사했어요 — 채팅에 붙여넣어 주세요'); });
 }
 function tqHint() {
   if (!TIPQ || TIPQ.phase !== 'ask') return;
@@ -8622,14 +9112,14 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
   var key = it.w.toLowerCase();
   /* 정답을 여는 순간에도 한글 조합이 남아 있으면 입력창을 잠가 끼어들지 못하게 해요 */
   tqFreezeIfIme(tqInput());
-  if (fromDont) toggleStar(key);
+  /* fromDont(모른다)의 📕 모르는 단어 담기는 부른 쪽(tqDontKnow)에서 해요 */
   TIPQ.phase = 'shown';
   TIPQ.state.hist[it.i] = 0;
   recordFail(key, new Date());
   saveState(state);
   tqSave();
   tqFillBlank(fromDont ? 'dont' : 'shown', tqPrimaryMean(it) || it.x || '');
-  tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 보관함에 담았어요' : '정답을 봤어요',
+  tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 📕 모르는 단어에 담았어요' : '정답을 봤어요',
     sensesHtml(entry), tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
@@ -8648,8 +9138,11 @@ function tqDontKnow() {
   tqSnapshotUndo();
   if (TIPQ.phase !== 'ask') { tqNext(true); return; }
   var entry = tqEntry(TIPQ.cur);
-  tqReveal(true);
-  toast('★ 안 외워지는 단어에 담았어요 · ' + (entry ? entry.w : ''));
+  var wNow = TIPQ.cur.w;
+  tqReveal(true);              /* 정답 공개 + hist 0 + recordFail(오답 기록) */
+  addUnknownBox(wNow);         /* 📕 모르는 단어 칸에 담기 */
+  tqSaveNow();
+  toast('📕 모르는 단어에 담았어요 · ' + (entry ? entry.w : ''));
 }
 var TIPQ_UNDO = null;
 function tqSnapshotUndo() {
@@ -8660,6 +9153,7 @@ function tqSnapshotUndo() {
     w: w,
     prevKnown: !!(state.known && state.known[w]),
     prevStar: !!(state.star && state.star[w]),
+    prevUnknown: !!(state.unknownBox && state.unknownBox[w]),
     prevHist: TIPQ.state.hist[it.i],
     prevPos: TIPQ.state.pos[tqPosKey()] || 0,
     posKey: tqPosKey()
@@ -8677,6 +9171,8 @@ function tqUndo() {
     if (u.prevStar) state.star[u.w] = true;
     else delete state.star[u.w];
   }
+  /* 이번에 처음 담은 모르는 단어만 다시 빼요 (원래 있던 것은 그대로) */
+  if (!u.prevUnknown) removeUnknownBox(u.w);
   saveState(state);
   if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
   else TIPQ.state.hist[u.id] = u.prevHist;
@@ -8890,7 +9386,9 @@ function boot() {
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
   var preP = fetch('prefixes.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   var idioP = fetch('idioms.json').then(function (r) { return r.json(); }).catch(function () { return null; });
-  Promise.all([wordsP, confP, preP, idioP]).then(function (res) {
+  /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
+  var clP = fetch('clusters.json?v=224').then(function (r) { return r.json(); }).catch(function () { return null; });
+  Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
     GROUPS = buildGroups(WORDS);
@@ -8902,6 +9400,11 @@ function boot() {
     var idio = res[3];
     IDIOMS = (idio && Array.isArray(idio.items)) ? idio.items : [];
     IDIOMS.forEach(function (x) { IDIOM_BY_WORD[String(x.w).toLowerCase()] = x; });
+    var cl = res[4];
+    CLUSTERS = (cl && Array.isArray(cl.clusters)) ? cl.clusters : [];
+    CLUSTERS.forEach(function (c) {
+      (c.members || []).forEach(function (w) { CL_BY_WORD[String(w).toLowerCase()] = c.id; });
+    });
     renderHome();
   }).catch(function (e) {
     var msg = (e && (e.message || e.name)) ? String(e.message || e.name) : String(e);
