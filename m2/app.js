@@ -2419,8 +2419,8 @@ function senseRowHtml(no, text) {
 /* 정답 뜻 — 1번(대표 뜻)과 2·3번(ms: 다른 뜻)을 같은 크기·같은 굵기로 이어서 보여 줘요.
  * 뜻이 하나뿐이면 예전처럼 번호 없이 한 줄만 나와요. */
 function sensesHtml(entry) {
-  /* 뜻이 하나면 번호 없이 한 줄, 여럿이면 1. 대표 뜻 / 2. 뜻2 / 3. 뜻3 으로 줄을 나눠요.
-   * (비슷한 뜻도 각각 번호를 매겨요. 화면에는 앞 3줄까지만 보여 줘요.) */
+  /* 뜻이 하나면 번호 없이 한 줄, 여럿이면 1. 대표 뜻 / 2. 뜻2 / 3. 뜻3 … 으로 줄을 나눠요.
+   * (비슷한 뜻도 각각 번호를 매겨요. 화면에는 앞 6줄까지 보여 주고, 그 뒤는 '외 N개'로 줄여요.) */
   if (!entry) return '';
   var lines = [];
   var mean = String(entry.mean || '').trim();
@@ -2433,12 +2433,17 @@ function sensesHtml(entry) {
   if (lines.length === 1) {
     return '<div class="senses"><div class="sense"><span class="t lead">' + esc(lines[0]) + '</span></div></div>';
   }
-  lines = lines.slice(0, 3);
+  var rest = Math.max(0, lines.length - 6);
+  lines = lines.slice(0, 6);
   var out = '<div class="senses">';
   lines.forEach(function (t, i) {
     out += '<div class="sense"><span class="no">' + (i + 1) + '.</span>'
       + '<span class="t ' + (i === 0 ? 'lead' : 'sub') + '">' + esc(t) + '</span></div>';
   });
+  if (rest) {
+    out += '<div class="sense"><span class="no"></span>'
+      + '<span class="t sub" style="opacity:.55">외 ' + rest + '개 뜻</span></div>';
+  }
   return out + '</div>';
 }
 /* 표제어를 뜻 목록 위에 함께 보여 줄 때 */
