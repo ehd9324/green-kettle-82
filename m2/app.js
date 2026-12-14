@@ -1757,6 +1757,16 @@ function renderHome() {
   var pct = Math.round(mastered / total * 1000) / 10;
 
   var html = '';
+  /* 홈 맨 위 — 손쉬운 사용 하나로 모든 문제가 보기 4개로 바뀌어요 */
+  html += '<section class="card">';
+  html += '<p class="card-k">답하는 방식 (전체 적용)</p>';
+  html += '<div class="seg answer" role="group" aria-label="손쉬운 사용" style="margin-top:6px">';
+  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
+  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
+  html += '</div>';
+  html += '<p class="note">' + (isTqTouch() ? '오늘 공부·빠른 퀴즈·암기팁 모두 보기 4개로 나와요.' : '직접 입력으로 나와요.') + '</p>';
+  html += '</section>';
+
   /* 상태 배너 + 첫 화면 동기부여 배너 */
   var td = todayDoneCount();
   var kn = Object.keys(state.known || {}).length;
@@ -1891,16 +1901,6 @@ function renderHome() {
     ? '이 범위에는 헷갈리는 단어(빈칸) 문제가 없어요. 다른 유형을 골라요.'
     : '이 범위에는 낼 수 있는 문제가 없어요. 다른 유형을 골라요.') + '</p>';
   html += '<p class="note center">' + diffLabel(state.difficulty) + ' 단어 · ✅ 아는 단어·📕 모르는 단어·★ 안 외워짐은 빼고 나와요</p>';
-  html += '</section>';
-
-  /* 암기팁 답하는 방식 — 따로 빼 둔 설정 칸 */
-  html += '<section class="card">';
-  html += '<p class="card-k">암기팁 답하는 방식</p>';
-  html += '<div class="seg answer" role="group" aria-label="암기팁 답하는 방식" style="margin-top:6px">';
-  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
-  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
-  html += '</div>';
-  html += '<p class="note">' + (isTqTouch() ? '보기 4개로 풀어요. 빈칸을 누르면 키보드로 칠 수도 있어요.' : '직접 입력만 해요.') + '</p>';
   html += '</section>';
 
   /* 학습 도구: 먼저 외우기와 짝이 되는 접두사·회화 (진단 전에도 열 수 있어요) */
@@ -4199,6 +4199,8 @@ function studyMode() {
 /* 답하는 방식: write = 뜻 직접 쓰기 · mc = 4지선다 고르기 · mix = 섞어서 */
 var ANSWER_MODES = [['write', '뜻 직접 쓰기'], ['mc', '👆 4지선다 (키보드 X)'], ['mix', '섞어서']];
 function answerMode() {
+  /* 손쉬운 사용(암기팁 칸)이 켜져 있으면 오늘 공부도 전부 4지선다로 풀어요 */
+  if (isTqTouch()) return 'mc';
   var m = state.answerMode;
   return (m === 'mc' || m === 'mix') ? m : 'write';
 }
