@@ -51,7 +51,7 @@ icon-maskable-512.png
 ## 🎼 배경음악 음원 출처 (memorization 앱)
 
 `/memorization/`의 집중 사운드 중 **클래식**·**잔잔한 로파이** 테마에 쓰는 음원 목록입니다.
-새로 넣은 클래식 10곡은 위키미디어 공용(Wikimedia Commons)의 연주를 64kbps 모노 mp3로 줄여 담았습니다.
+새로 넣은 클래식 11곡은 위키미디어 공용(Wikimedia Commons)의 연주를 64kbps 모노 mp3로 줄여 담았습니다.
 작곡가는 모두 퍼블릭 도메인이고, 아래 표기된 연주 라이선스를 따릅니다.
 
 | 곡 | 연주 | 라이선스 | 원본 |
@@ -65,6 +65,7 @@ icon-maskable-512.png
 | 아침 / Morning Mood (그리그) | Musopen Symphony Orchestra | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Musopen_-_Morning.ogg) |
 | 트로이메라이 (슈만) | Musopen | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Robert_Schumann_-_scenes_from_childhood,_op._15_-_vii._dreaming.ogg) |
 | 캐논 (파헬벨) | 케빈 맥클라우드 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | [Commons](https://commons.wikimedia.org/wiki/File:Canon_in_D_Major_(ISRC_USUAN1100301).mp3) |
+| 헝가리 무곡 1번 (브람스) | 미 공군 밴드 Strolling Strings | 퍼블릭 도메인 | [Commons](https://commons.wikimedia.org/wiki/File:Hungarian_Dance_No._1_-_Strolling_Strings_-_United_States_Air_Force_Band.mp3) |
 | 왈츠 Op.39 15번 (브람스) | eldüendesüarez (피아노) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Commons](https://commons.wikimedia.org/wiki/File:Brahms_-_Waltz_in_A-flat_Op-39_No-15_(Piano_Performance_by_eld%C3%BCendes%C3%BCarez).wav) |
 
 - `잔잔한 로파이` 6곡은 이 앱을 위해 새로 만든 곡입니다(자유롭게 사용).
