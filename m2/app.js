@@ -9567,7 +9567,6 @@ window.renderUniInfo = function () {
       window.__bgmNow = a;
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function (er) { toast('재생 실패: ' + ((er && er.name) || 'blocked')); });
-      a.onplaying = function () { toast('🎵 재생 중'); };
       a.onerror = function () { toast('음원 오류 ' + ((a.error && a.error.code) || '?')); };
       var nx = list[i % list.length]; i++;
       nextBlob = null;
@@ -9582,7 +9581,7 @@ window.renderUniInfo = function () {
     /* 재생이 시작되지 않았으면(자동재생 차단) 안내 */
     setTimeout(function () {
       if (curId === 'off') return;
-      if (!a.currentTime && a.paused) toast('🎧를 한 번 더 눌러 주세요');
+      if (!a.currentTime && a.paused) { /* 자동재생 차단은 조용히 넘어가요 */ }
     }, 1200);
     /* 첫 곡은 클릭(사용자 제스처) 안에서 바로 재생해야 모바일이 막지 않아요 */
     play(list[0]);
