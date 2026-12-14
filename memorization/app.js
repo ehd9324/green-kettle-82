@@ -9392,8 +9392,8 @@ window.renderUniInfo = function () {
   function stopAll() {
     stopBgmAudio();
     if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
-    if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.onended = null; bgmAudio = null; } catch (e) {} }
-    if (BGM_PLAYER) { try { BGM_PLAYER.pause(); } catch (e) {} }
+    try { if (typeof bgmAudio !== 'undefined' && bgmAudio) { bgmAudio.pause(); bgmAudio.onended = null; bgmAudio = null; } } catch (e) {}
+    if (typeof BGM_PLAYER !== 'undefined' && BGM_PLAYER) { try { BGM_PLAYER.pause(); } catch (e) {} }
     timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
     timers = [];
     nodes.forEach(function (n) { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} });
