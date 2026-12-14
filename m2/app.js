@@ -1408,6 +1408,245 @@ function toggleAutoSpeak() {
   }
 }
 
+/* ---------- 🎧 연속 듣기 (단어 → 뜻 자동 재생) ----------
+ * 홈에서 고른 범위(난이도 · 김영편입 집중 · 배경지식 28 · 개념용어 · 기출 없는 단어 빼기)의 단어를
+ * '기출 빈출' 순서로 영단어(en-US) → 대표 뜻(ko-KR) 순서로 계속 읽어요.
+ * 듣기만 하는 모드예요 — 안다·모른다·★·복습 진도(state.prog·known·star·unknownBox)는 건드리지 않아요.
+ * iOS Safari는 잠금 화면·다른 앱으로 가면 speechSynthesis를 끊어서, 돌아오면 지금 단어부터 다시 읽어요.
+ */
+var LISTEN = null;    /* { queue, idx, tok, paused, done, stage, idle, _w } — 저장하지 않는 화면 상태 */
+var _listenSeq = 0;   /* 발화 세대 — 취소·다시 읽기에서 옛 콜백이 다음 단어로 넘기지 않게 */
+var LISTEN_ICON = {
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7.2" y="5" width="3.4" height="14" rx="1.5"/><rect x="13.4" y="5" width="3.4" height="14" rx="1.5"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8.6 5.7a1.35 1.35 0 0 1 2.06-1.15l8.3 5.9a1.35 1.35 0 0 1 0 2.3l-8.3 5.9A1.35 1.35 0 0 1 8.6 17.5z"/></svg>'
+};
+function pickKoVoice() {
+  try {
+    var vs = window.speechSynthesis.getVoices() || [];
+    var i;
+    for (i = 0; i < vs.length; i++) { if (/^ko[-_]KR$/i.test(vs[i].lang)) return vs[i]; }
+    for (i = 0; i < vs.length; i++) { if (/^ko/i.test(vs[i].lang)) return vs[i]; }
+  } catch (e) {}
+  return null;
+}
+/* '1. 똑바로'처럼 뜻 앞에 붙은 번호는 소리로 읽으면 '일 점 똑바로'가 돼서 떼어요 */
+function listenMeanText(entry) {
+  return String((entry && entry.mean) || '').replace(/^\s*\d+\.\s*/, '').trim();
+}
+/* 지금 홈 필터 그대로 + '기출 빈출' 순서 (orderWords가 기출 학교 수 등급 안에서 섞어요) */
+function listenQueue() {
+  var list = [];
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i];
+    if (!w || !w.w || !w.mean) continue;
+    if (!tierMatch(w, state.difficulty)) continue;
+    if (examOnly() && !hasExamTag(w)) continue;
+    list.push(w);
+  }
+  return orderWords(list, 'freq');
+}
+function listenAlive(L, tok) {
+  return LISTEN === L && !!L && L.tok === tok && UI.screen === 'listen';
+}
+/* 한 마디 읽고 끝나면 next(tok) — 끝 이벤트 기준이라 단어 사이가 끊기지 않아요 */
+function listenSpeak(L, text, lang, next) {
+  var tok = L.tok;
+  var str = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!str || !ttsSupported()) { if (next) next(tok); return; }
+  var syn = window.speechSynthesis;
+  var u = new window.SpeechSynthesisUtterance(str);
+  u.lang = lang;
+  u.rate = lang === 'ko-KR' ? 1 : 0.9;
+  u.pitch = 1;
+  var v = lang === 'ko-KR' ? pickKoVoice() : pickEnVoice();
+  if (v) u.voice = v;
+  var settled = false;
+  function ok() {
+    if (settled) return;
+    settled = true;
+    if (!listenAlive(L, tok)) return;
+    if (next) next(tok);
+  }
+  u.onend = ok;
+  u.onerror = function (ev) {
+    if (settled) return;
+    var err = (ev && ev.error) || '';
+    /* cancel()로 끊은 것은 우리가 시킨 일이에요 — 다음 단어로 넘기지 않아요 */
+    if (err === 'interrupted' || err === 'canceled') { settled = true; return; }
+    if (err === 'not-allowed' || err === 'audio-busy' || err === 'synthesis-failed') {
+      settled = true;
+      listenHalt(L, err);
+      return;
+    }
+    ok();
+  };
+  try { syn.speak(u); } catch (e) { ok(); }
+}
+/* 브라우저가 소리를 막았을 때(첫 터치 전·오디오 잠김): ▶로 다시 시작할 수 있게 멈춰요 */
+function listenHalt(L, err) {
+  if (LISTEN !== L) return;
+  L.paused = true;
+  L.tok = ++_listenSeq;
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  listenPaint(L);
+  toast(err === 'not-allowed' ? '🔈 ▶ 를 한 번 눌러 주세요 — 브라우저가 소리를 막았어요' : '🔈 재생이 잠깐 막혔어요 — ▶ 를 눌러 주세요');
+}
+function listenPlay(L, stage) {
+  if (LISTEN !== L || L.paused || L.done) return;
+  var it = L.queue[L.idx];
+  if (!it) { listenFinish(L); return; }
+  L.stage = stage || 'word';
+  listenPaint(L);
+  if (L.stage === 'mean') {
+    listenSpeak(L, listenMeanText(it), 'ko-KR', function (tok) { listenStep(L, tok); });
+    return;
+  }
+  listenSpeak(L, it.w, 'en-US', function (tok) {
+    if (!listenAlive(L, tok) || L.paused) return;
+    L.stage = 'mean';
+    listenSpeak(L, listenMeanText(it), 'ko-KR', function (tok2) { listenStep(L, tok2); });
+  });
+}
+function listenStep(L, tok) {
+  if (!listenAlive(L, tok) || L.paused) return;
+  L.idx++;
+  if (L.idx >= L.queue.length) { listenFinish(L); return; }
+  listenPlay(L, 'word');
+}
+function listenFinish(L) {
+  if (LISTEN !== L) return;
+  L.done = true;
+  L.idx = Math.max(0, L.queue.length - 1);
+  listenPaint(L);
+}
+/* Safari가 아주 드물게 onend를 안 보내요 — 3초 넘게 조용하면 지금 단어부터 다시 읽어요 */
+function listenWatch(L) {
+  if (L._w) clearInterval(L._w);
+  L._w = setInterval(function () {
+    if (LISTEN !== L) { clearInterval(L._w); L._w = null; return; }
+    if (L.paused || L.done || !L.queue.length) return;
+    var syn = window.speechSynthesis;
+    if (!syn) return;
+    if (syn.speaking || syn.pending) { L.idle = 0; return; }
+    L.idle = (L.idle || 0) + 1;
+    if (L.idle < 3) return;
+    L.idle = 0;
+    L.tok = ++_listenSeq;
+    listenPlay(L, 'word');
+  }, 1000);
+}
+function listenPaint(L) {
+  if (!L || LISTEN !== L) return;
+  var it = L.queue[L.idx] || null;
+  var wEl = el('ls-word');
+  if (!it || !wEl) return;
+  var pEl = el('ls-progress'), mEl = el('ls-mean');
+  if (pEl) pEl.textContent = fmt(L.idx + 1) + ' / ' + fmt(L.queue.length);
+  wEl.textContent = it.w;
+  if (mEl) mEl.textContent = listenMeanText(it);
+  var stopped = L.paused || L.done;
+  var bEl = el('ls-toggle');
+  if (bEl) {
+    bEl.innerHTML = stopped ? LISTEN_ICON.play : LISTEN_ICON.pause;
+    bEl.setAttribute('aria-label', stopped ? '계속 듣기' : '일시정지');
+    bEl.setAttribute('aria-pressed', stopped ? 'true' : 'false');
+  }
+  var nEl = el('ls-note');
+  if (nEl) nEl.textContent = L.done
+    ? '끝까지 다 들었어요. ▶ 를 누르면 처음부터 다시 들어요.'
+    : '화면을 켜 두면 계속 재생돼요 · 잠금 화면이나 다른 앱으로 가면 멈춰요.';
+}
+function renderListen() {
+  UI.screen = 'listen';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('listen');
+  setDday();
+  var L = LISTEN;
+  var n = L ? L.queue.length : 0;
+  var it = (L && n) ? L.queue[L.idx] : null;
+  var stopped = !!(L && (L.paused || L.done));
+  var html = '';
+  html += '<section class="card ls-card">';
+  html += '<p class="ls-head"><span>🎧 연속 듣기</span><span class="ls-num" id="ls-progress">'
+    + (it ? fmt(L.idx + 1) + ' / ' + fmt(n) : '0 / 0') + '</span></p>';
+  html += '<div class="ls-mid">';
+  if (it) {
+    html += '<div class="ls-word" id="ls-word">' + esc(it.w) + '</div>';
+    html += '<div class="ls-mean" id="ls-mean">' + esc(listenMeanText(it)) + '</div>';
+  } else {
+    html += '<div class="ls-word" id="ls-word" style="font-size:23px">읽을 단어가 없어요</div>';
+    html += '<div class="ls-mean" id="ls-mean">홈에서 난이도나 기출 설정을 바꾸면 읽을 단어가 생겨요.</div>';
+  }
+  html += '</div>';
+  if (it) {
+    html += '<button class="ls-play" type="button" id="ls-toggle" aria-label="' + (stopped ? '계속 듣기' : '일시정지')
+      + '" aria-pressed="' + (stopped ? 'true' : 'false') + '">' + (stopped ? LISTEN_ICON.play : LISTEN_ICON.pause) + '</button>';
+    html += '<p class="ls-note" id="ls-note">' + (L.done
+      ? '끝까지 다 들었어요. ▶ 를 누르면 처음부터 다시 들어요.'
+      : '화면을 켜 두면 계속 재생돼요 · 잠금 화면이나 다른 앱으로 가면 멈춰요.') + '</p>';
+  }
+  html += '</section>';
+  el('app').innerHTML = html;
+  var b = el('ls-toggle');
+  if (b) b.addEventListener('click', listenToggle);
+}
+function startListen() {
+  if (!ttsSupported()) { toast('이 브라우저는 음성 재생을 지원하지 않아요'); return; }
+  stopListen();
+  /* 듣는 동안 브금·카드 발음이 겹치지 않게 브금은 끄고 시작해요 */
+  try { if (typeof window.__bgmStop === 'function') window.__bgmStop(); } catch (e) {}
+  var queue = listenQueue();
+  LISTEN = { queue: queue, idx: 0, tok: ++_listenSeq, paused: false, done: false, stage: 'word', idle: 0, _w: null };
+  renderListen();
+  if (!queue.length) { toast('이 범위에는 읽을 단어가 없어요'); return; }
+  listenWatch(LISTEN);
+  listenPlay(LISTEN, 'word');
+}
+function stopListen() {
+  var L = LISTEN;
+  LISTEN = null;
+  if (L && L._w) { clearInterval(L._w); L._w = null; }
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+}
+function listenToggle() {
+  var L = LISTEN;
+  if (!L) return;
+  if (L.done) {
+    L.done = false; L.idx = 0; L.paused = false; L.idle = 0; L.tok = ++_listenSeq;
+    listenPlay(L, 'word');
+    return;
+  }
+  if (L.paused) {
+    L.paused = false; L.idle = 0; L.tok = ++_listenSeq;
+    listenPlay(L, 'word');   /* 멈춘 단어부터 다시 읽어요 */
+  } else {
+    L.paused = true; L.tok = ++_listenSeq;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  listenPaint(L);
+}
+/* 잠금 화면·다른 앱에 다녀오면 브라우저가 말을 끊어 놓아요 — 돌아오면 지금 단어부터 */
+function listenOnVisibility() {
+  var L = LISTEN;
+  if (!L || UI.screen !== 'listen' || L.paused || L.done) return;
+  if (document.hidden) {
+    L.tok = ++_listenSeq;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    return;
+  }
+  setTimeout(function () {
+    if (LISTEN !== L || L.paused || L.done || UI.screen !== 'listen') return;
+    var syn = window.speechSynthesis;
+    if (!syn || syn.speaking || syn.pending) return;
+    L.tok = ++_listenSeq;
+    listenPlay(L, 'word');
+  }, 350);
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', listenOnVisibility);
+}
+
 /* ---------- 진도 계산 ---------- */
 function ensureProg(key) {
   return state.prog[key] || (state.prog[key] = { succ: 0, succDays: [], fails: 0, step: 0, due: null, introduced: todayStr(), sense2: 0, own: '' });
@@ -1573,6 +1812,7 @@ function runBackAction() {
   }
   if (s === 'prefixRoot') { renderPrefixHome('roots'); return; }
   if (s === 'tipQuiz') { renderHome(); return; }
+  if (s === 'listen') { stopListen(); renderHome(); return; }
   if (s === 'prefixQuiz') { prefixQuizQuit(); return; }
   if (s === 'prefixQuizResult') { renderPrefixHome(prefixUi.tab || 'map'); return; }
   if (s === 'pre') { preQuit(); return; }
@@ -1934,6 +2174,7 @@ function renderHome() {
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
     html += menuRow('tipquiz', ICON.pen, '암기팁 빈칸 채우기', fmt(WORDS.length) + '개 · 암기팁 문장의 뜻 자리를 직접 채워요');
+    html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
     html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
     html += '</div>';
   }
@@ -2066,6 +2307,7 @@ function bindHome() {
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'tipquiz') renderTipQuiz();
+      else if (act === 'listen') startListen();
       else if (act === 'grammar') renderGrammar();
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
@@ -5504,6 +5746,13 @@ function onKeyDown(e) {
   var typing = tag === 'input' || tag === 'textarea';
   var space = isSpaceKey(e);
   if (k === 'Escape' && el('exam-sheet')) { closeExamSheet(); return; }
+
+  /* 🎧 연속 듣기: Space·Enter 일시정지/계속 · Esc 나가기 (다른 단축키는 받지 않아요) */
+  if (UI.screen === 'listen') {
+    if (k === 'Escape') { e.preventDefault(); if (!e.repeat) goBack(); return; }
+    if (isSpaceKey(e) || k === 'Enter') { e.preventDefault(); if (!e.repeat) listenToggle(); return; }
+    return;
+  }
 
   /* 💡 '/' 또는 8 = 암기팁(연상)만 보기 — 정답·보기·평가 버튼 없이 연상만 토글해요.
    * '/'는 입력창에 포커스가 있어도 글자가 안 들어가고 바로 토글, 8은 입력창이 빈 칸일 때만 받아요. */
@@ -9370,6 +9619,12 @@ window.renderUniInfo = function () {
     }
     pencilOrPage();
   }
+
+  /* 연속 듣기를 시작할 때 브금을 끄는 데 쓰는 손잡이 — 이미 꺼져 있으면 토스트도 안 띄워요 */
+  window.__bgmStop = function () {
+    if (curId === 'off') return;
+    selectTrack('off');
+  };
 
   function updateBtn() {
     var b = document.getElementById('btn-bgm');
