@@ -1860,12 +1860,8 @@ function renderHome() {
   html += '</section>';
 
   /* 메인 CTA */
-  if (!state.diagDone) {
-    html += '<div><button class="cta" type="button" data-act="diag">먼저 실력 확인하기</button>'
-      + '<p class="note center" style="margin-top:8px">10·20·40문제 중 골라서 · 답하면 바로 정답·뜻 · 틀린 단어는 복습으로</p></div>';
-  } else {
-    html += startCardHtml(due.length, cap);
-  }
+  /* 진단 없이 바로 시작해요 — 진단은 화면에서 뺐어요(필요하면 보조 메뉴에서) */
+  html += startCardHtml(due.length, cap);
 
   /* 빠른 퀴즈 */
   html += '<section class="card tight">';
@@ -1903,7 +1899,7 @@ function renderHome() {
   }
 
   /* 보조 메뉴 */
-  if (state.diagDone) {
+  if (true) {
     var knownN = knownList().length;
     html += '<div class="menu">';
     html += menuRow('review-list', ICON.list, '복습 목록 보기', due.length ? '지금 ' + due.length + '개' : '');
@@ -1911,7 +1907,6 @@ function renderHome() {
     html += menuRow('wrong-list', ICON.alert, '틀린 단어 모아보기', wrongs.length ? wrongs.length + '개' : '');
     if (knownN) html += menuRow('known-list', ICON.eye, '✅ 아는 단어', knownN + '개');
     if (CONFUSABLES.length) html += menuRow('confusables', ICON.swap, '헷갈리는 단어 비교', '');
-    html += menuRow('diag', ICON.check, '실력 확인 다시 하기', '');
     html += menuRow('reset', ICON.reset, '처음부터 다시', '', 'danger');
     html += '</div>';
   }
