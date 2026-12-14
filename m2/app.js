@@ -2029,6 +2029,13 @@ function renderHome() {
     html += '</div>';
     html += '</section>';
   })();
+  /* 암기팁 집중 모드 — 맨 위에 큰 버튼 하나 */
+  html += '<section class="card" style="border:1px solid rgba(10,115,201,.28)">';
+  html += '<p class="card-k">암기팁 집중</p>';
+  html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:6px">✍️ 암기팁 빈칸 채우기 (' + fmt(WORDS.length) + '개)</button>';
+  html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
+  html += '</section>';
+
   /* 상태 배너 + 첫 화면 동기부여 배너 */
   var td = todayDoneCount();
   var kn = Object.keys(state.known || {}).length;
@@ -2173,7 +2180,6 @@ function renderHome() {
     if (IDIOMS.length) html += menuRow('idioms', ICON.chat, '회화 · 관용표현', '중앙대 대비 ' + IDIOMS.length + '개');
     if (PREFIXES.length) html += menuRow('prefixes', ICON.puzzle, '접두사별 모아 외우기', PREFIXES.length + '종 · 테스트');
     html += menuRow('flashcard', ICON.eye, '🃏 암기카드 (플래시카드)', fmt(WORDS.length) + '개 · 전체·500·100개 · 랜덤 · 안다/모른다');
-    html += menuRow('tipquiz', ICON.pen, '암기팁 빈칸 채우기', fmt(WORDS.length) + '개 · 암기팁 문장의 뜻 자리를 직접 채워요');
     html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
     html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
     html += '</div>';
@@ -2362,6 +2368,8 @@ function bindHome() {
       saveState(state); renderHomeKeepScroll();
     });
   });
+  var hq = el('home-tipquiz');
+  if (hq) hq.addEventListener('click', function () { renderTipQuiz(); });
   el('app').querySelectorAll('[data-goal]').forEach(function (b) {
     b.addEventListener('click', function () {
       state.newPerDay = parseInt(b.getAttribute('data-goal'), 10);
