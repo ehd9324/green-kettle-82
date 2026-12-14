@@ -7388,7 +7388,7 @@ function tqChosung(s) {
 }
 
 /* ---- 진도 저장 ---- */
-function tqBlankState() { return { deck: 'all', order: 'seq', pos: {}, hist: {}, seed: {}, frozen: {} }; }
+function tqBlankState() { return { deck: 'all', order: 'freq', pos: {}, hist: {}, seed: {}, frozen: {} }; }
 function tqLoadState() {
   var s = tqBlankState();
   try {
@@ -7397,7 +7397,8 @@ function tqLoadState() {
       var o = JSON.parse(raw);
       if (o && typeof o === 'object') {
         if (typeof o.deck === 'string') s.deck = o.deck;
-        if (o.order === 'rand' || o.order === 'seq') s.order = o.order;
+        if (o.order === 'rand' || o.order === 'seq' || o.order === 'freq') s.order = o.order;
+        if (s.order === 'seq') s.order = 'freq';   /* 예전 기본값은 기출 빈출 순으로 */
         if (o.pos && typeof o.pos === 'object') s.pos = o.pos;
         if (o.hist && typeof o.hist === 'object') s.hist = o.hist;
         if (o.seed && typeof o.seed === 'object') s.seed = o.seed;
