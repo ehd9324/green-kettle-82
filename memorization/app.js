@@ -2146,11 +2146,11 @@ function renderHome() {
     html += menuRow('flashcard', '🃏', '심플 암기카드 (전체 · 500개 · 100개 · 랜덤)');
     html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문');
     html += menuRow('clusters', '🔗', '비슷한 단어 묶음 (' + fmt(CLUSTERS.length) + '묶음)');
-    html += menuRow('cluster-quiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
-    html += menuRow('autoplay', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
+    html += menuRow('abquiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
+    html += menuRow('listen', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
     if (PREFIXES.length) html += menuRow('prefixes', '🧩', '접두사별 모아 외우기 (' + PREFIXES.length + '개)');
     if (IDIOMS.length) html += menuRow('idioms', '💬', '회화 · 관용표현 (' + IDIOMS.length + '개)');
-    html += menuRow('marked-words', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
+    html += menuRow('flag-list', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
     html += '</div>';
   }
 
@@ -2819,7 +2819,7 @@ function renderClusterList() {
   el('app').querySelectorAll('[data-cl]').forEach(function (b) {
     b.addEventListener('click', function () { renderClusterCards(b.getAttribute('data-cl')); });
   });
-  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(null, 'cluster'); });
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
 }
 
@@ -2853,7 +2853,7 @@ function renderClusterCards(id) {
   var qb = el('app').querySelector('[data-act="clquit"]');
   if (qb) qb.addEventListener('click', renderClusterList);
   var ab = el('app').querySelector('[data-act="ab-one"]');
-  if (ab) ab.addEventListener('click', function () { startABQuiz(id); });
+  if (ab) ab.addEventListener('click', function () { startABQuiz(id, 'cluster'); });
   var last = CLUI.idx + 1 >= list.length;
   clearActionBar();
   var bar = document.createElement('div');
@@ -2925,7 +2925,9 @@ function abPool(onlyId) {
   });
   return qs;
 }
-function startABQuiz(onlyId) {
+var AB_FROM = 'home';
+function startABQuiz(onlyId, fromOverride) {
+  AB_FROM = fromOverride || (onlyId ? 'cluster' : 'home');
   var pool = shuffle(abPool(onlyId));
   if (!pool.length && onlyId) pool = shuffle(abPool(''));   /* 이 묶음에 낼 문제가 없으면 전체에서 */
   if (!pool.length) { toast('낼 수 있는 비교 문제가 없어요'); return; }
@@ -2937,7 +2939,7 @@ function renderABQuestion() {
   if (AB.i >= AB.qs.length) { renderABResult(); return; }
   UI.screen = 'abQuiz'; UI.answered = false; UI.nextFn = null;
   clearActionBar();
-  setBack(renderClusterList);
+  setBack(AB_FROM === 'cluster' ? renderClusterList : renderHome);
   noteNav('abQuiz');
   setDday();
   var q = AB.qs[AB.i];
@@ -2963,7 +2965,7 @@ function renderABQuestion() {
     b.addEventListener('click', function () { answerAB(parseInt(b.getAttribute('data-i'), 10)); });
   });
   var qb = el('app').querySelector('[data-act="abquit"]');
-  if (qb) qb.addEventListener('click', renderClusterList);
+  if (qb) qb.addEventListener('click', AB_FROM === 'cluster' ? renderClusterList : renderHome);
 }
 function answerAB(i) {
   if (!AB || AB.answered || !AB.cur) return;
@@ -2996,7 +2998,7 @@ function renderABResult() {
   if (!AB) { renderClusterList(); return; }
   UI.screen = 'abResult';
   clearActionBar();
-  setBack(renderClusterList);
+  setBack(AB_FROM === 'cluster' ? renderClusterList : renderHome);
   noteNav('abResult');
   setDday();
   var n = AB.qs.length, c = AB.correct;
@@ -3008,7 +3010,7 @@ function renderABResult() {
   html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
   html += '</section>';
   el('app').innerHTML = html;
-  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(); });
+  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(null, AB_FROM); });
   el('app').querySelector('[data-act="cluster-list"]').addEventListener('click', renderClusterList);
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
   AB = null;
