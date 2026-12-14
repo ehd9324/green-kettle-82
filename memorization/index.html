@@ -1103,6 +1103,18 @@
 .ai-key-box{padding:18px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.5}
 .ai-key-btn{font-size:11px;color:var(--mute,#8b95a1);background:none;border:0;cursor:pointer;text-decoration:underline}
 
+/* ---------- 🎧 연속 듣기 ---------- */
+.ls-card{display:flex;flex-direction:column;min-height:440px;padding:16px 18px 18px;text-align:center}
+.ls-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:700;color:var(--text-3)}
+.ls-num{font-variant-numeric:tabular-nums;letter-spacing:0.01em}
+.ls-mid{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 0 16px}
+.ls-word{font-family:var(--serif);font-size:40px;font-weight:700;line-height:1.2;letter-spacing:-0.02em;word-break:break-word;overflow-wrap:anywhere}
+.ls-mean{margin-top:14px;font-size:17px;line-height:1.6;color:var(--text-2)}
+.ls-play{flex:0 0 auto;width:74px;height:74px;margin:0 auto;padding:0;border:0;border-radius:999px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px rgba(49,130,246,.24);transition:transform .12s ease,background-color .12s ease}
+.ls-play svg{width:29px;height:29px;display:block}
+.ls-play:active{background:var(--blue-press);transform:scale(.96)}
+.ls-note{margin-top:14px;font-size:12px;line-height:1.5;color:var(--text-3)}
+@media (max-width:380px){.ls-word{font-size:33px}}
 </style>
 </head>
 <body>
@@ -1147,6 +1159,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=179"></script>
+<script src="app.js?v=180"></script>
 </body>
 </html>
