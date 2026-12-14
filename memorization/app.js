@@ -1769,11 +1769,11 @@ function renderHome() {
   /* 오늘의 현황 */
   html += '<section class="card">';
   html += '<p class="card-k">오늘의 현황</p>';
+  var knT = countToday(state.known, todayStr()), unT = countToday(state.unknownBox, todayStr());
   html += '<div class="tiles">';
-  html += tileHtml('복습할 단어', fmt(due.length), '개', due.length ? 'blue' : '', 'review-list');
-  html += tileHtml('오늘 한 단어', fmt(todayDoneCount()), '개', todayDoneCount() ? 'blue' : '');
-  html += tileHtml('외운 단어', fmt(mastered), ' / ' + fmt(total));
-  html += tileHtml('틀린 단어', fmt(wrongs.length), '개', wrongs.length ? 'warn' : '', 'wrong-list');
+  html += tileHtml('✅ 안다', fmt(knT), '개', knT ? 'blue' : '', 'known-list');
+  html += tileHtml('📕 모른다', fmt(unT), '개', unT ? 'warn' : '', 'unknown-list');
+  html += tileHtml('🔁 복습', fmt(due.length), '개', due.length ? 'blue' : '', 'review-list');
   html += '</div>';
   html += '<div class="prog-row"><span>3일 성공 기준</span><span>' + (Math.round(pct * 10) / 10) + '%</span></div>';
   html += '<div class="prog"><i style="width:' + pct + '%"></i></div>';
@@ -5799,6 +5799,15 @@ function preCountWanted() {
   return [50, 100, 200, 300].indexOf(n) === -1 ? 50 : n;
 }
 
+/* 오늘 안다/모른다로 담은 개수 — 값이 ISO 시각이에요. */
+function countToday(map, todayK) {
+  var n = 0;
+  Object.keys(map || {}).forEach(function (k) {
+    var v = map[k];
+    if (typeof v === 'string' && v.slice(0, 10) === todayK) n++;
+  });
+  return n;
+}
 function todayDoneCount() {
   var t = todayStr(), seen = {};
   Object.keys(state.preSeen || {}).forEach(function (w) { if (state.preSeen[w] === t) seen[w] = 1; });
