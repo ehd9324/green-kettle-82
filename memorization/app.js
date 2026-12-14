@@ -5913,10 +5913,29 @@ function isAssocKey(e) {
 
 /* ---------- 💡 암기팁(연상)만 보기 ----------
  * 연상(entry.assoc) 하나만 보여 줘요. 정답(mean)·어원(tip)·파생어·예문·평가 버튼은 절대 같이 나오지 않아요. */
+/* 암기팁 속 뜻 단어를 가려요 — 정답 맞추기 전 스포 방지 */
+function maskMeaningInAssoc(entry, a) {
+  var senses = [entry && entry.mean].concat((entry && entry.ms) || []);
+  var cands = {};
+  senses.forEach(function (m) {
+    String(m || '').replace(/\([^)]*\)/g, ' ').split(/[·,\/\s]+/).forEach(function (t) {
+      t = t.replace(/[^가-힣]/g, '');
+      if (t.length < 2) return;
+      cands[t] = 1;
+      var stem = t.replace(/(하다|되다|이다|다)$/, '');
+      if (stem.length >= 2) cands[stem] = 1;
+      if (t.length >= 3) cands[t.slice(0, -1)] = 1;
+    });
+  });
+  Object.keys(cands).sort(function (x, y) { return y.length - x.length; }).forEach(function (t) {
+    a = a.split(t).join('○'.repeat(Math.min(t.length, 4)));
+  });
+  return a;
+}
 function assocOnlyHtml(entry) {
   var a = (entry && entry.assoc) ? String(entry.assoc) : '';
   if (!a) return '<div class="assoc-tip none"><b>💡 암기팁</b><span>이 단어는 암기팁이 없어요</span></div>';
-  return '<div class="assoc-tip"><b>💡 암기팁(연상)</b><span>' + esc(a) + '</span></div>';
+  return '<div class="assoc-tip"><b>💡 암기팁(연상) · 뜻은 가렸어요</b><span>' + esc(maskMeaningInAssoc(entry, a)) + '</span></div>';
 }
 function tipToggleBtnHtml() {
   return '<button class="tip-toggle" type="button" id="tip-toggle" aria-pressed="false">'
