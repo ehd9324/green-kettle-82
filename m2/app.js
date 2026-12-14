@@ -1726,11 +1726,6 @@ function startCardHtml(dueN, cap) {
   });
   html += '</div>';
   html += '<p class="note">' + answerModeNoteHtml() + '</p>';
-  html += '<p class="card-k" style="margin-top:14px">암기팁 답하는 방식</p>';
-  html += '<div class="seg answer" role="group" aria-label="암기팁 답하는 방식">';
-  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
-  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
-  html += '</div>';
   var none = m !== 'mix' && !cap;
   html += '<button class="cta" type="button" data-act="start"' + (none ? ' disabled' : '') + '>'
     + (m === 'newOnly' ? (cap ? '새 단어 ' + cap + '개 시작하기' : '새 단어가 없어요') : '오늘 공부 시작하기') + '</button>';
@@ -1896,6 +1891,16 @@ function renderHome() {
     ? '이 범위에는 헷갈리는 단어(빈칸) 문제가 없어요. 다른 유형을 골라요.'
     : '이 범위에는 낼 수 있는 문제가 없어요. 다른 유형을 골라요.') + '</p>';
   html += '<p class="note center">' + diffLabel(state.difficulty) + ' 단어 · ✅ 아는 단어·📕 모르는 단어·★ 안 외워짐은 빼고 나와요</p>';
+  html += '</section>';
+
+  /* 암기팁 답하는 방식 — 따로 빼 둔 설정 칸 */
+  html += '<section class="card">';
+  html += '<p class="card-k">암기팁 답하는 방식</p>';
+  html += '<div class="seg answer" role="group" aria-label="암기팁 답하는 방식" style="margin-top:6px">';
+  html += '<button type="button" data-tqtouch="1" aria-pressed="' + (isTqTouch() ? 'true' : 'false') + '">👆 손쉬운 사용 (보기 4개)</button>';
+  html += '<button type="button" data-tqtouch="0" aria-pressed="' + (!isTqTouch() ? 'true' : 'false') + '">⌨️ 직접 입력</button>';
+  html += '</div>';
+  html += '<p class="note">' + (isTqTouch() ? '보기 4개로 풀어요. 빈칸을 누르면 키보드로 칠 수도 있어요.' : '직접 입력만 해요.') + '</p>';
   html += '</section>';
 
   /* 학습 도구: 먼저 외우기와 짝이 되는 접두사·회화 (진단 전에도 열 수 있어요) */
