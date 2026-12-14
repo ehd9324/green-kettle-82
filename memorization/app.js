@@ -6887,6 +6887,8 @@ function preRate(v) {
       if (!pre.unknown) pre.unknown = [];
       if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
     } else preMark(key, 0);
+    /* 모르는 단어 공부에서는 안다를 누를 때까지 뒤에서 다시 나와요 */
+    if (pre.source === 'unknownBox') pre.cards.push({ word: c.word, flip: false, hint: false });
   }
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
@@ -6910,6 +6912,8 @@ function preFrontUnknown() {
     if (!pre.unknown) pre.unknown = [];
     if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
   } else preMark(key, 0);
+  /* 모르는 단어 공부에서는 안다를 누를 때까지 뒤에서 다시 나와요 */
+  if (pre.source === 'unknownBox') pre.cards.push({ word: c.word, flip: false, hint: false });
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
   pre.idx++;
