@@ -6233,6 +6233,13 @@ function todayDoneCount() {
     if (p && p.lastDay === t) seen[w] = 1;
   });
   Object.keys(state.fcSeen || {}).forEach(function (w) { if (state.fcSeen[w] === t) seen[w] = 1; });
+  /* 오늘 '안다'로 넘긴 단어도 오늘의 진도로 세요 (예전 기록까지 소급) */
+  Object.keys(state.known || {}).forEach(function (w) {
+    var ts = state.known[w];
+    if (typeof ts !== 'string') return;
+    var dk = new Date(ts);
+    if (!isNaN(dk.getTime()) && dayStr(dk) === t) seen[w] = 1;
+  });
   return Object.keys(seen).length;
 }
 function markTodayDone(word) {
