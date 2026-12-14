@@ -1,0 +1,40 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>소리 테스트</title>
+<body style="font:16px -apple-system,sans-serif;padding:18px;background:#111;color:#eee">
+<h3>소리 테스트</h3>
+<p style="font-size:13px;opacity:.7">버튼을 하나씩 눌러 소리가 나는지 봐 주세요.</p>
+<p><button id="a" style="font-size:16px;padding:12px 16px">1) 오디오 태그 재생</button></p>
+<p><button id="b" style="font-size:16px;padding:12px 16px">2) 새 Audio 객체 재생</button></p>
+<p><button id="c" style="font-size:16px;padding:12px 16px">3) Web Audio 디코딩 재생</button></p>
+<pre id="o" style="font-size:12px;white-space:pre-wrap"></pre>
+<script>
+var o=document.getElementById('o'), U='bgm/happy_1.mp3';
+function log(s){o.textContent+=s+"\n";}
+var el=document.getElementById('a');
+el.onclick=function(){
+  var a=document.getElementById('au')||new Audio();
+  a.id='au';a.src=U;a.volume=.6;
+  var p=a.play();
+  if(p&&p.catch)p.catch(function(e){log('1) 재생 거부: '+e.name);});
+  a.onplaying=function(){log('1) OK 재생됨 ('+Math.round(a.currentTime*10)/10+'s)');};
+  document.body.appendChild(a);
+  log('1) 요청함');
+};
+document.getElementById('b').onclick=function(){
+  var b=new Audio(U); b.volume=.6;
+  var p=b.play();
+  if(p&&p.catch)p.catch(function(e){log('2) 재생 거부: '+e.name);});
+  b.onplaying=function(){log('2) OK 재생됨');};
+  window.__b=b; log('2) 요청함');
+};
+document.getElementById('c').onclick=function(){
+  var C=window.AudioContext||window.webkitAudioContext; if(!C){log('3) AudioContext 없음');return;}
+  var c=new C();
+  fetch(U).then(function(r){return r.arrayBuffer();}).then(function(ab){
+    return new Promise(function(res,rej){c.decodeAudioData(ab,res,rej);});
+  }).then(function(buf){
+    var s=c.createBufferSource(); s.buffer=buf; s.connect(c.destination); s.start();
+    log('3) OK 재생됨 ('+Math.round(buf.duration)+'초)');
+  }).catch(function(e){log('3) 실패: '+(e&&e.message||e));});
+};
+</script>
