@@ -2199,6 +2199,7 @@ function renderHome() {
     }
     html += menuRow('listen', '🎧', '연속 듣기', '단어 → 뜻을 자동으로 계속 읽어요');
     html += menuRow('grammar', '📐', '편입 문법 마스터', '핵심 8대 공식 + 실전 어법 50제 퀴즈');
+    html += menuRow('flag-list', '⚠️', '표시한 단어', flagCount() ? flagCount() + '개' : '없음');
     html += '</div>';
   }
 
@@ -2334,6 +2335,7 @@ function bindHome() {
       else if (act === 'tipquiz') renderTipQuiz();
       else if (act === 'listen') startListen();
       else if (act === 'grammar') renderGrammar();
+      else if (act === 'flag-list') openFlagSheet();
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
@@ -5805,15 +5807,27 @@ function renderUnknownBox() {
   noteNav('unknownList');
   setDday();
   var keys = unknownBoxKeys();
+  var unkWant = unkQuizCount();                 /* 30 · 100 · 'all' */
+  var unkN = unkWant === 'all' ? keys.length : Math.min(unkWant, keys.length);
+  var unkCapped = unkWant !== 'all' && keys.length < unkWant;
   var html = '<section class="card">';
   html += '<p class="card-k">📕 모르는 단어 <span class="cnt">' + keys.length + '개</span></p>';
   html += '<p class="h2">' + (keys.length ? keys.length + '개만 따로 모았어요' : '아직 담아둔 단어가 없어요') + '</p>';
   html += '<p class="muted">먼저 외우기에서 <b>모른다(1)</b>를 누른 단어예요. 일반 복습·새 단어·빠른 퀴즈에는 나오지 않고 <b>여기서만</b> 공부해요. 공부하며 <b>안다</b>를 누르면 ✅ 아는 단어로 옮겨져요.</p>';
   if (keys.length) {
     html += '<button class="cta" type="button" data-act="unk-cards">📕 암기카드로 외우기 (' + fmt(keys.length) + '개)</button>';
-    html += '<div class="btn-row2">';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">✍️ 뜻 쓰기 ' + Math.min(10, keys.length) + '문제</button>';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">4지선다 ' + Math.min(10, keys.length) + '문제</button>';
+    html += '<p class="card-k" style="margin-top:14px">문제 수</p>';
+    html += '<div class="seg dense" role="group" aria-label="모르는 단어 문제 수">';
+    [30, 100, 'all'].forEach(function (v) {
+      html += '<button type="button" data-unkcount="' + v + '" aria-pressed="' + (String(unkWant) === String(v) ? 'true' : 'false') + '">'
+        + (v === 'all' ? '전체' : v + '문제') + '</button>';
+    });
+    html += '</div>';
+    if (unkCapped) html += '<p class="note">모르는 단어 ' + keys.length + '개 — ' + unkN + '문제</p>';
+    else if (unkWant === 'all') html += '<p class="note">모르는 단어 ' + keys.length + '개 — 전체 ' + unkN + '문제</p>';
+    html += '<div class="btn-row2" style="margin-top:10px">';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">✍️ 뜻 쓰기 ' + unkN + '문제</button>';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">4지선다 ' + unkN + '문제</button>';
     html += '</div>';
     html += '<p class="note">공부 화면에서 <kbd>/</kbd>를 누르면 정답 없이 <b>암기팁(연상)만</b> 볼 수 있어요.</p>';
   } else {
@@ -5847,6 +5861,14 @@ function renderUnknownBox() {
   el('app').querySelectorAll('[data-act="unk-quiz"]').forEach(function (b) {
     b.addEventListener('click', function () { startUnknownQuiz(b.getAttribute('data-mode')); });
   });
+  el('app').querySelectorAll('[data-unkcount]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-unkcount');
+      state.unkQuizCount = v === 'all' ? 'all' : parseInt(v, 10);
+      saveState(state);
+      renderUnknownBox();
+    });
+  });
   el('app').querySelectorAll('[data-unkknown]').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.getAttribute('data-unkknown');
@@ -5872,11 +5894,18 @@ function startUnknownCards() {
   startPreStudy(keys.map(function (k) { return BY_WORD[k]; }).filter(Boolean),
     { label: '📕 모르는 단어', source: 'unknownBox', back: renderUnknownBox });
 }
-/* 📕 모르는 단어만으로 뜻 쓰기·4지선다 (최대 10문제) */
+/* 📕 모르는 단어만으로 뜻 쓰기·4지선다 — 문제 수는 30·100·전체에서 고른 값 */
+function unkQuizCount() {
+  var v = state && state.unkQuizCount;
+  if (v === 'all' || v === 100 || v === 30) return v;
+  return 30;                      /* 기본 30문제 */
+}
 function startUnknownQuiz(mode) {
   var keys = unknownBoxKeys().filter(function (k) { return !isKnown(k); });
   if (!keys.length) { toast('담아둔 단어가 없어요'); return; }
-  var es = keys.slice(0, 10).map(function (k) { return BY_WORD[k]; }).filter(Boolean);
+  var want = unkQuizCount();
+  var n = want === 'all' ? keys.length : Math.min(want, keys.length);
+  var es = keys.slice(0, n).map(function (k) { return BY_WORD[k]; }).filter(Boolean);
   startPreTest(mode === 'mean' ? 'mean' : 'write', es, '📕 모르는 단어');
 }
 
@@ -6062,6 +6091,7 @@ function onKeyDown(e) {
 
   /* 🧩 암기팁 빈칸: Enter 확인/다음 · 0 모른다 · 9 안다 · / 어원 · Space 다음 */
   if (document.getElementById('ai-sheet-bg')) return;
+  if (document.getElementById('flag-sheet-bg')) return;
   if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
     /* 아이패드 한글 IME: 마지막 음절이 아직 조합 중일 때 Enter·9·0·Space를 누르면
      * 조합 확정이 늦게 도착해, 그 글자가 다음 카드 빈칸 맨 앞에 찍혀요(예: '다도전').
@@ -6095,7 +6125,7 @@ function onKeyDown(e) {
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
     /* 한글 자판에서 x는 'ㅌ'이라 빈칸에 치는 글자와 겹쳐요.
-     * 그래서 오류 표시는 [ ] 키에만 걸어요. */
+     * 그래서 오류 표시는 [ ] 키에만 걸어요 — [ 와 ] 둘 다 표시/해제(토글)예요. */
     if (k === '[' || k === ']') {
       e.preventDefault();
       if (e.repeat) return;
@@ -7839,7 +7869,7 @@ function fcRate(kind) {
  * 🧩 암기팁 빈칸 (tips.json?v=90) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
- *   · 모른다 = ★ 보관함에 · 안다 = ✅ 아는 단어로 (단어장 본체와 같은 칸)
+ *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
  * ============================================================ */
 var TIPQ_LS = 'memapp.tipquiz.v1';
 var TIPQ = null;   /* {items, byId, defs, state, ids, p, cur, phase, tries} */
@@ -8280,9 +8310,10 @@ function tqBuildChoices(it) {
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
-    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd></button>'
-    + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 복사 <b id="tq-flagcount">0</b></button>'
-    + '</div>';
+    + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd> <kbd>]</kbd></button>'
+    + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 <b id="tq-flagcount">0</b></button>'
+    + '</div>'
+    + '<p class="kbd-hint"><kbd>[</kbd> 또는 <kbd>]</kbd> 오류 표시 · 📋 표시한 단어</p>';
   html += '<div class="tip-box" id="tq-tipbox" data-open="0" hidden></div>';
   html += '</section>';
   el('app').innerHTML = html;
@@ -8565,10 +8596,10 @@ function tqBar() {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
-    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 보관함에</span><span class="rk">9</span></button>'
+    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 📕 모르는 단어에</span><span class="rk">9</span></button>'
     + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700;background:#dff0ff;color:#0a73c9;border:1px solid #b9ddff"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
     + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">0</span></button>'
-    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
+    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 모른다 · <kbd>0</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   el('tq-dont').addEventListener('click', tqDontKnow);
@@ -8799,51 +8830,146 @@ function tqWrong(typed) { TIPQ.streak = 0;
 function tqFlagList() {
   return (state.flagTips = state.flagTips || {});
 }
+function flagCount() { return Object.keys(tqFlagList()).length; }
+/* 카드 하단 ⚠️ 버튼·📋 버튼의 숫자와 색을 지금 표시 상태에 맞춰요 */
+function tqPaintFlag() {
+  var btn = el('tq-flag'), cp = el('tq-flagcopy');
+  var cur = TIPQ && TIPQ.cur;
+  var n = flagCount();
+  var c = el('tq-flagcount');
+  if (c) c.textContent = n;
+  if (cp) cp.style.display = '';
+  if (btn && cur) {
+    var on = !!tqFlagList()[cur.w];
+    btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>[</kbd> <kbd>]</kbd>';
+    btn.style.color = on ? '#f04452' : '';
+  }
+}
 function tqBindFlag() {
   var btn = el('tq-flag'), cp = el('tq-flagcopy');
   var cur = TIPQ && TIPQ.cur;
-  function paintCount() {
-    var n = Object.keys(tqFlagList()).length;
-    var c = el('tq-flagcount');
-    if (c) c.textContent = n;
-    if (cp) cp.style.display = n ? '' : 'none';
-    if (btn && cur) {
-      var on = !!tqFlagList()[cur.w];
-      btn.innerHTML = (on ? '⚠️ 표시됨' : '⚠️ 오류 표시') + ' <kbd>[</kbd>';
-      btn.style.color = on ? '#f04452' : '';
-    }
-  }
   if (btn) btn.onclick = function () {
     if (!cur) return;
     var L = tqFlagList();
     if (L[cur.w]) delete L[cur.w];
     else L[cur.w] = (TIPQ.cur.raw || '');
     saveState(state);
-    paintCount();
-    toast(L[cur.w] ? '⚠️ 표시했어요 — 복사해서 저에게 붙여넣어 주세요' : '표시를 풀었어요');
+    tqPaintFlag();
+    toast(L[cur.w] ? '⚠️ 표시했어요 — 📋 표시한 단어에 모였어요' : '표시를 풀었어요');
   };
-  if (cp) cp.onclick = function () {
-    var L = tqFlagList();
-    var lines = Object.keys(L).map(function (w) { return w + ' :: ' + L[w]; });
-    var text = lines.join('\n');
-    if (!text) return;
-    var done = function () { toast('복사했어요 · 채팅에 붙여넣어 주세요'); };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-      } else fallback();
-    } catch (e) { fallback(); }
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); done(); } catch (e2) { toast('복사가 안 됐어요'); }
-      ta.remove();
-    }
-  };
-  paintCount();
+  if (cp) cp.onclick = function () { openFlagSheet(); };
+  tqPaintFlag();
+}
+
+/* ---------- ⚠️ 표시한 단어 (오류 신고 목록) ----------
+ * [ 또는 ] 로 표시한 단어를 한곳에 모아 두고, 📋 전체 복사로 한 번에
+ * 채팅에 붙여넣어 저에게 보낼 수 있어요. 저장은 기존 state.flagTips 그대로예요. */
+function flagRowsHtml() {
+  var L = tqFlagList();
+  var keys = Object.keys(L);
+  if (!keys.length) {
+    return '<p style="color:var(--mute,#8b95a1);font-size:14px;line-height:1.7;margin:22px 0">'
+      + '표시한 단어가 없어요 — 카드에서 <b>[</b> 또는 <b>]</b>를 누르면 모여요.</p>';
+  }
+  var out = '';
+  keys.forEach(function (w) {
+    out += '<div style="display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line,#eef1f4)">'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-weight:700;font-size:15px;word-break:break-word">' + esc(w) + '</div>'
+      + '<div style="color:var(--mute,#8b95a1);font-size:13px;line-height:1.5;margin-top:2px;word-break:break-word">' + esc(L[w] || '') + '</div>'
+      + '</div>'
+      + '<button type="button" data-flagdel="' + esc(w) + '" aria-label="' + esc(w) + ' 표시 해제"'
+      + ' style="flex:0 0 auto;border:0;background:transparent;color:var(--mute,#8b95a1);font-size:17px;line-height:1;padding:4px 8px;cursor:pointer">✕</button>'
+      + '</div>';
+  });
+  out += '<p style="color:var(--mute,#8b95a1);font-size:12px;line-height:1.6;margin:14px 0 0">'
+    + '📋 전체 복사를 누르면 <b style="color:var(--ink,#191f28)">단어 :: 암기팁</b> 형식으로 복사돼요. 채팅에 붙여넣어 주세요.</p>';
+  return out;
+}
+function flagSheetHtml() {
+  var n = flagCount();
+  return '<div class="ai-sheet" role="dialog" aria-modal="true" aria-label="표시한 단어">'
+    + '<div class="ai-head">'
+    + '<div class="ai-title">⚠️ 표시한 단어 <span class="ai-word-tag">' + n + '</span></div>'
+    + '<div style="display:flex;align-items:center;gap:8px">'
+    + (n ? '<button type="button" class="ai-key-btn" id="flag-copy-all">📋 전체 복사</button>' : '')
+    + '<button type="button" class="ai-close" id="flag-close" aria-label="닫기">✕</button>'
+    + '</div></div>'
+    + '<div id="flag-list-body" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 16px 18px">'
+    + flagRowsHtml()
+    + '</div>'
+    + '</div>';
+}
+var FLAG_SHEET_KEY = null;
+function closeFlagSheet() {
+  var bg = document.getElementById('flag-sheet-bg');
+  if (bg) bg.remove();
+  if (FLAG_SHEET_KEY) {
+    document.removeEventListener('keydown', FLAG_SHEET_KEY, true);
+    FLAG_SHEET_KEY = null;
+  }
+  if (UI.screen === 'tipQuiz') { try { tqPaintFlag(); } catch (e) {} }
+}
+function openFlagSheet() {
+  var old = document.getElementById('flag-sheet-bg');
+  if (old) old.remove();
+  var bg = document.createElement('div');
+  bg.id = 'flag-sheet-bg';
+  bg.className = 'ai-sheet-bg';
+  bg.innerHTML = flagSheetHtml();
+  document.body.appendChild(bg);
+  bg.addEventListener('click', function (ev) { if (ev.target === bg) closeFlagSheet(); });
+  document.getElementById('flag-close').addEventListener('click', closeFlagSheet);
+  var cp = document.getElementById('flag-copy-all');
+  if (cp) cp.addEventListener('click', function () { copyFlagList(); });
+  bg.querySelectorAll('[data-flagdel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var w = b.getAttribute('data-flagdel');
+      var L = tqFlagList();
+      if (L[w] != null) delete L[w];
+      saveState(state);
+      tqPaintFlag();     /* 카드 버튼 숫자도 바로 맞춰요 */
+      openFlagSheet();   /* 목록 다시 그리기(숫자·행 갱신) */
+    });
+  });
+  /* 아이패드 키보드로 열었을 때 Esc로 닫아요. 앱 단축키는 모달이 떠 있는 동안 막혀요 */
+  if (!FLAG_SHEET_KEY) {
+    FLAG_SHEET_KEY = function (ev) {
+      if (ev.key === 'Escape' || ev.key === 'Esc') { ev.preventDefault(); closeFlagSheet(); }
+    };
+    document.addEventListener('keydown', FLAG_SHEET_KEY, true);
+  }
+}
+function flagListText() {
+  var L = tqFlagList();
+  var keys = Object.keys(L);
+  if (!keys.length) return '';
+  return '@표시한 암기팁 오류\n' + keys.map(function (w) { return w + ' :: ' + (L[w] || ''); }).join('\n');
+}
+function copyText(text, done) {
+  function fallback() {
+    /* 아이패드 사파리에서 clipboard API가 막힐 때: 글자를 선택해 복사 */
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    if (ok) done(); else toast('복사가 안 됐어요 — 목록을 길게 눌러 선택해 주세요');
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  } catch (e) { fallback(); }
+}
+function copyFlagList() {
+  var text = flagListText();
+  if (!text) { toast('표시한 단어가 없어요 — 카드에서 [ 또는 ]를 눌러 주세요'); return; }
+  copyText(text, function () { toast('복사했어요 — 채팅에 붙여넣어 주세요'); });
 }
 function tqHint() {
   if (!TIPQ || TIPQ.phase !== 'ask') return;
@@ -8865,14 +8991,14 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
   var key = it.w.toLowerCase();
   /* 정답을 여는 순간에도 한글 조합이 남아 있으면 입력창을 잠가 끼어들지 못하게 해요 */
   tqFreezeIfIme(tqInput());
-  if (fromDont) toggleStar(key);
+  /* fromDont(모른다)의 📕 모르는 단어 담기는 부른 쪽(tqDontKnow)에서 해요 */
   TIPQ.phase = 'shown';
   TIPQ.state.hist[it.i] = 0;
   recordFail(key, new Date());
   saveState(state);
   tqSave();
   tqFillBlank(fromDont ? 'dont' : 'shown', tqPrimaryMean(it) || it.x || '');
-  tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 보관함에 담았어요' : '정답을 봤어요',
+  tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 📕 모르는 단어에 담았어요' : '정답을 봤어요',
     sensesHtml(entry), tqSynHtml(entry)));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
@@ -8891,8 +9017,11 @@ function tqDontKnow() {
   tqSnapshotUndo();
   if (TIPQ.phase !== 'ask') { tqNext(true); return; }
   var entry = tqEntry(TIPQ.cur);
-  tqReveal(true);
-  toast('★ 안 외워지는 단어에 담았어요 · ' + (entry ? entry.w : ''));
+  var wNow = TIPQ.cur.w;
+  tqReveal(true);              /* 정답 공개 + hist 0 + recordFail(오답 기록) */
+  addUnknownBox(wNow);         /* 📕 모르는 단어 칸에 담기 */
+  tqSaveNow();
+  toast('📕 모르는 단어에 담았어요 · ' + (entry ? entry.w : ''));
 }
 var TIPQ_UNDO = null;
 function tqSnapshotUndo() {
@@ -8903,6 +9032,7 @@ function tqSnapshotUndo() {
     w: w,
     prevKnown: !!(state.known && state.known[w]),
     prevStar: !!(state.star && state.star[w]),
+    prevUnknown: !!(state.unknownBox && state.unknownBox[w]),
     prevHist: TIPQ.state.hist[it.i],
     prevPos: TIPQ.state.pos[tqPosKey()] || 0,
     posKey: tqPosKey()
@@ -8920,6 +9050,8 @@ function tqUndo() {
     if (u.prevStar) state.star[u.w] = true;
     else delete state.star[u.w];
   }
+  /* 이번에 처음 담은 모르는 단어만 다시 빼요 (원래 있던 것은 그대로) */
+  if (!u.prevUnknown) removeUnknownBox(u.w);
   saveState(state);
   if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
   else TIPQ.state.hist[u.id] = u.prevHist;
@@ -9134,7 +9266,7 @@ function boot() {
   var preP = fetch('prefixes.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   var idioP = fetch('idioms.json').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=221').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=222').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
