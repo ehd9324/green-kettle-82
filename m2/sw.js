@@ -105,7 +105,7 @@
  *   암기팁 빈칸 채점은 tips.json의 x·ans를 그대로 써서 영향받지 않아요.
  * v198은 암기팁 빈칸 채점·정답 표시가 카드의 새 뜻(mean·ms)도 함께 인정하도록 맞췄어요.
  */
-var CACHE = 'memapp-v224-m4n';
+var CACHE = 'tm-memo-v228-m2';
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 var CORE = [
   'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
