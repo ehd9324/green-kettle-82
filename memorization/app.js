@@ -1773,7 +1773,7 @@ function renderHome() {
   html += '<div class="tiles">';
   html += tileHtml('✅ 안다', fmt(knT), '개', knT ? 'blue' : '', 'known-list');
   html += tileHtml('📕 모른다', fmt(unT), '개', unT ? 'warn' : '', 'unknown-list');
-  html += tileHtml('🔁 복습', fmt(due.length), '개', due.length ? 'blue' : '', 'review-list');
+  html += tileHtml('🔁 복습', fmt(due.length), '개', due.length ? 'blue' : '', 'review-only');
   html += '</div>';
   html += '<div class="prog-row"><span>3일 성공 기준</span><span>' + (Math.round(pct * 10) / 10) + '%</span></div>';
   html += '<div class="prog"><i style="width:' + pct + '%"></i></div>';
