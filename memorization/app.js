@@ -4146,11 +4146,11 @@ function renderQuizCard() {
   if (typing) {
     if (writing) {
       html += '<p class="prompt">뜻을 한국말로 적어 봐요. <b>핵심 뜻만 적어도 맞아요.</b></p>';
-      html += '<input type="text" id="answer" placeholder="뜻을 써 보세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+      html += '<input type="text" id="answer" placeholder="뜻을 써 보세요" autocomplete="one-time-code" name="quiz_answer" data-lpignore="true" data-1p-ignore="true" data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
     } else if (q.kind === 'spell') {
-      html += '<input type="text" id="answer" class="ans-en" placeholder="영단어를 써 보세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+      html += '<input type="text" id="answer" class="ans-en" placeholder="영단어를 써 보세요" autocomplete="one-time-code" name="quiz_answer" data-lpignore="true" data-1p-ignore="true" data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
     } else {
-      html += '<input type="text" id="answer" class="ans-en" placeholder="빈칸에 들어갈 단어" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+      html += '<input type="text" id="answer" class="ans-en" placeholder="빈칸에 들어갈 단어" autocomplete="one-time-code" name="quiz_answer" data-lpignore="true" data-1p-ignore="true" data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
     }
     html += '<div class="row"><button class="cta" type="button" id="quiz-check" style="min-height:52px;font-size:16px">답 확인</button>'
       + '<button class="btn-secondary" type="button" id="quiz-dontknow" style="flex:0 0 34%">몰라요</button></div>';
@@ -4810,7 +4810,7 @@ function renderCard() {
     html += '<p class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> 보기 · <kbd>.</kbd> 모르겠어요 · <kbd>9</kbd> 완전 외움 · <kbd>0</kbd> 안 외움 담기 · <kbd>/</kbd> 암기팁 · <kbd>Space</kbd> 다음</p>';
   } else {
     html += '<p class="prompt">뜻을 한국말로 써 봐요. <b>핵심 뜻만 적어도 맞아요.</b><br>모르면 <b>몰라요</b>를 눌러요.</p>';
-    html += '<input type="text" id="answer" placeholder="뜻을 써 보세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+    html += '<input type="text" id="answer" placeholder="뜻을 써 보세요" autocomplete="one-time-code" name="quiz_answer" data-lpignore="true" data-1p-ignore="true" data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
     html += '<div class="row"><button class="cta" type="button" id="check" style="min-height:52px;font-size:16px">답 확인</button>'
       + '<button class="btn-secondary" type="button" id="dontknow" style="flex:0 0 34%">몰라요</button></div>';
     html += '<button class="btn-exclude" type="button" id="known">🚫 완전 외움 · 제외 <span class="hk"><kbd>9</kbd></span></button>';
@@ -5419,7 +5419,7 @@ function starDeepDrillHtml(entry) {
   if (q.kind === 'write') {
     html += '<p class="prompt">뜻을 한국말로 적어 봐요. <b>핵심 뜻만 적어도 맞아요.</b></p>';
     if (!starDeep.answered) {
-      html += '<input type="text" id="deep-answer" placeholder="뜻을 써 보세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
+      html += '<input type="text" id="deep-answer" placeholder="뜻을 써 보세요" autocomplete="one-time-code" name="quiz_answer" data-lpignore="true" data-1p-ignore="true" data-form-type="other" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">';
       html += '<div class="row"><button class="cta" type="button" id="deep-check" style="min-height:52px;font-size:16px">답 확인</button>'
         + '<button class="btn-secondary" type="button" id="deep-dontknow" style="flex:0 0 34%">몰라요</button></div>';
     }
@@ -8607,7 +8607,7 @@ function tqPaint(focusNow) {
     inp.id = 'tq-input';
     inp.className = 'tq-blank';
     inp.name = 'q_blank_' + Math.random().toString(36).slice(2, 8);
-    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('autocomplete', 'one-time-code');
     inp.setAttribute('aria-autocomplete', 'none');
     inp.setAttribute('autocapitalize', 'off');
     inp.setAttribute('autocorrect', 'off');
@@ -8667,7 +8667,7 @@ function tqPaint(focusNow) {
     inp.className = 'tq-blank';
     /* iOS Safari 연락처·주소 자동완성 바 및 자동 수정 차단 */
     inp.name = 'q_blank_' + Math.random().toString(36).slice(2, 8);
-    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('autocomplete', 'one-time-code');
     inp.setAttribute('aria-autocomplete', 'none');
     inp.setAttribute('autocapitalize', 'off');
     inp.setAttribute('autocorrect', 'off');
