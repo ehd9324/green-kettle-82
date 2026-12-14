@@ -9859,13 +9859,13 @@ window.renderGrammar = function () {
   noteNav('grammar');
 
   var tab = GR_STATE.tab;
-  var segStyle = 'font-size:12.5px;letter-spacing:-0.035em;white-space:nowrap;';
+  var segStyle = 'font-size:12px;letter-spacing:-0.04em;white-space:nowrap;';
 
   var html = '';
   html += '<div class="seg dense" style="margin-bottom:10px;">';
   html += '<button type="button" aria-pressed="' + (tab === 'notes' ? 'true' : 'false') + '" onclick="grTab(\'notes\')" style="' + segStyle + '">핵심 공식 12테마</button>';
   html += '<button type="button" aria-pressed="' + (tab === 'quiz' ? 'true' : 'false') + '" onclick="grTab(\'quiz\')" style="' + segStyle + '">실전 어법 ' + GR_QUIZ.length + '제</button>';
-  html += '<button type="button" aria-pressed="' + (tab === 'prep' ? 'true' : 'false') + '" onclick="grTab(\'prep\')" style="' + segStyle + '">🔗 전치사 짝맞추기</button>';
+  html += '<button type="button" aria-pressed="' + (tab === 'prep' ? 'true' : 'false') + '" onclick="grTab(\'prep\')" style="' + segStyle + '">전치사 짝맞추기</button>';
   html += '</div>';
 
   /* 필기 툴바 (애플펜슬 · 손글씨) */
