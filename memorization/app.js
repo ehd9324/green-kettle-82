@@ -903,7 +903,7 @@ function refreshStarButtons() {
     if (b.classList.contains('btn-star')) {
       b.innerHTML = '<span class="st">' + (on ? '★' : '☆') + '</span>'
         + '<span class="lbl">' + (on ? '담김' : '안 외워짐 담기') + '</span>'
-        + '<span class="cnt">' + n + '</span>';
+        + '<span class="cnt">' + n + '개</span>';
     } else {
       b.textContent = on ? '★ 담김' : '☆ 담기';
     }
@@ -922,7 +922,7 @@ function starToggleHtml(key, variant) {
     + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="0 키로도 담고 뺄 수 있어요">'
     + '<span class="st">' + (on ? '★' : '☆') + '</span>'
     + '<span class="lbl">' + (on ? '담김' : '안 외워짐 담기') + '</span>'
-    + '<span class="cnt">' + starCount() + '</span></button>';
+    + '<span class="cnt">' + starCount() + '개</span></button>';
 }
 /* 지금 화면에서 ★로 담을 수 있는 단어 (문제 화면이 아니면 null) */
 function currentStarKey() {
