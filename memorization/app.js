@@ -9031,7 +9031,7 @@ window.renderUniInfo = function () {
     { id: 'off', icon: '🎧', label: '사운드 끄기', type: 'off' },
     { id: 'morning', icon: '☀️', label: '아침 힘내기 (5곡)', type: 'list', srcs: ['bgm/morning_1.mp3','bgm/morning_2.mp3','bgm/morning_3.mp3','bgm/morning_4.mp3','bgm/morning_5.mp3'] },
     { id: 'deep', icon: '🎯', label: '딥 집중 (5곡)', type: 'list', srcs: ['bgm/deep_1.mp3','bgm/deep_2.mp3','bgm/deep_3.mp3','bgm/deep_4.mp3','bgm/deep_5.mp3'] },
-    { id: 'chill', icon: '🎵', label: '기분 좋은 브금', type: 'list', srcs: ['focus_bgm.mp3'] },
+    { id: 'chill', icon: '🎵', label: '기분 좋은 브금 (4곡)', type: 'list', srcs: ['bgm/happy_1.mp3','bgm/happy_2.mp3','bgm/happy_3.mp3','focus_bgm.mp3'] },
     { id: 'evening', icon: '🌙', label: '하루 마무리 (5곡)', type: 'list', srcs: ['bgm/evening_1.mp3','bgm/evening_2.mp3','bgm/evening_3.mp3','bgm/evening_4.mp3','bgm/evening_5.mp3'] },
     { id: 'rain', icon: '🌧️', label: '빗소리', type: 'rain' },
     { id: 'fire', icon: '🔥', label: '장작 타는 소리', type: 'fire' },
@@ -9054,6 +9054,7 @@ window.renderUniInfo = function () {
   }
 
   function stopAll() {
+    stopBgmAudio();
     if (gapTimer) { clearTimeout(gapTimer); gapTimer = null; }
     if (bgmAudio) { try { bgmAudio.pause(); bgmAudio.onended = null; bgmAudio = null; } catch (e) {} }
     if (BGM_PLAYER) { try { BGM_PLAYER.pause(); } catch (e) {} }
@@ -9078,41 +9079,115 @@ window.renderUniInfo = function () {
   }
   /* iOS는 사용자 제스처로 한 번 재생을 시작한 '그 오디오 요소'만 계속 재생을 허용해요.
    * 그래서 곡마다 새 Audio를 만들지 않고, 요소 하나를 두고 src만 갈아 끼워요. */
-  var BGM_PLAYER = null;
-  function bgmPlayer() {
-    if (!BGM_PLAYER) {
-      BGM_PLAYER = new Audio();
-      BGM_PLAYER.preload = 'auto';
-      BGM_PLAYER.setAttribute('playsinline', '');
-      BGM_PLAYER.volume = 0.42;
-    }
-    return BGM_PLAYER;
+  /* 곡 사이가 끊기지 않게 Web Audio로 미리 디코딩해 두고, 다음 곡을 정확한 시각에 붙여 재생해요.
+   * (예전엔 Audio 요소의 src를 갈아 끼워 곡 사이에 버퍼링 같은 공백이 생겼어요.) */
+  var BGM = { buf: {}, gain: null, src: null, timer: null, order: [], at: 0, stopAt: 0, seedHour: -1, loading: {} };
+
+  function bgmCtx() {
+    try { return getCtx(); } catch (e) { return null; }
   }
+  function bgmOut(c) {
+    if (!BGM.gain) {
+      BGM.gain = c.createGain();
+      BGM.gain.gain.value = 0.42;
+      BGM.gain.connect(c.destination);
+    }
+    return BGM.gain;
+  }
+  function loadBuf(url) {
+    if (BGM.buf[url]) return Promise.resolve(BGM.buf[url]);
+    if (BGM.loading[url]) return BGM.loading[url];
+    var c = bgmCtx();
+    if (!c) return Promise.reject(new Error('no audio ctx'));
+    BGM.loading[url] = fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (ab) {
+      return new Promise(function (res, rej) {
+        c.decodeAudioData(ab, function (b) { BGM.buf[url] = b; res(b); }, rej);
+      });
+    }).catch(function (e) { delete BGM.loading[url]; throw e; });
+    return BGM.loading[url];
+  }
+
+  /* 한 시간마다 순서를 새로 섞어서 같은 곡이 계속 반복되지 않게 해요. */
+  function buildOrder(list) {
+    var hour = Math.floor(Date.now() / 3600000);
+    BGM.seedHour = hour;
+    var pool = list.slice();
+    var out = [];
+    /* 섞기 (같은 곡이 연달아 나오지 않게) */
+    while (pool.length) {
+      var k = Math.floor(Math.random() * pool.length);
+      if (out.length && pool.length > 1 && pool[k] === out[out.length - 1]) {
+        k = (k + 1) % pool.length;
+      }
+      out.push(pool.splice(k, 1)[0]);
+    }
+    BGM.order = out;
+    BGM.at = 0;
+  }
+  function nextUrl(list) {
+    var hour = Math.floor(Date.now() / 3600000);
+    if (!BGM.order.length || BGM.seedHour !== hour) buildOrder(list);
+    var u = BGM.order[BGM.at % BGM.order.length];
+    BGM.at = (BGM.at + 1) % BGM.order.length;
+    return u;
+  }
+
+  function stopBgmAudio() {
+    if (BGM.timer) { clearTimeout(BGM.timer); BGM.timer = null; }
+    if (BGM.src) {
+      try { BGM.src.onended = null; BGM.src.stop(); } catch (e) {}
+      BGM.src = null;
+    }
+    BGM.stopAt = 0;
+  }
+
   function startPlaylist(srcs) {
-    var i = 0, upcoming = null, started = false;
-    var a = bgmPlayer();
-    bgmAudio = a;
-    a.onended = function () { next(); };
-    function play(url) {
+    stopBgmAudio();
+    var list = srcs.slice();
+    if (!list.length) return;
+    var c = bgmCtx();
+    if (!c) return;
+    try { if (c.state === 'suspended') c.resume(); } catch (e) {}
+    bgmOut(c);
+    /* 첫 곡은 바로, 나머지는 미리 받아 둬요 (받아 두면 곡 사이 공백이 없어요) */
+    list.forEach(function (u) { loadBuf(u).catch(function () {}); });
+
+    var seq = 0;
+    function schedule(url, when) {
       if (curId === 'off') return;
-      started = true;
-      try { a.src = url; } catch (e) {}
-      try { window.__bgmNow = a; } catch (e2) {}
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { toast('한 번 더 눌러 주세요'); });
-      var ns = srcs[i % srcs.length];
-      upcoming = null;
-      bgmLoad(ns).then(function (u) { upcoming = u; });
-      i++;
+      loadBuf(url).then(function (buf) {
+        if (curId === 'off') return;
+        var cc = bgmCtx(); if (!cc) return;
+        var s2 = cc.createBufferSource();
+        s2.buffer = buf;
+        s2.connect(bgmOut(cc));
+        var at = Math.max(when, cc.currentTime + 0.06);
+        try { s2.start(at); } catch (e) { s2.start(); at = cc.currentTime; }
+        BGM.src = s2;
+        BGM.stopAt = at + buf.duration;
+        window.__bgmNow = { at: BGM.stopAt, url: url, seq: seq };
+        /* 끝나기 1.2초 전에 다음 곡을 예약해 붙여요 */
+        var lead = Math.max(1200, Math.min(4000, (BGM.stopAt - cc.currentTime) * 1000 - 1200));
+        if (BGM.timer) clearTimeout(BGM.timer);
+        BGM.timer = setTimeout(function () {
+          if (curId === 'off') return;
+          schedule(nextUrl(list), BGM.stopAt);
+        }, Math.max(200, lead));
+        seq++;
+      }).catch(function () {
+        /* 한 곡 실패하면 1초 뒤 다음 곡으로 넘어가요 */
+        if (curId === 'off') return;
+        BGM.timer = setTimeout(function () {
+          if (curId === 'off') return;
+          schedule(nextUrl(list), 0);
+        }, 1000);
+      });
     }
-    function next() {
-      if (curId === 'off') return;
-      if (upcoming) { play(upcoming); return; }
-      var ns = srcs[i % srcs.length];
-      bgmLoad(ns).then(function (u) { upcoming = u; play(u); });
-    }
-    var first = srcs[0];
-    bgmLoad(first).then(function (u) { play(u); });
+    var first = nextUrl(list);
+    schedule(first, 0);
   }
 
   function makeNoiseBuffer(c, seconds, brown) {
