@@ -4394,7 +4394,12 @@ function quizSubmitTyped(dontKnow) {
   var now = new Date();
   UI.answered = true;
   if (ok) quiz.correct++;
-  else { quiz.wrong.push({ kind: q.kind, key: q.key }); recordFail(q.key, now); saveState(state); }
+  else {
+    if (!quiz.wrong.some(function (x) { return x.key === q.key; })) quiz.wrong.push({ kind: q.kind, key: q.key });
+    recordFail(q.key, now); saveState(state);
+    /* 📕 모르는 단어 뜻 쓰기: 틀리면 세션 뒤에 다시 붙어 맞출 때까지 돌아요 */
+    if (quiz.retryWrong && q.kind === 'write') { var rq = buildWriteQuestion(entry); if (rq) quiz.queue.push(rq); }
+  }
   var body = quizExplain(q, null, ok ? '' : typed);
   var answerHtml = q.kind === 'write' ? sensesHtml(entry) : (answerWordHtml(entry.w) + sensesHtml(entry));
   el('fb').innerHTML = feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), answerHtml,
@@ -5785,7 +5790,8 @@ function renderUnknownBox() {
   html += '<p class="h2">' + (keys.length ? keys.length + '개만 따로 모았어요' : '아직 담아둔 단어가 없어요') + '</p>';
   html += '<p class="muted">먼저 외우기에서 <b>모른다(1)</b>를 누른 단어예요. 일반 복습·새 단어·빠른 퀴즈에는 나오지 않고 <b>여기서만</b> 공부해요. 공부하며 <b>안다</b>를 누르면 ✅ 아는 단어로 옮겨져요.</p>';
   if (keys.length) {
-    html += '<button class="cta" type="button" data-act="unk-cards">📕 암기카드로 외우기 (' + fmt(keys.length) + '개)</button>';
+    html += '<p class="note">추천 순서 — <b>① 암기카드</b>로 연상 익히기 → <b>② 뜻 쓰기</b>로 맞출 때까지 떠올리기 → <b>③ 4지선다</b>로 가볍게 확인하기</p>';
+    html += '<button class="cta" type="button" data-act="unk-cards">① 📕 암기카드로 외우기 (' + fmt(keys.length) + '개)</button>';
     html += '<p class="card-k" style="margin-top:14px">문제 수</p>';
     html += '<div class="seg dense" role="group" aria-label="모르는 단어 문제 수">';
     [30, 100, 'all'].forEach(function (v) {
@@ -5796,8 +5802,8 @@ function renderUnknownBox() {
     if (unkCapped) html += '<p class="note">모르는 단어 ' + keys.length + '개 — ' + unkN + '문제</p>';
     else if (unkWant === 'all') html += '<p class="note">모르는 단어 ' + keys.length + '개 — 전체 ' + unkN + '문제</p>';
     html += '<div class="btn-row2" style="margin-top:10px">';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">✍️ 뜻 쓰기 ' + unkN + '문제</button>';
-    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">4지선다 ' + unkN + '문제</button>';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="write">② ✍️ 뜻 쓰기 ' + unkN + '문제</button>';
+    html += '<button class="btn-secondary" type="button" data-act="unk-quiz" data-mode="mean">③ 4지선다 ' + unkN + '문제</button>';
     html += '</div>';
     html += '<p class="note">공부 화면에서 <kbd>/</kbd>를 누르면 정답 없이 <b>암기팁(연상)만</b> 볼 수 있어요.</p>';
   } else {
@@ -5876,7 +5882,7 @@ function startUnknownQuiz(mode) {
   var want = unkQuizCount();
   var n = want === 'all' ? keys.length : Math.min(want, keys.length);
   var es = keys.slice(0, n).map(function (k) { return BY_WORD[k]; }).filter(Boolean);
-  startPreTest(mode === 'mean' ? 'mean' : 'write', es, '📕 모르는 단어');
+  startPreTest(mode === 'mean' ? 'mean' : 'write', es, '📕 모르는 단어', mode !== 'mean');   /* 뜻 쓰기만 맞출 때까지 다시 나와요 (4지선다는 제외) */
 }
 
 /* ---------- 키보드 단축키 (리스너는 한 번만 붙여요) ---------- */
@@ -7091,7 +7097,7 @@ function renderPreDone(quit) {
 }
 
 /* ---------- 먼저 본 단어 시험 (기존 퀴즈 화면 그대로 사용) ---------- */
-function startPreTest(mode, entries, label) {
+function startPreTest(mode, entries, label, retryWrong) {
   var list = (entries || []).filter(Boolean);
   if (!list.length) { toast('시험 볼 단어가 없어요'); return; }
   var queue = [];
@@ -7110,7 +7116,7 @@ function startPreTest(mode, entries, label) {
     type: mode === 'mix' ? 'mixw' : mode, count: queue.length, queue: queue, idx: 0,
     correct: 0, wrong: [], answered: false,
     preMode: 1, preEntries: list.slice(), preMap: map,
-    preLabel: label || '먼저 외우기 시험'
+    preLabel: label || '먼저 외우기 시험', retryWrong: !!retryWrong
   };
   renderQuizCard();
 }
