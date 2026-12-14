@@ -101,6 +101,9 @@
   }
 
   /* ---------- 헤더 ---------- */
+  /* 어떤 화면에서도 가로로 넘치지 않게 (앱 WebView에서 옆으로 밀리던 문제) */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  * { min-width: 0; }
   header {
     position: sticky; top: 0; z-index: 30;
     padding: calc(8px + env(safe-area-inset-top, 0px)) 0 8px;
@@ -110,8 +113,9 @@
     border-bottom: 1px solid transparent;
   }
   .header-in {
-    max-width: 600px; margin: 0 auto; padding: 0 20px;
-    height: 52px; display: flex; align-items: center; gap: 10px;
+    max-width: 600px; margin: 0 auto; padding: 0 14px;
+    min-height: 52px; display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap;
   }
   header h1 {
     font-size: 19px; font-weight: 700; letter-spacing: -0.02em;
@@ -1130,6 +1134,6 @@
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=156"></script>
+<script src="app.js?v=157"></script>
 </body>
 </html>
