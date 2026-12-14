@@ -6799,10 +6799,8 @@ function renderPreCard() {
   } else {
     html += '<div class="pre-mean">' + sensesHtml(e) + '</div>';
     html += detailDescHtml(e);
-    html += '<div class="pre-two">'
-      + '<div class="pre-box"><b>연상</b><p>' + esc(e.assoc || '-') + '</p></div>'
-      + '<div class="pre-box"><b>어원</b><p>' + esc(e.tip || '-') + '</p></div>'
-      + '</div>';
+    html += '<div class="pre-box pre-box-big"><b>💡 암기팁(연상)</b><p>' + esc(e.assoc || '-') + '</p></div>';
+    html += '<div class="pre-box" style="margin-top:8px"><b>어원</b><p>' + esc(e.tip || '-') + '</p></div>';
     html += derBlockHtml(e);
     html += exampleBlockHtml(e);
     html += synChipsHtml(e);
