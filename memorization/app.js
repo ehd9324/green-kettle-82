@@ -1239,7 +1239,12 @@ function revealFeedback() {
   var fb = el('fb');
   if (!fb || !fb.innerHTML) return;
   /* 하단 버튼을 붙이면서 화면을 맨 위로 되돌리기 때문에, 그 뒤에 살짝 늦춰 끌어와요 */
-  /* 화면은 그 자리에 둬요 — 채점할 때마다 스크롤이 튀면 눈이 따라가기 힘들어요. */
+  setTimeout(function () {
+    try {
+      var y = fb.getBoundingClientRect().top + window.pageYOffset - 80;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    } catch (e) {}
+  }, 60);
 }
 function feedbackPanel(ok, statusHtml, answerHtml, bodyHtml) {
   return '<div class="feedback ' + (ok ? 'good' : 'bad') + '">'
@@ -6563,6 +6568,7 @@ var PRE_SESS_LS = "memapp.pre.session.v1";
 
 function preSaveSession() {
   if (!pre || !pre.cards || !pre.cards.length) return;
+  if (pre.source !== 'word') return;   /* 모르는 단어 등 다른 세션이 오늘 먼저 외우기 이어하기를 덮지 않게 */
   if (pre.idx >= pre.cards.length) {
     preClearSession();
     return;
@@ -6749,7 +6755,7 @@ function renderPreCard() {
   while (pre.idx < pre.cards.length) {
     var skipCard = pre.cards[pre.idx];
     var sk = String((skipCard && skipCard.word && skipCard.word.w) || '').toLowerCase();
-    if (sk && (isKnown(sk) || isStarred(sk) || isUnknownBoxed(sk))) { pre.idx++; continue; }
+    if (sk && (isKnown(sk) || isStarred(sk) || (pre.source !== 'unknownBox' && isUnknownBoxed(sk)))) { pre.idx++; continue; }
     break;
   }
   if (pre.idx >= pre.cards.length) { renderPreDone(false); return; }
@@ -8304,11 +8310,7 @@ function tqActiveIds() {
     inPre.sort(function (a, b) { return a.r - b.r; });
     ids = inPre.map(function (x) { return x.id; }).concat(restIds);
   }
-  /* 오늘 목표만큼만 나오게 — 700이면 하루 700개까지, 남은 만큼만 큐에 담아요 */
-  var goal = (typeof state !== 'undefined' && state.newPerDay) ? state.newPerDay : 700;
-  var left = goal - todayDoneCount();
-  if (left < 1) left = 0;
-  if (ids.length > left) ids = ids.slice(0, left);
+  /* 하루 목표는 넘으면 안 되는 한도가 아니에요 — 목표를 넘겨도 계속 풀 수 있게 큐를 자르지 않아요 */
   /* 🔁 한 번 더 보기한 단어는 세션이 끝날 때 맨 뒤에서 계속 나오게 붙임 */
   var againArr = (TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again)) ? TIPQ.state.again : [];
   if (againArr.length) {
