@@ -6201,6 +6201,7 @@ function onKeyDown(e) {
     var pc = pre.cards[pre.idx];
     if (!pc) return;
     /* 9 = 안다 · ✅ 아는 단어로, 0 = 모른다 · 📕 모르는 단어로 통일 */
+    if (k === '5' || k === 'r' || k === 'R') { e.preventDefault(); if (!e.repeat && pc.flip) prePushAgain(); return; }
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) { if (pc.flip) preRate(2); else preExclude(); } return; }
     if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) { if (pc.flip) preRate(0); else preStarNext(); } return; }
     if (isSpaceKey(e) || k === 'Enter' || k === 'ArrowRight' || k === 'ArrowDown') {
@@ -6533,7 +6534,7 @@ function preCoreWords() {
 }
 function preCountWanted() {
   var n = state.preCount;
-  return [50, 100, 200, 300].indexOf(n) === -1 ? 50 : n;
+  return [100, 300, 500, 700].indexOf(n) === -1 ? 100 : n;
 }
 
 /* 오늘 안다/모른다로 담은 개수 — 값이 ISO 시각이에요. */
@@ -6583,65 +6584,58 @@ function markPreSeen(key) {
   state.preSeen[key] = t;
   saveState(state);
 }
+function wordExamPriorityScore(w) {
+  if (!w) return [0, 999999];
+  var srcLen = (w.src && w.src.length) ? w.src.length : 0;
+  var rk = (typeof w.rank === 'number') ? w.rank : (typeof w.num === 'number' ? w.num : 999999);
+  return [srcLen, rk];
+}
+
 function prePool() {
   var today = todayStr();
   var out = [], seenK = {};
+  var sorted = WORDS.slice().sort(function (a, b) {
+    var sa = wordExamPriorityScore(a), sb = wordExamPriorityScore(b);
+    if (sb[0] !== sa[0]) return sb[0] - sa[0];
+    if (sa[1] !== sb[1]) return sa[1] - sb[1];
+    return 0;
+  });
   function push(e) {
     if (!e || !e.w) return;
     var k = String(e.w).toLowerCase();
     if (seenK[k] || isKnown(k) || isStarred(k) || isUnknownBoxed(k)) return;
-    if (!preTierOf(e)) return;                     /* 빈출·독해 핵심어만 */
-    if (preGet(k) === 2) return;                   /* 알아요 → 다음 먼저 외우기에서 빼요 */
-    if (state.preSeen && state.preSeen[k] === today) return;   /* 오늘 이미 훑은 단어 */
+    if (preGet(k) === 2) return;
+    if (state.preSeen && state.preSeen[k] === today) return;
     seenK[k] = 1; out.push(e);
   }
-  /* ① 아직 안 본 빈출 단어부터 (사용자가 고른 순서: 기출 빈출이면 다회 출제 먼저) */
-  try {
-    var news = pickNewWords(preCoreWords(), state, today, Math.max(state.newPerDay || 30, preCountWanted()),
-      GROUPS, state.difficulty, state.order);
-    news.forEach(push);
-  } catch (err) {}
-  /* ② 아직 안 본 나머지 빈출 단어 (이어서 더 볼 때) */
-  var rest = [];
-  for (var i = 0; i < WORDS.length; i++) {
-    var w = WORDS[i];
-    if (!preTierOf(w)) continue;
-    if (!tierMatch(w, state.difficulty)) continue;
-    var kk = String(w.w).toLowerCase();
-    if (state.prog[kk] || isKnown(kk) || isStarred(kk) || isUnknownBoxed(kk)) continue;
-    rest.push(w);
+  for (var i = 0; i < sorted.length; i++) {
+    push(sorted[i]);
   }
-  orderWords(rest, state.order).forEach(push);
-  /* ③ 그래도 모자라면 오늘 복습할 빈출 단어로 채워요 (방금 본 단어는 orderWords가 뒤로 밀어요) */
-  if (out.length < preCountWanted()) {
-    var dueEntries = [];
-    dueReviews(Date.now()).forEach(function (k) { if (BY_WORD[k]) dueEntries.push(BY_WORD[k]); });
-    orderWords(dueEntries, state.order).forEach(push);
-  }
-  /* 기출 2회 이상(최우선)을 앞에 — 같은 등급 안 순서는 orderWords·recent 규칙 그대로예요 */
-  out.sort(function (a, b) { return preTierOf(b) - preTierOf(a); });
   return out;
 }
-function startPreFromToday() {
+function startPreFromHome() {
   var entries = prePool().slice(0, preCountWanted());
-  if (!entries.length) { toast('오늘 먼저 외울 단어가 없어요'); return; }
-  startPreStudy(entries, { label: '', source: 'word', back: renderHome });
+  if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
+  startPreStudy(entries, { label: '기출 빈출 순', source: 'word', back: renderHome });
 }
-/* '처음부터' — 단어장 맨 앞부터 훑되, 알아요로 넘긴 단어·★·완전 외움은 빼고 같은 빈출 풀에서 봐요. */
-function startPreFromStart() {
-  var list = [];
-  for (var i = 0; i < WORDS.length; i++) {
-    var w = WORDS[i];
-    if (!preTierOf(w)) continue;                     /* 먼저 외우기는 빈출·독해 핵심어만 */
-    if (!tierMatch(w, state.difficulty)) continue;
-    var k = String(w.w).toLowerCase();
+function startPreFresh() {
+  var today = todayStr();
+  var sorted = WORDS.slice().sort(function (a, b) {
+    var sa = wordExamPriorityScore(a), sb = wordExamPriorityScore(b);
+    if (sb[0] !== sa[0]) return sb[0] - sa[0];
+    if (sa[1] !== sb[1]) return sa[1] - sb[1];
+    return 0;
+  });
+  var out = [];
+  for (var i = 0; i < sorted.length; i++) {
+    var e = sorted[i];
+    if (!e || !e.w) continue;
+    var k = String(e.w).toLowerCase();
     if (isKnown(k) || isStarred(k) || isUnknownBoxed(k)) continue;
-    if (preGet(k) === 2) continue;                   /* 알아요로 넘긴 단어는 확실히 빼요 */
-    list.push(w);
+    out.push(e);
   }
-  var sorted = orderWords(list, state.order);
-  var entries = sorted.slice(0, preCountWanted());
-  if (!entries.length) { toast('처음부터 볼 단어가 없어요'); return; }
+  var entries = out.slice(0, preCountWanted());
+  if (!entries.length) { toast('볼 수 있는 단어가 없어요'); return; }
   startPreStudy(entries, { label: '처음부터', source: 'word', back: renderHome });
 }
 
@@ -6650,6 +6644,10 @@ function startPreStudy(entries, opts) {
   opts = opts || {};
   var list = (entries || []).filter(Boolean);
   if (!list.length) { toast('먼저 외울 단어가 없어요'); return; }
+  if (opts.source === 'word') {
+    state.preOrderKeys = list.map(function (x) { return String(x.w || '').toLowerCase(); }).filter(Boolean);
+    saveState(state);
+  }
   pre = {
     cards: list.map(function (e) { return { word: e, flip: false, hint: false }; }),
     idx: 0, viewed: [], again: 0, label: opts.label || '', source: opts.source || 'word',
@@ -6666,19 +6664,29 @@ function showPreBar(flipped) {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   if (!flipped) {
-    /* 앞면: 뒤집기만 (암기카드와 같은 흐름) */
     bar.innerHTML = '<div class="inner">'
+      + '<div class="btn-row2">'
       + '<button class="cta" type="button" data-act="preflip">뒤집어서 뜻 보기</button>'
-      + '<p class="kbd-hint bar-hint"><kbd>Space</kbd> 카드 뒤집기</p></div>';
+      + '<button class="btn-secondary" type="button" data-act="pre-quick-know">✅ 아는 단어 치기 (9)</button>'
+      + '</div>'
+      + '<p class="kbd-hint bar-hint"><kbd>Space</kbd> 뒤집기 · <kbd>9</kbd> 바로 아는 단어 제외</p></div>';
   } else {
-    /* 뒷면: 헷갈리는 단어·회화·접두사 암기카드와 똑같은 평가 바 — 1 모른다 · 2 안다 */
-    bar.innerHTML = '<div class="inner">' + subRateHtml()
-      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
+    bar.innerHTML = '<div class="inner">'
+      + '<div class="rate">'
+      + '<button class="r-no" type="button" data-rate="0"><span>모른다</span><span class="rk">0</span></button>'
+      + '<button class="r-vague" type="button" data-act="pre-again"><span>한 번 더</span><span class="rk">5</span></button>'
+      + '<button class="r-yes" type="button" data-rate="2"><span>안다</span><span class="rk">9</span></button>'
+      + '</div>'
+      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 안다</p></div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   var fb = bar.querySelector('[data-act="preflip"]');
   if (fb) fb.addEventListener('click', function (ev) { ev.stopPropagation(); preToggle(); });
+  var qk = bar.querySelector('[data-act="pre-quick-know"]');
+  if (qk) qk.addEventListener('click', function (ev) { ev.stopPropagation(); preExclude(); });
+  var pa = bar.querySelector('[data-act="pre-again"]');
+  if (pa) pa.addEventListener('click', function (ev) { ev.stopPropagation(); prePushAgain(); });
   bar.querySelectorAll('[data-rate]').forEach(function (b) {
     b.addEventListener('click', function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -6873,6 +6881,17 @@ function preStarNext() {
 }
 /* 예전 이름 — 다른 곳에서 부르는 곳이 있어 남겨 둬요 (이제 평가 바로 동작) */
 function preAgain() { preRate(0); }
+function prePushAgain() {
+  if (!pre || !pre.cards.length) return;
+  var c = pre.cards[pre.idx];
+  if (!c) return;
+  pre.cards.push({ word: c.word, flip: false });
+  pre.again = (pre.again || 0) + 1;
+  toast('🔁 단어 끝날 때 한 번 더 나와요');
+  pre.idx++;
+  if (pre.idx >= pre.cards.length) renderPreDone(false);
+  else renderPreCard();
+}
 function preKnown() { preRate(2); }
 /* 먼저 외우기에서 완전 외움으로 뺀 단어 수 — 되돌린 단어는 빠지고 지금 state.known 기준으로 세요 */
 function preExcludedCount() {
@@ -6910,6 +6929,7 @@ function renderPreDone(quit) {
   html += '</section>';
   html += '<section class="card tight">';
   html += '<p class="card-k">방금 본 단어 바로 시험 보기</p>';
+  html += '<button class="cta" type="button" data-act="pre-to-tipq" style="margin-bottom:12px;">✍️ 암기팁 빈칸으로 바로 풀기</button>';
   html += '<div class="seg dense" role="group" aria-label="시험 방식">';
   [['write', '뜻 적기'], ['mean', '4지선다'], ['mix', '섞어서']].forEach(function (o) {
     html += '<button type="button" data-pretestmode="' + o[0] + '" aria-pressed="' + (mode === o[0] ? 'true' : 'false') + '">' + o[1] + '</button>';
@@ -6962,6 +6982,15 @@ function renderPreDone(quit) {
     var n = preUnmarkDone();
     toast(n ? '먼저 외우기에 ' + n + '개를 다시 넣었어요' : '되돌릴 단어가 없어요');
     renderPreDone(quit);
+  });
+  var ptq = el('app').querySelector('[data-act="pre-to-tipq"]');
+  if (ptq) ptq.addEventListener('click', function () {
+    pre = null;
+    if (TIPQ && TIPQ.state) {
+      TIPQ.state.pos[tqPosKey()] = 0;
+      tqSaveNow();
+    }
+    tipqOpen();
   });
   el('app').querySelector('[data-act="prehome"]').addEventListener('click', function () { pre = null; renderHome(); });
 }
@@ -7610,7 +7639,7 @@ function preCardHtml(avail) {
   html += '<p class="h2">먼저 외우기</p>';
   html += '<p class="muted">뜻을 맞히기 전에 <b>연상법과 어원</b>부터 보고, 카드를 뒤집어 확인한 뒤 평가해요. <b>기출 빈출·독해 논리 핵심어</b>만 골라 봐요.</p>';
   html += '<div class="seg dense" role="group" aria-label="먼저 외울 단어 수">';
-  [50, 100, 200, 300].forEach(function (k) {
+  [100, 300, 500, 700].forEach(function (k) {
     html += '<button type="button" data-prec="' + k + '" aria-pressed="' + (want === k ? 'true' : 'false') + '">' + k + '개</button>';
   });
   html += '</div>';
@@ -8171,11 +8200,37 @@ function tqActiveIds() {
       });
     }
   }
+  /* 먼저 외우기에서 훑은 단어들이 있으면 큐의 맨 앞에 같은 순서로 배치 */
+  if (!def.wrong && ord === 'exam' && typeof state !== 'undefined' && state.preOrderKeys && state.preOrderKeys.length) {
+    var preRank = {};
+    state.preOrderKeys.forEach(function (k, idx) { preRank[k] = idx; });
+    var inPre = [], restIds = [];
+    ids.forEach(function (id) {
+      var it = TIPQ.byId[id];
+      var k = it ? it.w.toLowerCase() : '';
+      if (Object.prototype.hasOwnProperty.call(preRank, k)) inPre.push({ id: id, r: preRank[k] });
+      else restIds.push(id);
+    });
+    inPre.sort(function (a, b) { return a.r - b.r; });
+    ids = inPre.map(function (x) { return x.id; }).concat(restIds);
+  }
   /* 오늘 목표만큼만 나오게 — 700이면 하루 700개까지, 남은 만큼만 큐에 담아요 */
   var goal = (typeof state !== 'undefined' && state.newPerDay) ? state.newPerDay : 700;
   var left = goal - todayDoneCount();
   if (left < 1) left = 0;
   if (ids.length > left) ids = ids.slice(0, left);
+  /* 🔁 한 번 더 보기한 단어는 세션이 끝날 때 맨 뒤에서 계속 나오게 붙임 */
+  var againArr = (TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again)) ? TIPQ.state.again : [];
+  if (againArr.length) {
+    var againSet = {};
+    againArr.forEach(function (aid) { againSet[aid] = 1; });
+    var filtered = ids.filter(function (id) { return !againSet[id]; });
+    var validAgain = againArr.filter(function (aid) {
+      var it = TIPQ.byId[aid];
+      return it && !tqSkipKey(it.w.toLowerCase());
+    });
+    ids = filtered.concat(validAgain);
+  }
   return ids;
 }
 
@@ -8731,12 +8786,12 @@ function tqBar() {
 /* 🔁 한 번 더 — 지금 카드를 바로 뒤에 한 장 더 끼워 넣어요. */
 function tqAgain() {
   if (!TIPQ || !TIPQ.cur) return;
-  /* 정답·오답을 본 뒤에도 '한 번 더'가 되게 (ask/right/wrong 모두 허용) */
-  var key = tqPosKey();
-  var pos = TIPQ.state.pos[key] || 0;
-  TIPQ.ids.splice(pos, 0, TIPQ.cur.i);
+  if (!Array.isArray(TIPQ.state.again)) TIPQ.state.again = [];
+  var cid = TIPQ.cur.i;
+  TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== cid; });
+  TIPQ.state.again.push(cid);
   tqSaveNow();
-  toast('🔁 이 카드는 한 번 더 나와요');
+  toast('🔁 단어 끝날 때 한 번 더 나와요');
   tqNext(true);
 }
 function tqDisableRating(no, yes) {
@@ -9186,7 +9241,13 @@ function tqUndo() {
   tqLoadCard(true);
 }
 
+function tqClearAgain(id) {
+  if (TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again)) {
+    TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== id; });
+  }
+}
 function tqKnow() {
+  if (TIPQ && TIPQ.cur) tqClearAgain(TIPQ.cur.i);
   if (!TIPQ || !TIPQ.cur) return;
   tqSnapshotUndo();
   var it = TIPQ.cur, entry = tqEntry(it);
