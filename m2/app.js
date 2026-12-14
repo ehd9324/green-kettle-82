@@ -9474,6 +9474,8 @@ window.renderUniInfo = function () {
     stopBgmAudio();
     var list = srcs.slice();
     if (!list.length) return;
+    /* 기기 호환을 위해 오디오 요소 방식으로 먼저 재생해요 (Web Audio 디코딩이 막히는 기기가 있어요) */
+    try { startHtmlPlaylist(list); return; } catch (e) {}
     var c = bgmCtx();
     if (!c) return;
     try { if (c.state === 'suspended') c.resume(); } catch (e) {}
@@ -9562,6 +9564,11 @@ window.renderUniInfo = function () {
       var nx = list[i % list.length]; i++;
       load(nx).then(play);
     };
+    /* 재생이 시작되지 않았으면(자동재생 차단) 안내 */
+    setTimeout(function () {
+      if (curId === 'off') return;
+      if (!a.currentTime && a.paused) toast('🎧를 한 번 더 눌러 주세요');
+    }, 1200);
     load(list[0]).then(play);
   }
   function bgmPlayerEl() {
