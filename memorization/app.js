@@ -6390,6 +6390,7 @@ function onKeyDown(e) {
         if (k === 'Enter') { e.preventDefault(); quizSubmitTyped(false); return; }
         return;
       }
+      if ((k === '`' || k === '~') && quiz && quiz.preLabel === '✅ 아는 단어 4지선다') { e.preventDefault(); markPerfect(qq.key); toast('` 완벽으로 뺐어요'); quizNext(); return; }
       if (k === 'K' || k === 'k') { e.preventDefault(); quizSkipKnown(); return; }
       if (k === '.') { e.preventDefault(); quizUnknown(); return; }
       if (k.length === 1 && k >= '1' && k <= String(qq.opts.length)) {
