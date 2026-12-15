@@ -1,5 +1,5 @@
 /* 김영편입 모의고사 8회 서비스워커 — 앱 자기 경로만 캐시 */
-const CACHE = 'kimyoung-v1';
+const CACHE = 'kimyoung-v3';
 const BASE = self.location.pathname.replace(/[^/]*$/, '');
 const ASSETS = ['./', './index.html', './manifest.json',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
