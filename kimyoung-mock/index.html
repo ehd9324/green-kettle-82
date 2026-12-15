@@ -618,7 +618,7 @@ table.tbl td:first-child,table.tbl th:first-child{white-space:nowrap}
 
 /* ---------- ✏️ 필기(애플펜슬) 레이어 ---------- */
 [data-ink]{position:relative}
-[data-ink].ink-on{touch-action:none; -webkit-user-select:none; user-select:none}
+[data-ink].ink-on{touch-action:pan-y; -webkit-user-select:none; user-select:none}
 .inkcv{position:absolute; left:0; top:0; pointer-events:none; z-index:3; border-radius:14px}
 .inkbar{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 10px}
 .inkbtn{border:1px solid var(--line); background:var(--card); color:var(--ink2); border-radius:999px; padding:7px 13px; font:inherit; font-size:12.5px; font-weight:800}
