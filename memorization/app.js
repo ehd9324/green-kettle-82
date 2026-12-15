@@ -6735,7 +6735,8 @@ function easyEntries() {
     .slice(0, preCountWanted());
 }
 function startEasyPre() {
-  preClearSession();
+  var sess = preGetSession();
+  if (sess && sess.label === '🌱 쉬운 순서') { startPreFromToday(); return; }
   var entries = easyEntries();
   if (!entries.length) { toast('볼 수 있는 쉬운 단어가 없어요'); return; }
   startPreStudy(entries, { label: '🌱 쉬운 순서', source: 'word', back: renderHome });
@@ -6759,7 +6760,8 @@ function importantEntries() {
   }).slice(0, preCountWanted());
 }
 function startImportantPre() {
-  preClearSession();
+  var sess = preGetSession();
+  if (sess && sess.label === '⭐ 중요 순서') { startPreFromToday(); return; }
   var entries = importantEntries();
   if (!entries.length) { toast('볼 수 있는 단어가 없어요'); return; }
   startPreStudy(entries, { label: '⭐ 중요 순서', source: 'word', back: renderHome });
