@@ -9707,7 +9707,7 @@ function boot() {
       });
     });
   }
-  var wordsP = fetchRetry('words.json', 3);
+  var wordsP = Promise.all([fetchRetry('words.json', 3), fetchRetry('words2.json', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
   var confP = fetch('confusables.json').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
