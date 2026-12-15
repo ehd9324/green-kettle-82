@@ -7091,6 +7091,7 @@ function preExcludedCount() {
 }
 function preQuit() {
   if (!pre) { renderHome(); return; }
+  preSaveSession();   /* 나갔다 와도 이어서 볼 수 있게 저장 */
   if (!pre.viewed.length && !preExcludedCount()) { pre = null; renderHome(); return; }
   renderPreDone(true);
 }
@@ -7825,7 +7826,7 @@ function startPrefixCardsOfRoot(r) {
 function preCardHtml(avail) {
   var want = preCountWanted();
   var sess = preGetSession();
-  var isResume = sess && sess.words && sess.idx > 0 && sess.idx < sess.words.length && (sess.want === want || !sess.want);
+  var isResume = sess && sess.words && sess.idx < sess.words.length;
   var n = isResume ? sess.words.length : Math.min(want, avail);
   var seenN = preTodaySeen();
   var html = '<section class="card precard-home">';
