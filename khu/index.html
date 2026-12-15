@@ -1164,7 +1164,8 @@ html{scroll-padding-top:78px}
       </div>
     </section>
 
-    <section data-view="analysis"><div id="analysisRoot"></div>
+    <section data-view="analysis">
+      <div id="mySkill"></div><div id="analysisRoot"></div>
 <div class="card pad" style="margin-top:12px">
 <div class="row wrapf" style="margin-bottom:6px"><h2 style="font-size:19px">📚 참고 자료 — 문항 구성·배점·정답 분포</h2><span class="spacer"></span><span class="chip">집계표</span></div>
 <div class="stg">
@@ -4590,5 +4591,51 @@ window.__DATA__ = {"exams":[{"no":1,"name":"동형 제1회","kind":"mock","pace"
 
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){r.update();}).catch(function(){});});}</script>
+
+<!-- ink-fix patch 2026-12-16: stylus scroll block, click suppression, palm guard -->
+<style id="inkFixStyle">
+canvas.inkcv{touch-action:none}
+body.inkpatch-on [data-ink]{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+<script id="inkFixScript">
+(function(){
+  if (window.__inkFix) return; window.__inkFix = true;
+  var penDown = false, suppressClickUntil = 0;
+  function inkOn(){ return !!document.querySelector('.inkbar.on'); }
+  function syncClass(){ document.body.classList.toggle('inkpatch-on', inkOn()); }
+  new MutationObserver(syncClass).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  document.addEventListener('DOMContentLoaded', syncClass);
+  function inInk(e){ return e.target && e.target.closest && e.target.closest('[data-ink]'); }
+  function stylusTouch(e){
+    var l = (e.changedTouches && e.changedTouches.length) ? e.changedTouches : e.touches;
+    if (!l) return false;
+    for (var i=0;i<l.length;i++){ if (l[i] && l[i].touchType==='stylus') return true; }
+    return false;
+  }
+  ['touchstart','touchmove'].forEach(function(t){
+    document.addEventListener(t, function(e){
+      if (!inkOn()) return;
+      if (stylusTouch(e) || penDown){ if (e.cancelable) e.preventDefault(); }
+    }, {capture:true, passive:false});
+  });
+  document.addEventListener('pointerdown', function(e){
+    if (e.pointerType==='pen' && inkOn() && inInk(e)) penDown = true;
+  }, true);
+  function penEnd(e){
+    if (e.pointerType==='pen' && penDown){ penDown=false; suppressClickUntil = Date.now()+800; }
+  }
+  document.addEventListener('pointerup', penEnd, true);
+  document.addEventListener('pointercancel', penEnd, true);
+  document.addEventListener('pointerleave', function(e){
+    if (penDown && inInk(e)) e.stopPropagation();
+  }, true);
+  document.addEventListener('click', function(e){
+    if (Date.now() < suppressClickUntil && inInk(e) && !(e.target.closest && e.target.closest('.inkbar'))){
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
