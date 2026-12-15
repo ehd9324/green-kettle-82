@@ -373,6 +373,7 @@ function bgCount() {
 }
 var ORDERS = [
   { id: 'freq', label: '기출 빈출' },
+  { id: 'easy-first', label: '쉬운 순서' },
   { id: 'hard-first', label: '고난도부터' },
   { id: 'random', label: '랜덤' }
 ];
@@ -509,7 +510,7 @@ function saveRecentSoon() {
  * 로 계산해요. */
 function orderWords(list, order) {
   var a = list.slice();
-  if (order !== 'freq' && order !== 'hard-first') return shuffle(a);
+  if (order !== 'freq' && order !== 'hard-first' && order !== 'easy-first') return shuffle(a);
   var rk = {}, seen = {};
   a.forEach(function (e) {
     var k = String((e && e.w) || '').toLowerCase();
@@ -522,7 +523,9 @@ function orderWords(list, order) {
     if (seen[kx] !== seen[ky]) return seen[kx] - seen[ky];   /* 방금 본 단어는 뒤로 */
     var d = (order === 'freq')
       ? (examCount(y) - examCount(x))                     /* ① 기출에 나온 학교 수 등급은 유지 */
-      : (wordZipf(x) - wordZipf(y));                      /* 고난도부터: 드문 단어 먼저 */
+      : (order === 'easy-first')
+        ? (wordZipf(y) - wordZipf(x))                     /* 쉬운 순서: 자주 쓰는 쉬운 단어 먼저 */
+        : (wordZipf(x) - wordZipf(y));                    /* 고난도부터: 드문 단어 먼저 */
     if (d) return d;
     return rk[kx] - rk[ky];                                /* ② 같은 등급 안은 섞기 */
   });
@@ -2290,6 +2293,7 @@ function bindHome() {
       else if (act === 'idioms') renderIdiomHome();
       else if (act === 'pre-start') startPreFromToday();
       else if (act === 'prestart-home') startPreFromStart();
+      else if (act === 'pre-easy') startEasyPre();
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
@@ -6576,6 +6580,7 @@ function preFilteredBase() {
   for (var i = 0; i < WORDS.length; i++) {
     var w = WORDS[i];
     if (!w || !w.w) continue;
+    if (state.order === 'easy-first' && tierOf(w) !== 'basic') continue;   /* 쉬운 순서: 쉬운 단어만 거르기 */
     if (!tierMatch(w, state.difficulty)) continue;
     if (examOnly() && !hasExamTag(w)) continue;
     list.push(w);
@@ -6584,7 +6589,8 @@ function preFilteredBase() {
 }
 function preOrderLabel() {
   var ord = state.order || 'freq';
-  if (ord === 'hard') return '고난도 순';
+  if (ord === 'hard' || ord === 'hard-first') return '고난도 순';
+  if (ord === 'easy-first') return '쉬운 순서';
   if (ord === 'random') return '랜덤 순';
   return '기출 빈출 순';
 }
@@ -6713,6 +6719,17 @@ function startPreFromToday() {
   var entries = prePool().slice(0, preCountWanted());
   if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
   startPreStudy(entries, { label: preOrderLabel(), source: 'word', back: renderHome });
+}
+function startEasyPre() {
+  preClearSession();
+  var out = WORDS.filter(function (e) {
+    if (!e || !e.w || tierOf(e) !== 'basic') return false;   /* 쉬운 단어만 거르기 */
+    var k = String(e.w).toLowerCase();
+    return !isKnown(k) && !isStarred(k) && !isUnknownBoxed(k) && preGet(k) !== 2;
+  }).sort(function (a, b) { return wordZipf(b) - wordZipf(a); });   /* 쉬운 순서 */
+  var entries = out.slice(0, preCountWanted());
+  if (!entries.length) { toast('볼 수 있는 쉬운 단어가 없어요'); return; }
+  startPreStudy(entries, { label: '🌱 쉬운 순서', source: 'word', back: renderHome });
 }
 function startPreFromStart() {
   preClearSession();
@@ -7786,6 +7803,7 @@ function preCardHtml(avail) {
     html += '<p class="note" style="color:var(--brand,#3182f6);font-weight:700;">진행 중인 ' + sess.words.length + '개 세트가 있어요 (' + (sess.idx + 1) + '번째 보는 중 · ' + sess.idx + '개 완료). 누르면 바로 이어서 나와요.</p>';
   }
   html += '<button class="btn-quiet" type="button" data-act="prestart-home">처음부터 훑기</button>';
+  html += '<button class="btn-secondary" type="button" data-act="pre-easy">🌱 쉬운 단어 따로 외우기 · 쉬운 순서 (' + want + '개)</button>';
   var unkBtnN = unknownBoxCount();
   html += '<button class="btn-secondary" type="button" data-act="pre-unknown-study"' + (unkBtnN ? '' : ' disabled') + '>📕 모르는 단어만 따로 공부하기 (' + fmt(unkBtnN) + '개)</button>';
   var knownBtnN = knownList().length;
