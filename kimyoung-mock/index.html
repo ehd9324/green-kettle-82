@@ -4246,15 +4246,14 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "4월 편입모의고사", "kind"
   var inkSaveT = null;
   function inkSave() {
     var meta = { on: INK.on, tool: INK.tool, touch: INK.touch, size: INK.size };
-    try { localStorage.setItem(INK_LS, JSON.stringify(meta)); } catch (e) { return; }
     clearTimeout(inkSaveT);
-    inkSaveT = setTimeout(function () { inkSaveStrokes(meta); }, 400);
+    inkSaveStrokes(meta);
   }
   /* 획 저장 — 용량을 넘기면 획만 포기하고 설정은 남깁니다(필기가 앱을 멈추게 하지 않음). */
   function inkSaveStrokes(meta) {
     try { localStorage.setItem(INK_LS, JSON.stringify(Object.assign({}, meta, { strokes: INK.strokes }))); }
     catch (e) {
-      try { INK.strokes = {}; localStorage.setItem(INK_LS, JSON.stringify(meta)); } catch (e2) { }
+      if (!window._inkQuotaWarned) { window._inkQuotaWarned = true; alert('필기 저장 용량이 가득 찼어요. 기존 필기는 그대로 두고, 새 필기는 저장되지 않을 수 있어요.'); }
     }
   }
   var INK_SIZE = { s: { k: 0.62, label: '얇게' }, m: { k: 1, label: '보통' }, l: { k: 2.08, label: '굵게' } };
