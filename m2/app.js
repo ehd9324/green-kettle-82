@@ -780,7 +780,7 @@ function loadState() {
 }
 function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false); try { goalMilestoneTick(); } catch (e) {} }
 /* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 안드로이드) ================= */
-var CLOUD_SYNC_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a26fbd408e1adc';
+var CLOUD_SYNC_URL = ''; /* P27: 공개 API 동기화 중단 */
 var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
 var _cloudTimer = 0;
 
@@ -791,7 +791,7 @@ function setCloudTs(ts) {
   try { localStorage.setItem(CLOUD_TS_LS, String(ts || 0)); } catch (e) {}
 }
 
-function pushCloudSync(immediate) {
+function pushCloudSync(immediate) { return;
   clearTimeout(_cloudTimer);
   var run = function () {
     var now = Date.now();
@@ -815,7 +815,7 @@ function pushCloudSync(immediate) {
   else _cloudTimer = setTimeout(run, 1500);
 }
 
-function pullCloudSync(cb) {
+function pullCloudSync(cb) { if (cb) cb(false); return;
   fetch(CLOUD_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (res) {
