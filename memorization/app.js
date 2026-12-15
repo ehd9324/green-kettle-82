@@ -4329,9 +4329,9 @@ function quizAnswer(i) {
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml,
     quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : '')
-    + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;">~ 완벽으로 빼기</button>' : ''));
+    + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;position:relative;z-index:5;">` 완벽으로 빼기</button>' : ''));
   var pb = el('quiz-perfect');
-  if (pb) pb.addEventListener('click', function () { markPerfect(q.key); toast('~ 완벽으로 뺐어요'); quizNext(); });
+  if (pb) pb.addEventListener('pointerup', function () { markPerfect(q.key); toast('` 완벽으로 뺐어요'); quizNext(); });
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -5777,8 +5777,8 @@ function renderKnownList() {
   html += '<button class="btn-secondary" type="button" data-act="to-star">★ 안 외워짐 (' + fmt(starCount()) + ')</button>';
   html += '</div>';
   var perf = perfectList();
-  if (perf.length) html += '<p class="note" style="margin-top:12px;">~ 완벽으로 뺀 단어 ' + perf.length + '개: ' + perf.map(function (k) { return esc(BY_WORD[k].w); }).join(', ') + '</p>';
-  if (keys.length) html += '<button class="cta" type="button" data-act="known-quiz" style="margin-top:12px;">✅ 아는 단어 4지선다 (' + keys.length + '개)</button>';
+  if (perf.length) html += '<p class="note" style="margin-top:12px;position:relative;z-index:5;">` 완벽으로 뺀 단어 ' + perf.length + '개: ' + perf.map(function (k) { return esc(BY_WORD[k].w); }).join(', ') + '</p>';
+  if (keys.length) html += '<button class="cta" type="button" data-act="known-quiz" style="margin-top:12px;position:relative;z-index:5;">✅ 아는 단어 4지선다 (' + keys.length + '개)</button>';
   html += '</section>';
   if (keys.length) {
     html += '<section class="card tight"><div class="wlist">';
@@ -6396,6 +6396,8 @@ function onKeyDown(e) {
         e.preventDefault();
         quizAnswer(parseInt(k, 10) - 1);
       }
+    } else if ((k === '`' || k === '~') && quiz && quiz.preLabel === '✅ 아는 단어 4지선다') {
+      e.preventDefault(); markPerfect(qq.key); toast('` 완벽으로 뺐어요'); quizNext();
     } else if (isAdvanceKey(e)) {
       advanceAnswered(e);
     }
