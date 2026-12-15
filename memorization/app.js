@@ -2103,7 +2103,7 @@ function renderHome() {
   html += '<div class="pre-badge" style="background:rgba(10,115,201,.1);color:var(--blue);font-weight:600">✍️ 2단계 · 암기팁 빈칸</div>';
   html += '<p class="h2">암기팁 빈칸 채우기</p>';
   html += '<p class="muted">방금 먼저 외운 단어를 빈칸 채우기로 바로 테스트해요. <b>기출 빈출 순서</b>로 1:1로 이어져요.</p>';
-  html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:8px">✍️ 암기팁 빈칸 채우기 (' + fmt(WORDS.length) + '개)</button>';
+  html += '<button class="cta" type="button" id="home-tipquiz" style="margin-top:8px">✍️ 암기팁 빈칸 채우기 (' + fmt((state.preOrderKeys && state.preOrderKeys.length) ? state.preOrderKeys.length : WORDS.length) + '개)</button>';
   html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
   html += '</section>';
 
@@ -8291,7 +8291,7 @@ function tqShuffled(ids, seed) {
   }
   return a;
 }
-function tqPosKey() { return TIPQ.state.deck + ':' + TIPQ.state.order; }
+function tqPosKey() { var pk = (typeof state !== 'undefined' && state.preOrderKeys && state.preOrderKeys.length) ? ':pre' + state.preOrderKeys.length + ':' + state.preOrderKeys[0] : ''; return TIPQ.state.deck + ':' + TIPQ.state.order + pk; }
 /* 이 모드에 내지 않는 단어: ✅ 아는 단어 · ★ 보관함 · 📕 모르는 단어 */
 function tqSkipKey(key) {
   return isKnown(key) || isStarred(key) || isUnknownBoxed(key);
@@ -8352,7 +8352,7 @@ function tqActiveIds() {
       else restIds.push(id);
     });
     inPre.sort(function (a, b) { return a.r - b.r; });
-    ids = inPre.map(function (x) { return x.id; }).concat(restIds);
+    ids = inPre.map(function (x) { return x.id; });   /* 먼저 외운 그 묶음만 — 전체로 이어지지 않게 */
   }
   /* 하루 목표는 넘으면 안 되는 한도가 아니에요 — 목표를 넘겨도 계속 풀 수 있게 큐를 자르지 않아요 */
   /* 🔁 한 번 더 보기한 단어는 세션이 끝날 때 맨 뒤에서 계속 나오게 붙임 */
