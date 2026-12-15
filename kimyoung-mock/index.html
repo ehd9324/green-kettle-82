@@ -4439,7 +4439,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "4월 편입모의고사", "kind"
     [].forEach.call(bar.querySelectorAll('[data-ink-s]'), function (b) {
       b.classList.toggle('on', b.getAttribute('data-ink-s') === (INK_SIZE[INK.size] ? INK.size : 'm'));
     });
-    tg.forEach(function (t) { t.style.touchAction = INK.on ? 'none' : 'pan-y'; t.classList.toggle('ink-on', !!INK.on); inkBind(t); inkCanvas(t); });
+    tg.forEach(function (t) { t.style.touchAction = INK.on ? 'none' : 'pan-y'; t.classList.toggle('ink-on', !!INK.on); inkBind(t); inkCanvas(t); if (!INK.cur) inkRepaint(t); });
   }
   function inkWatch() {
     if (window.MutationObserver) {
