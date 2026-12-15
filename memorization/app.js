@@ -1012,7 +1012,7 @@ function buildExportObject(now) {
   Object.keys(state.star || {}).forEach(function (k) { starred[k] = state.star[k]; });
   var unknown = {};
   Object.keys(state.unknownBox || {}).forEach(function (k) { unknown[k] = state.unknownBox[k]; });
-  return { version: 1, exportedAt: (now || new Date()).toISOString(), progress: state.prog || {}, known: known, starred: starred, unknown: unknown, subProg: state.subProg || {} };
+  return { version: 1, exportedAt: (now || new Date()).toISOString(), progress: state.prog || {}, known: known, starred: starred, unknown: unknown, subProg: state.subProg || {}, pre: state.pre || {}, preSeen: state.preSeen || {}, preOrderKeys: state.preOrderKeys || [], daily: state.daily || {} };
 }
 function exportProgress() {
   var data = buildExportObject(new Date());
@@ -1112,6 +1112,9 @@ function importProgressFile(file, done) {
           });
         });
       }
+      if (data.pre && typeof data.pre === 'object') { if (!state.pre) state.pre = {}; Object.keys(data.pre).forEach(function (k) { if (state.pre[k] == null) state.pre[k] = data.pre[k]; }); }
+      if (data.preSeen && typeof data.preSeen === 'object') { if (!state.preSeen) state.preSeen = {}; Object.keys(data.preSeen).forEach(function (k) { if (!state.preSeen[k]) state.preSeen[k] = data.preSeen[k]; }); }
+      if (Array.isArray(data.preOrderKeys) && data.preOrderKeys.length) state.preOrderKeys = data.preOrderKeys;
       saveState(state);
       result = { ok: true, added: counts.added, updated: counts.updated, kept: counts.kept, knownAdded: knownAdded, starAdded: starAdded, cardAdded: cardAdded, exportedAt: data.exportedAt || '' };
     } catch (e) {
@@ -7844,6 +7847,9 @@ function preCardHtml(avail) {
   html += '<button class="btn-secondary" type="button" data-act="pre-easy-write">✍️ 쉬운 단어 뜻 쓰기 · 타이핑 (' + want + '개)</button>';
   html += '<button class="btn-secondary" type="button" data-act="pre-important">⭐ 중요 순서로 외우기 (' + want + '개)</button>';
   html += '<button class="btn-secondary" type="button" data-act="pre-important-write">✍️ 중요 순서 뜻 쓰기 · 타이핑 (' + want + '개)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="export">💾 진도 파일로 저장하기</button>';
+  html += '<button class="btn-secondary" type="button" data-act="import">📂 진도 파일 불러오기</button>';
+  html += '<input id="import-file" type="file" accept=".json,application/json" style="display:none;">';
   var unkBtnN = unknownBoxCount();
   html += '<button class="btn-secondary" type="button" data-act="pre-unknown-study"' + (unkBtnN ? '' : ' disabled') + '>📕 모르는 단어만 따로 공부하기 (' + fmt(unkBtnN) + '개)</button>';
   var knownBtnN = knownList().length;
