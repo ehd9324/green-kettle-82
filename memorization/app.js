@@ -888,7 +888,7 @@ function buildMcOptions(entry, words, byWord, nearOnly, targetMean) {
 
 /* ---------- 상태 ---------- */
 function blankState() {
-  return { v: 1, diagDone: false, diag: {}, diagCount: 20, prog: {}, known: {}, star: {}, unknownBox: {}, newPerDay: 100,
+  return { v: 1, diagDone: false, diag: {}, diagCount: 20, prog: {}, known: {}, star: {}, unknownBox: {}, newPerDay: 300, goal300Migrated: 1,
     difficulty: 'all', order: 'freq', orderMigrated: 1, examOnly: true, targetExam: 'auto',
     quizType: 'mean', quizCount: 10,
     studyMode: 'mix', answerMode: 'write', preCount: 50, preSeen: {}, preProg: {}, autoSpeak: true,
@@ -938,9 +938,11 @@ function loadState() {
           if (!s.subProg[k] || typeof s.subProg[k] !== 'object') s.subProg[k] = {};
         });
         if ([50, 100, 200, 300].indexOf(s.preCount) === -1) s.preCount = 50;
-        if ([100, 150, 300, 500, 700].indexOf(s.newPerDay) === -1) s.newPerDay = 100;
+        if ([100, 150, 300, 500, 700].indexOf(s.newPerDay) === -1) s.newPerDay = 300;
+        /* 하루 새 단어 목표 150 -> 300 (한 번만 옮기고, 오늘 진행도 기록은 그대로 둬요) */
+        if (!s.goal300Migrated) { if (s.newPerDay === 150) s.newPerDay = 300; s.goal300Migrated = 1; }
         if (s.difficulty === 'mid') s.difficulty = 'basic';
-        if (s.difficulty !== 'basic' && s.difficulty !== 'hard' && s.difficulty !== 'expl' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung') s.difficulty = 'all';
+        if (s.difficulty !== 'basic' && s.difficulty !== 'hard' && s.difficulty !== 'expl' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung' && s.difficulty !== 'week') s.difficulty = 'all';
         /* 예전 기본 순서는 '랜덤'이었어요. 한 번만 '기출 빈출'로 옮기고,
          * 그 뒤에는 사용자가 고른 값(랜덤 포함)을 그대로 둬요. */
         if (!s.orderMigrated) {
@@ -2314,17 +2316,18 @@ function modeNoteHtml(m, dueN, cap) {
   return '복습 <b>' + dueN + '개</b>를 먼저 하고, 새 단어 <b>' + cap + '개</b>를 봐요.';
 }
 /* 홈의 '오늘 공부' 카드 — 공부 방식을 고르고 바로 시작 */
-/* 일주일 집중 카드: 하루 새 단어 150개 + 밤 복습, 1순위부터 순서대로 */
+/* 일주일 집중 카드: 하루 새 단어 300개 + 밤 복습, 1순위부터 순서대로 */
 function weekCardHtml(dueN) {
   var st = weekTierStats();
   var todayNew = weekTodayNew();
-  var goal = 150;
+  var goal = 300;
+  var remainToday = Math.max(0, goal - todayNew);
   var pct = Math.max(0, Math.min(100, Math.round(todayNew / goal * 100)));
   var done1 = st[1].total - st[1].left;
   var html = '<section class="card" style="border:1px solid rgba(10,115,201,.35)">';
   html += '<p class="card-k">🗓️ 일주일 집중 암기</p>';
-  html += '<p class="h2">하루 새 단어 150개 + 밤 복습</p>';
-  html += '<p class="muted">1순위 기출 겹침 핵심어부터 순서대로 나와요. 일주일이면 약 1,000개예요.</p>';
+  html += '<p class="h2">하루 새 단어 300개 + 밤 복습</p>';
+  html += '<p class="muted">1순위 기출 겹침 핵심어부터 순서대로 나와요. 일주일이면 약 2,100개예요.</p>';
   html += '<div style="display:flex;align-items:baseline;gap:6px;margin:8px 0 6px">'
     + '<b style="font-size:24px">' + fmt(todayNew) + '</b>'
     + '<span class="muted">/ ' + goal + '개 · 오늘 새 단어 ' + pct + '%</span></div>';
@@ -2335,7 +2338,7 @@ function weekCardHtml(dueN) {
     + '2순위 경희·숭실·건국 <b>' + fmt(st[2].left) + '</b>개 · '
     + '3순위 반대 방향 쌍 <b>' + fmt(st[3].left) + '</b>개</p>';
   html += '<p class="note" style="margin:0 0 10px">🌙 밤 복습 큐 <b>' + fmt(dueN) + '개</b> — 자기 전에 복습부터 비워요.</p>';
-  html += '<button class="cta" type="button" data-act="week-start">🗓️ 오늘 새 단어 150개 시작하기</button>';
+  html += '<button class="cta" type="button" data-act="week-start">' + (remainToday ? '🗓️ 오늘 새 단어 남은 ' + fmt(remainToday) + '개 시작하기 (목표 300개)' : '🎉 오늘 목표 300개 달성 · 밤 복습하기') + '</button>';
   html += '<div style="display:flex;gap:8px;margin-top:8px">'
     + '<button class="btn-secondary" type="button" data-act="week-review" style="flex:1">🌙 밤 복습 큐 (' + fmt(dueN) + '개)</button>'
     + '<button class="btn-secondary" type="button" data-act="week-pairs" style="flex:1">↔️ 반대 방향 쌍 묶음</button></div>';
@@ -2345,9 +2348,11 @@ function weekCardHtml(dueN) {
 function startWeekSession() {
   state.difficulty = 'week';
   state.order = 'week';
-  state.newPerDay = 150;
+  state.newPerDay = 300;
   saveState(state);
-  startNewOnlySession();
+  var remain = Math.max(0, 300 - weekTodayNew());
+  if (!remain) { startSession(true); return; }   /* 오늘 300개 채웠으면 밤 복습으로 */
+  startNewOnlySession(remain);
 }
 function renderWeekPairs() {
   state.difficulty = 'week';
@@ -3390,6 +3395,7 @@ function answerAB(i) {
   var picked = AB.cur.opts[i];
   var ok = picked && picked.w === AB.cur.ask.w;
   if (ok) AB.correct++;
+  else { var q0 = AB.qs[AB.i]; requeueIn(AB.qs, AB.i, { a: q0.a, b: q0.b, c: q0.c, isRequeue: (q0.isRequeue || 0) + 1 }); }
   el('app').querySelectorAll('.opt').forEach(function (b, k) {
     b.classList.add('done');
     var e = AB.cur.opts[k];
@@ -3620,7 +3626,10 @@ function answerConfDrill(i) {
     if (!confDrill.wrong) confDrill.wrong = [];
     if (confDrill.wrong.indexOf(correctWord) === -1) confDrill.wrong.push(correctWord);
     var wkey = String(correctWord).toLowerCase();
-    if (BY_WORD[wkey]) { recordFail(wkey, new Date()); saveState(state); }
+    if (!confDrill.requeue) confDrill.requeue = {};
+    if (BY_WORD[wkey] && !confDrill.requeue[wkey]) { recordFail(wkey, new Date()); saveState(state); }
+    confDrill.requeue[wkey] = 1;
+    requeueIn(confDrill.queue, confDrill.idx, correctWord);
   }
   UI.answered = true;
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
@@ -4016,7 +4025,9 @@ function answerPrefixQuiz(i) {
     if (prefixQuiz.wrong.indexOf(q.target.w) === -1) prefixQuiz.wrong.push(q.target.w);
     /* 짝꿍을 헷갈린 단어도 틀린 단어 목록으로 */
     var tkey = String(q.target.w).toLowerCase();
-    if (BY_WORD[tkey]) { recordFail(tkey, new Date()); saveState(state); }
+    if (BY_WORD[tkey] && !q.isRequeue) { recordFail(tkey, new Date()); saveState(state); }
+    requeueIn(prefixQuiz.queue, prefixQuiz.idx,
+      { set: q.set, target: q.target, opts: shuffle(q.opts.slice()), isRequeue: (q.isRequeue || 0) + 1 });
   }
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
@@ -4715,6 +4726,36 @@ function recordQuizSuccess(key, now, strong) {
   if (!p.due || p.due < floor) p.due = floor;
   saveState(state);
 }
+function buildQuizQuestionFor(kind, key) {
+  var entry = BY_WORD[key];
+  if (!entry) return null;
+  if (isTqTouch()) {
+    if (kind === 'write' || kind === 'spell') kind = 'mean';
+    else if (kind === 'conf') kind = 'conf4';
+  }
+  return kind === 'syn' ? buildSynQuestion(entry)
+    : kind === 'conf' ? buildConfQuestion(confGroupFor(key), entry.w)
+      : kind === 'conf4' ? buildConf4Question(confGroupFor(key), entry.w)
+        : kind === 'spell' ? buildSpellQuestion(entry)
+          : kind === 'write' ? buildWriteQuestion(entry)
+            : buildMeanQuestion(entry);
+}
+/* 퀴즈 틀린 단어 재출제: 맞힐 때까지 3문제 뒤에 새 보기로 다시 나와요 */
+function quizRequeue(q) {
+  if (!quiz || !q) return;
+  var rq = buildQuizQuestionFor(q.kind, q.key);
+  if (!rq) return;
+  rq.isRequeue = (q.isRequeue || 0) + 1;
+  if (quiz.all) quizItem(quiz.idx + 2);   /* '전체' 퀴즈는 뒤 문제를 먼저 만들어 자리 확보 */
+  requeueIn(quiz.queue, quiz.idx, rq);
+  if (quiz.all) quiz.total = (quiz.total || quiz.queue.length) + 1;
+}
+function quizMarkWrong(q, now) {
+  if (!quiz.wrong.some(function (x) { return x.key === q.key; })) quiz.wrong.push({ kind: q.kind, key: q.key });
+  if (!q.isRequeue) recordFail(q.key, now);
+  saveState(state);
+  quizRequeue(q);
+}
 function quizAnswer(i) {
   if (!quiz || UI.answered) return;
   var q = quizItem(quiz.idx);
@@ -4725,7 +4766,7 @@ function quizAnswer(i) {
   var ok = !!picked.correct;
   var now = new Date();
   if (ok) { quiz.correct++; recordQuizSuccess(q.key, now, false); }
-  else { quiz.wrong.push({ kind: q.kind, key: q.key }); recordFail(q.key, now); saveState(state); }
+  else quizMarkWrong(q, now);
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
     var o = q.opts[bi];
@@ -4750,9 +4791,7 @@ function quizUnknown() {
   var q = quizItem(quiz.idx);
   if (!q) return;
   UI.answered = true;
-  quiz.wrong.push({ kind: q.kind, key: q.key });
-  recordFail(q.key, new Date());
-  saveState(state);
+  quizMarkWrong(q, new Date());
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
     if (q.opts[bi] && q.opts[bi].correct) b.classList.add('correct');
@@ -4832,13 +4871,11 @@ function quizSubmitTyped(dontKnow) {
   var ok = !dontKnow && gradeTyped(q, typed);
   var now = new Date();
   UI.answered = true;
-  if (ok) { quiz.correct++; recordQuizSuccess(q.key, now, true); }
-  else {
-    if (!quiz.wrong.some(function (x) { return x.key === q.key; })) quiz.wrong.push({ kind: q.kind, key: q.key });
-    recordFail(q.key, now); saveState(state);
-    /* 📕 모르는 단어 뜻 쓰기: 틀리면 세션 뒤에 다시 붙어 맞출 때까지 돌아요 */
-    if (quiz.retryWrong && q.kind === 'write') { var rq = buildWriteQuestion(entry); if (rq) quiz.queue.push(rq); }
-  }
+  if (ok) {
+    quiz.correct++;
+    if (q.isRequeue) { recordRetrySuccess(q.key, now); saveState(state); }
+    else recordQuizSuccess(q.key, now, true);
+  } else quizMarkWrong(q, now);
   var body = quizExplain(q, null, ok ? '' : typed);
   var answerHtml = q.kind === 'write' ? sensesHtml(entry) : (answerWordHtml(entry.w) + sensesHtml(entry));
   el('fb').innerHTML = feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), answerHtml,
@@ -4883,7 +4920,7 @@ function finishQuiz() {
   html += '<p class="result-num">' + quiz.correct + '<small>/ ' + tried + ' 맞았어요</small></p>';
   html += '<div class="result-row"><span>푼 문제</span><b>' + tried + '개</b></div>';
   html += '<div class="result-row"><span>틀린 문제</span><b' + (wrong.length ? ' class="red"' : '') + '>' + wrong.length + '개</b></div>';
-  html += '<p class="muted">' + (wrong.length ? '틀린 단어는 복습 목록과 틀린 단어에 쌓여요.' : '전부 맞았어요. 이 정도면 실전에서도 괜찮아요.') + '</p>';
+  html += '<p class="muted">' + (wrong.length ? '틀린 단어는 맞힐 때까지 이 세션에서 다시 나왔고, 복습 목록과 틀린 단어에도 쌓여요.' : '전부 맞았어요. 이 정도면 실전에서도 괜찮아요.') + '</p>';
   html += '</section>';
   if (wrong.length) {
     html += '<section class="card">';
@@ -4988,7 +5025,7 @@ function buildSessionCards(opts) {
      * (상한에 걸리면 세트가 1~2문제로 끝나 버려서요. 그 난이도에 남은 새 단어가 적으면 그만큼만) */
     var cap = opts.nextSet
       ? Math.min(state.newPerDay, pool.left)
-      : Math.min(cappedNewCount(state, state.newPerDay), pool.left);
+      : Math.min(cappedNewCount(state, (typeof opts.newCount === 'number' ? opts.newCount : state.newPerDay)), pool.left);
     var fresh = pickNewWords(WORDS, state, todayStr(), cap, GROUPS, state.difficulty, state.order);
     fresh.forEach(function (entry) {
       freshCards.push({ word: entry, kind: 'recall', isNew: true });
@@ -5141,8 +5178,8 @@ function startNewFirstSession() {
   launchSession(buildSessionCards({ newFirst: true }), { label: '새 단어부터' });
 }
 /* '새 단어만' — 복습 단어는 섞지 않고 새 단어 목표 개수만큼만 (고른 난이도·범위·순서 그대로) */
-function startNewOnlySession() {
-  launchSession(buildSessionCards({ newOnly: true }), { newOnly: true, label: '새 단어만' });
+function startNewOnlySession(count) {
+  launchSession(buildSessionCards({ newOnly: true, newCount: count }), { newOnly: true, label: '새 단어만' });
 }
 /* 홈에서 고른 공부 방식 (mix = 복습 + 새 단어, newOnly = 새 단어만, newFirst = 새 단어부터) */
 function studyMode() {
@@ -5212,7 +5249,8 @@ function renderCard() {
     c._opts = opts;
   }
   var kindLabel;
-  if (c.isRetry) kindLabel = '다시 풀기';
+  if (c.isRequeue) kindLabel = '🔁 틀렸던 단어 다시';
+  else if (c.isRetry) kindLabel = '다시 풀기';
   else if (session.mode === 'drill') kindLabel = '틀린 단어 연습';
   else if (c.kind === 'sense2' || c.mcSense2) kindLabel = '두 번째 뜻';
   else if (c.isNew) kindLabel = '새 단어';
@@ -5310,6 +5348,22 @@ function addWrong(key) {
   if (!session.wrongKeys) session.wrongKeys = [];
   if (session.wrongKeys.indexOf(key) === -1) session.wrongKeys.push(key);
 }
+/* 틀린 단어 재출제 큐: 맞힐 때까지 같은 세션에서 3장 뒤에 계속 다시 나와요.
+ * 오답 기록(recordFail)은 처음 틀렸을 때 한 번만 — 재출제에서 또 틀려도
+ * 실패 횟수·SRS 단계가 중복으로 깎이지 않게 해요. 재출제를 맞히면
+ * recordRetrySuccess(다음 날 아침 확인)로만 반영해요. */
+function requeueCard(c) {
+  if (!session || !c) return;
+  var copy = { word: c.word, kind: c.kind, isNew: c.isNew, isRetry: c.isRetry,
+    mcSense2: c.mcSense2, mcByMode: c.mcByMode, isRequeue: (c.isRequeue || 0) + 1 };
+  var at = Math.min(session.cards.length, session.idx + 3);
+  session.cards.splice(at, 0, copy);
+  session.total = session.cards.length;
+}
+function requeueIn(arr, idx, item) {
+  var at = Math.min(arr.length, idx + 3);
+  arr.splice(at, 0, item);
+}
 
 function submitTyped(dontKnow) {
   if (UI.answered || !session) return;
@@ -5332,18 +5386,20 @@ function submitTyped(dontKnow) {
       p.sense2 = 1;
       delete p.sense2Need;
       p.due = successDue(now, Math.max(p.step, 1));
-    } else if (session.mode === 'retry') {
+    } else if (session.mode === 'retry' || c.isRequeue) {
       recordRetrySuccess(key, now);
     } else {
       recordSuccess(key, now);
     }
   } else if (c.kind === 'sense2') {
     /* 2번 뜻을 틀렸다고 1번 뜻으로 되돌리지 않아요 — 다음에도 2번 뜻만 나와요 */
-    recordSense2Fail(key, now);
+    if (!c.isRequeue) recordSense2Fail(key, now);
     addWrong(key);
+    requeueCard(c);
   } else {
-    recordFail(key, now);
+    if (!c.isRequeue) recordFail(key, now);
     addWrong(key);
+    requeueCard(c);
   }
   saveState(state);
   var fb = el('fb');
@@ -5390,14 +5446,16 @@ function answerMc(i, btn) {
       p2.sense2 = 1;
       delete p2.sense2Need;
       p2.due = successDue(now, Math.max(p2.step || 0, 1));
-    } else if (session.mode === 'retry') recordRetrySuccess(key, now);
+    } else if (session.mode === 'retry' || c.isRequeue) recordRetrySuccess(key, now);
     else recordSuccess(key, now);
   } else if (c.mcSense2) {
-    recordSense2Fail(key, now);
+    if (!c.isRequeue) recordSense2Fail(key, now);
     addWrong(key);
+    requeueCard(c);
   } else {
-    recordFail(key, now);
+    if (!c.isRequeue) recordFail(key, now);
     addWrong(key);
+    requeueCard(c);
   }
   saveState(state);
   disableCardButtons();
@@ -5424,9 +5482,9 @@ function answerMcUnknown() {
     sensesHtml(entry),
     mcSourceMapHtml(entry, opts, -1, !!c.mcSense2) + detailsHtml(entry, { otherRows: '' })) + leechBoxHtml(entry, key);
   revealFeedback();
-  if (c.mcSense2) recordSense2Fail(key, now);
-  else recordFail(key, now);
+  if (!c.isRequeue) { if (c.mcSense2) recordSense2Fail(key, now); else recordFail(key, now); }
   addWrong(key);
+  requeueCard(c);
   saveState(state);
   disableCardButtons();
   showActionBar('다음 →', advanceCard);
@@ -7241,7 +7299,7 @@ var preUndoStack = [];
 function preSnapshot() {
   if (!pre || !pre.cards[pre.idx]) return;
   var k = String(pre.cards[pre.idx].word.w || '').toLowerCase();
-  preUndoStack.push({ idx: pre.idx, key: k, rated: JSON.parse(JSON.stringify(pre.rated || {})),
+  preUndoStack.push({ idx: pre.idx, key: k, cardsCopy: pre.cards.slice(), rated: JSON.parse(JSON.stringify(pre.rated || {})),
     viewedLen: pre.viewed.length, cardsLen: pre.cards.length, again: pre.again || 0,
     known: !!(state.known && state.known[k]), unknown: isUnknownBoxed(k),
     excluded: !!(pre.excluded && pre.excluded[k]),
@@ -7253,7 +7311,8 @@ function preSnapshot() {
 function preUndo() {
   var u = preUndoStack.pop();
   if (!u || !pre) { toast('되돌릴 게 없어요'); return; }
-  pre.idx = u.idx; pre.rated = u.rated; pre.viewed.length = u.viewedLen; pre.cards.length = u.cardsLen;
+  pre.idx = u.idx; pre.rated = u.rated; pre.viewed.length = u.viewedLen;
+  if (u.cardsCopy) pre.cards = u.cardsCopy; else pre.cards.length = u.cardsLen;
   pre.again = u.again || 0;
   if (u.known) { if (!state.known) state.known = {}; state.known[u.key] = new Date().toISOString(); }
   else if (state.known) delete state.known[u.key];
@@ -7433,7 +7492,7 @@ function preRate(v) {
   var entry = BY_WORD[key] ? c.word : null;   /* 회화·관용표현은 BY_WORD에 없어요 */
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
   if (v === 2) {
-    pre.rated.yes++;
+    if (!c.isRequeue) pre.rated.yes++;
     if (entry) {
       preMark(key, 2, 1);
       removeUnknownBox(key);
@@ -7443,16 +7502,16 @@ function preRate(v) {
       }
     } else preMark(key, 2);
   } else {
-    pre.rated.no++;
+    if (!c.isRequeue) pre.rated.no++;
     if (entry) {
       preMark(key, 0);
       addUnknownBox(key);
-      toast('📕 모르는 단어에 따로 담아 뒀어요 · ' + entry.w);
+      toast('📕 모르는 단어에 담았어요 · 안다를 누를 때까지 다시 나와요 · ' + entry.w);
       if (!pre.unknown) pre.unknown = [];
       if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
     } else preMark(key, 0);
-    /* 모르는 단어 공부에서는 안다를 누를 때까지 뒤에서 다시 나와요 */
-    if (pre.source === 'unknownBox') pre.cards.push({ word: c.word, flip: false, hint: false });
+    /* 틀린(모르는) 단어는 안다를 누를 때까지 같은 세션에서 다시 나와요 */
+    requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1 });
   }
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
@@ -7469,16 +7528,15 @@ function preFrontUnknown() {
   var key = String(c.word.w || '').toLowerCase();
   var entry = BY_WORD[key] ? c.word : null;
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
-  pre.rated.no++;
+  if (!c.isRequeue) pre.rated.no++;
   if (entry) {
     preMark(key, 0);
     addUnknownBox(key);
-    toast('📕 모르는 단어에 담았어요 · ' + entry.w);
+    toast('📕 모르는 단어에 담았어요 · 안다를 누를 때까지 다시 나와요 · ' + entry.w);
     if (!pre.unknown) pre.unknown = [];
     if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
   } else preMark(key, 0);
-  /* 모르는 단어 공부에서는 안다를 누를 때까지 뒤에서 다시 나와요 */
-  if (pre.source === 'unknownBox') pre.cards.push({ word: c.word, flip: false, hint: false });
+  requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1 });
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
   pre.idx++;
@@ -8186,9 +8244,16 @@ function subRateCurrent(v) {
   if (!c) return;
   subMark(sc.kind, c.key, v);
   if (!sc.rated) sc.rated = { yes: 0, vague: 0, no: 0 };
-  if (v === 2) sc.rated.yes++;
-  else if (v === 1) sc.rated.vague++;
-  else sc.rated.no++;
+  if (!c.isRequeue) {
+    if (v === 2) sc.rated.yes++;
+    else if (v === 1) sc.rated.vague++;
+    else sc.rated.no++;
+  }
+  if (v !== 2) {
+    var copy = {}; for (var kk in c) copy[kk] = c[kk];
+    copy.isRequeue = (c.isRequeue || 0) + 1;
+    requeueIn(sc.cards, sc.idx, copy);
+  }
   sc.idx++;
   sc.flip = false;   /* 다음 카드는 항상 앞면부터 (답이 먼저 보이지 않게) */
   sc.hint = false;
@@ -8583,9 +8648,9 @@ function fcRate(kind) {
     if (!state.unknownBox) state.unknownBox = {};
     state.unknownBox[key] = new Date().toISOString();
     saveState(state);
-    toast('📕 모르는 단어에 담았어요 · ' + FC.cur.w);
-    if (FC.cfg.excludeUnknown) FC.cards.splice(FC.idx, 1);
-    else FC.idx++;
+    toast('📕 모르는 단어에 담았어요 · 안다를 누를 때까지 다시 나와요 · ' + FC.cur.w);
+    var moved = FC.cards.splice(FC.idx, 1)[0];
+    FC.cards.splice(Math.min(FC.cards.length, FC.idx + 3), 0, moved);
   } else if (kind === 'star') {
     if (!state.star) state.star = {};
     state.star[key] = new Date().toISOString();
@@ -8604,7 +8669,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=280) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=281) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -8756,7 +8821,7 @@ function tqChosung(s) {
 }
 
 /* ---- 진도 저장 ---- */
-function tqBlankState() { return { deck: 'all', order: 'freq', pos: {}, hist: {}, seed: {}, frozen: {} }; }
+function tqBlankState() { return { deck: 'all', order: 'freq', pos: {}, hist: {}, seed: {}, frozen: {}, again: [] }; }
 function tqLoadState() {
   var s = tqBlankState();
   try {
@@ -8771,6 +8836,7 @@ function tqLoadState() {
         if (o.hist && typeof o.hist === 'object') s.hist = o.hist;
         if (o.seed && typeof o.seed === 'object') s.seed = o.seed;
         if (o.frozen && typeof o.frozen === 'object') s.frozen = o.frozen;
+        if (Array.isArray(o.again)) s.again = o.again.filter(function (x) { return typeof x === 'number'; });
       }
     }
   } catch (e) {}
@@ -8903,7 +8969,8 @@ function tqActiveIds() {
     var filtered = ids.filter(function (id) { return !againSet[id]; });
     var validAgain = againArr.filter(function (aid) {
       var it = TIPQ.byId[aid];
-      return it && !tqSkipKey(it.w.toLowerCase());
+      /* 재출제 큐 단어는 📕 모르는 단어에 담겼어도 맞힐 때까지 나와요 (✅·★만 제외) */
+      return it && !isKnown(it.w.toLowerCase()) && !isStarred(it.w.toLowerCase());
     });
     ids = filtered.concat(validAgain);
   }
@@ -8938,7 +9005,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=280').then(function (r) {
+      fetch('tips.json?v=281').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -9645,10 +9712,12 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
    * 바로 아래 tqFillBlank가 정답으로 덮어써요. */
   tqFreezeIfIme(tqInput());
   TIPQ.phase = 'right';
+  var wasAgain = tqWasAgain(it.i);
+  tqClearAgain(it.i);
   TIPQ.state.hist[it.i] = 1;
   /* 맞힌 것도 오늘의 진도로 남겨요 — 10분 뒤·하루 뒤·사흘 뒤 복습이 잡히게.
    * 본체 진도(state.prog)도 반드시 저장해요 (예전에는 메모리만 바뀌어 새로고침하면 사라졌어요). */
-  try { recordSuccess(it.w.toLowerCase(), new Date()); saveState(state); } catch (e) {}
+  try { if (wasAgain) recordRetrySuccess(it.w.toLowerCase(), new Date()); else recordSuccess(it.w.toLowerCase(), new Date()); saveState(state); } catch (e) {}
   tqSave();
   tqFillBlank('ok', tqPrimaryMean(it) || typed);
   tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry)));
@@ -9659,8 +9728,8 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
 function tqWrong(typed) { TIPQ.streak = 0;
   TIPQ.tries++;
   tqShake();
-  if (TIPQ.tries === 1 && TIPQ.cur) {
-    /* 처음 틀린 순간을 '틀린 단어' 기록에도 남겨요 (본체의 오답 처리와 같게) */
+  if (TIPQ.tries === 1 && TIPQ.cur && !tqWasAgain(TIPQ.cur.i)) {
+    /* 처음 틀린 순간을 '틀린 단어' 기록에도 남겨요 (재출제에서 또 틀리면 중복 기록 안 해요) */
     recordFail(TIPQ.cur.w.toLowerCase(), new Date());
     saveState(state);
   }
@@ -9843,12 +9912,13 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
   /* fromDont(모른다)의 📕 모르는 단어 담기는 부른 쪽(tqDontKnow)에서 해요 */
   TIPQ.phase = 'shown';
   TIPQ.state.hist[it.i] = 0;
-  recordFail(key, new Date());
+  if (!TIPQ.tries && !tqWasAgain(it.i)) recordFail(key, new Date());
   saveState(state);
+  tqQueueWrong(it.i);   /* 맞힐 때까지 같은 세션 뒤에서 다시 나와요 */
   tqSave();
   tqFillBlank(fromDont ? 'dont' : 'shown', tqPrimaryMean(it) || it.x || '');
   tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 📕 모르는 단어에 담았어요' : '정답을 봤어요',
-    sensesHtml(entry), tqSynHtml(entry)));
+    sensesHtml(entry), tqSynHtml(entry) + '<p class="note">🔁 이 단어는 맞힐 때까지 이번 세션에서 다시 나와요.</p>'));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
@@ -9914,6 +9984,15 @@ function tqUndo() {
   tqLoadCard(true);
 }
 
+function tqWasAgain(id) {
+  return !!(TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again) && TIPQ.state.again.indexOf(id) !== -1);
+}
+function tqQueueWrong(id) {
+  if (!TIPQ) return;
+  if (!Array.isArray(TIPQ.state.again)) TIPQ.state.again = [];
+  TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== id; });
+  TIPQ.state.again.push(id);
+}
 function tqClearAgain(id) {
   if (TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again)) {
     TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== id; });
@@ -10114,14 +10193,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=280', 3), fetchRetry('words2.json?v=280', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=281', 3), fetchRetry('words2.json?v=281', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json?v=280').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=281').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
@@ -10411,33 +10490,75 @@ function sendAiQuestion(q, wObj) {
     });
 }
 
-/* ================= 2 + 3 동시/연속 키로 AI 튜터 즉시 열기 ================= */
-var _ka2 = { a: 0, n2: 0 };
-document.addEventListener('keydown', function (ev) {
-  /* 답을 적는 중(입력창)에는 단축키가 발동하지 않게 해요 */
-  var _tag = ((ev.target && ev.target.tagName) || '').toLowerCase();
-  if (_tag === 'input' || _tag === 'textarea' || (ev.target && ev.target.isContentEditable)) return;
-  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  var kk = String(ev.key || '').toLowerCase();
-  if (kk === 'a' || kk === 'ㅁ' || kk === '2') {
-    var now = Date.now();
-    if (kk === '2') _ka2.n2 = now;
-    else _ka2.a = now;
-    if (Math.abs(_ka2.a - _ka2.n2) <= 500) {
-      ev.preventDefault();
-      _ka2.a = 0; _ka2.n2 = 0;
-      if (document.getElementById('ai-sheet-bg')) { closeAiTutor(); if (UI.screen === 'tipQuiz') setTimeout(tqFocusInput, 30); return; }
-      if (document.getElementById('ai-sheet-bg')) return;
-      var curW = null;
-      if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
-        var en = tqEntry(TIPQ.cur);
-        curW = { w: TIPQ.cur.w, pos: en.pos || TIPQ.cur.pos, mean: en.mean || TIPQ.cur.x, assoc: en.assoc || TIPQ.cur.raw };
-      }
-      openAiTutor(curW);
+/* ================= A + 2 동시 키로 AI 튜터 열기/닫기 (토글) =================
+ * 빈칸 입력창·AI 질문 입력창에 포커스가 있어도 동작해요.
+ * 입력창 안에서는 A를 누른 채 2를 누르는 동시 입력(chord)만 받아서,
+ * 답을 적다가 ㅁ 다음에 2를 치는 경우와 헷갈리지 않게 해요.
+ * 입력창 밖에서는 A 다음 2 연속 입력도 받아요. */
+var _ka2 = { a: 0, n2: 0, downA: false, down2: false };
+function _ka2IsA(ev) { return ev.code === 'KeyA' || String(ev.key || '').toLowerCase() === 'a' || ev.key === 'ㅁ'; }
+function _ka2Is2(ev) { return ev.code === 'Digit2' || ev.code === 'Numpad2' || ev.key === '2' || ev.key === '@'; }
+function _ka2Toggle(ev) {
+  ev.preventDefault();
+  if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+  if (ev.stopPropagation) ev.stopPropagation();
+  _ka2.a = 0; _ka2.n2 = 0;
+  /* 먼저 눌린 A(ㅁ)/2가 입력창에 찍혔으면 지워요 */
+  var t = ev.target;
+  if (t && t.tagName && t.tagName.toLowerCase() === 'input' && typeof t.value === 'string') {
+    var pos = (typeof t.selectionStart === 'number') ? t.selectionStart : t.value.length;
+    if (pos > 0 && /[aAㅁ2]/.test(t.value.charAt(pos - 1))) {
+      t.value = t.value.slice(0, pos - 1) + t.value.slice(pos);
+      try { t.setSelectionRange(pos - 1, pos - 1); } catch (e) {}
     }
+    if (t.blur) { try { t.blur(); } catch (e) {} }
   }
+  if (document.getElementById('ai-sheet-bg')) {
+    closeAiTutor();
+    if (UI.screen === 'tipQuiz') setTimeout(tqFocusInput, 30);
+    return;
+  }
+  var curW = null;
+  if (UI.screen === 'tipQuiz' && TIPQ && TIPQ.cur) {
+    var en = tqEntry(TIPQ.cur);
+    curW = { w: TIPQ.cur.w, pos: en.pos || TIPQ.cur.pos, mean: en.mean || TIPQ.cur.x, assoc: en.assoc || TIPQ.cur.raw };
+  } else if (typeof assocAnyEntry === 'function') {
+    var en2 = assocAnyEntry();
+    if (en2) curW = { w: en2.w, pos: en2.pos || '', mean: en2.mean || '', assoc: en2.assoc || en2.tip || '' };
+  }
+  openAiTutor(curW);
+}
+document.addEventListener('keydown', function (ev) {
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  var isA = _ka2IsA(ev), is2 = _ka2Is2(ev);
+  if (!isA && !is2) return;
+  var tag = ((ev.target && ev.target.tagName) || '').toLowerCase();
+  var typing = tag === 'input' || tag === 'textarea' || (ev.target && ev.target.isContentEditable);
+  if (ev.repeat) {
+    if (isA) _ka2.downA = true;
+    if (is2) _ka2.down2 = true;
+    return;
+  }
+  var now = Date.now();
+  if (isA) {
+    var chordA = _ka2.down2;
+    _ka2.downA = true; _ka2.a = now;
+    if (chordA) { _ka2Toggle(ev); return; }
+  }
+  if (is2) {
+    var chord2 = _ka2.downA;
+    _ka2.down2 = true; _ka2.n2 = now;
+    if (chord2) { _ka2Toggle(ev); return; }
+  }
+  if (!typing && _ka2.a && _ka2.n2 && Math.abs(_ka2.a - _ka2.n2) <= 500) _ka2Toggle(ev);
 }, true);
-
+document.addEventListener('keyup', function (ev) {
+  if (_ka2IsA(ev)) _ka2.downA = false;
+  if (_ka2Is2(ev)) _ka2.down2 = false;
+}, true);
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('blur', function () { _ka2.downA = false; _ka2.down2 = false; });
+}
 
 
 /* ===== 편입 문법 마스터 (단어장 내부 SPA 통합) ===== */
