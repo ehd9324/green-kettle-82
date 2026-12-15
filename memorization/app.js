@@ -845,8 +845,13 @@ function pullCloudSync(cb) {
 /* ---------- '완전 외움 · 제외' (다시 내지 않을 단어) ---------- */
 function isKnown(key) { return !!(state.known && state.known[key]); }
 function markKnown(key, now) {
+  key = String(key == null ? '' : key).toLowerCase();
   if (!state.known) state.known = {};
   state.known[key] = (now || new Date()).toISOString();
+  /* ✅ 안다는 한 칸에만 모여요 — ★ 보관함·📕 모르는 단어에 남아 있던 같은 단어는 같이 빼요.
+   * (★ 목록의 '✅ 안다로 빼기'와 같은 규칙 · 홈 개수가 같은 단어를 두 번 세지 않게) */
+  if (state.star && state.star[key]) delete state.star[key];
+  if (state.unknownBox && state.unknownBox[key]) delete state.unknownBox[key];
   /* 오늘 목표 게이지에도 잡히게 (오늘 처음 본 단어로 기록) */
   try {
     if (!state.fcSeen) state.fcSeen = {};
@@ -896,7 +901,11 @@ function addUnknownBox(key) {
   key = String(key == null ? '' : key).toLowerCase();
   if (!BY_WORD[key]) return false;
   var m = unknownBoxStore();
-  if (!m[key]) { m[key] = new Date().toISOString(); saveState(state); }
+  var changed = false;
+  if (!m[key]) { m[key] = new Date().toISOString(); changed = true; }
+  /* 📕 모른다도 한 칸에만 — ✅ 아는 단어에 있던 단어는 아는 단어 칸에서 빼요 */
+  if (state.known && state.known[key]) { delete state.known[key]; changed = true; }
+  if (changed) saveState(state);
   return true;
 }
 function removeUnknownBox(key) {
@@ -943,6 +952,8 @@ function refreshStarButtons() {
   });
   var hc = el('star-count');
   if (hc) hc.textContent = String(n);
+  /* 하단 바의 '안 외움' 버튼 글자·활성 표시도 같은 상태를 따라가요 */
+  if (typeof syncStarRate === 'function') syncStarRate();
 }
 function starToggleHtml(key, variant) {
   key = String(key || '').toLowerCase();
@@ -1217,22 +1228,129 @@ function clearActionBar() {
   if (document.body) {
     document.body.classList.remove('has-bar');
     document.body.classList.remove('cardview');
+    try { document.body.style.removeProperty('--bar-h'); } catch (e) {}
   }
   /* 화면을 바꿀 때는 항상 맨 위에서 시작해요 */
   try { window.scrollTo(0, 0); } catch (e) {}
 }
-function showActionBar(label, fn) {
+/* 하단 바가 실제로 차지한 높이만큼 본문 아래를 비워요 —
+ * 한 줄(안 외움·완전 외움만)일 때와 두 줄(다음 버튼까지)일 때 모두 마지막 줄이 안 가리게. */
+function fitBarSpace() {
+  var bar = el('actionbar');
+  var h = 0;
+  try { h = Math.round(bar ? (bar.getBoundingClientRect().height || 0) : 0); } catch (e) { h = 0; }
+  try {
+    if (h > 40) document.body.style.setProperty('--bar-h', h + 'px');
+    else document.body.style.removeProperty('--bar-h');
+  } catch (e) {}
+}
+
+/* ---------- 하단 바의 '📕 안 외움(모른다) · ✅ 완전 외움(안다)' ----------
+ * 해설을 보려고 화면을 내려도 다음 버튼과 함께 손 닿는 곳에 늘 붙어 있게 해요.
+ * 위에 있는 0(안 외움 담기)·9(완전 외움)와 같은 저장칸을 써요 —
+ *   안 외움 = ★ 안 외워지는 단어(state.star) · 완전 외움 = ✅ 아는 단어(state.known).
+ */
+function barRateKey(o) {
+  if (o && typeof o.key === 'function') return o.key();
+  if (o && o.key) return String(o.key).toLowerCase();
+  return currentStarKey();
+}
+function barRateHtml(o) {
+  var key = barRateKey(o);
+  var on = !!(key && isStarred(key));
+  return '<div class="rate bar-rate">'
+    + '<button class="r-no" type="button" id="bar-unknown" aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + '<span>📕 안 외움</span><span class="rk">' + (on ? '담김 · 빼기' : '모른다 · 0') + '</span></button>'
+    + '<button class="r-yes" type="button" id="bar-known">'
+    + '<span>✅ 완전 외움</span><span class="rk">안다 · 9</span></button>'
+    + '</div>';
+}
+/* ★ 상태가 바뀌면(위의 ☆ 버튼·0번 키·하단 버튼 어느 쪽이든) 하단 버튼 글자도 같이 맞춰요 */
+function syncStarRate() {
+  var b = el('bar-unknown');
+  if (!b) return;
+  var key = currentStarKey();
+  var on = !!(key && isStarred(key));
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  var rk = b.querySelector('.rk');
+  if (rk) rk.textContent = on ? '담김 · 빼기' : '모른다 · 0';
+}
+/* 하단 '📕 안 외움(모른다)' — ★ 보관함에 담고 다음 단어로.
+ * 이미 담긴 단어면 담기를 풀고 카드에 머무르는 토글(0번 키와 같음). */
+function barRateUnknown(o) {
+  var key = barRateKey(o);
+  if (!key || !BY_WORD[key]) return;
+  var entry = BY_WORD[key];
+  if (isStarred(key)) {
+    toggleStar(key);
+    toast('★ 보관함에서 뺐어요 · ' + entry.w);
+    syncStarRate();
+    return;
+  }
+  /* ✅ 아는 단어에 있던 단어를 '모른다'로 되돌리면 아는 단어 칸에서는 빼요 */
+  if (isKnown(key)) unmarkKnown(key);
+  toggleStar(key);
+  var go = (o && typeof o.next === 'function') ? o.next : UI.nextFn;
+  toastUndo('<b>📕 안 외우는 단어로 담았어요</b> · ' + esc(entry.w), '되돌리기', function () {
+    toggleStar(key);
+    toast('★ 보관함에서 뺐어요 · ' + entry.w);
+  }, 3000);
+  if (typeof go === 'function') {
+    if (UI.screen === 'quiz') UI.answered = true;   /* 완전 외움(9)·제외와 같이 '본 문제'로 세요 */
+    go();
+  } else syncStarRate();
+}
+/* 하단 '✅ 완전 외움(안다)' — 위의 9·제외 버튼과 같은 일을 해요 (✅ 아는 단어로 빼고 다음 단어로) */
+function barRateKnown(o) {
+  if (o && typeof o.known === 'function') { o.known(); return; }
+  var key = barRateKey(o);
+  if (!key || !BY_WORD[key]) return;
+  if (isKnown(key)) { toast('이미 완전 외움으로 뺀 단어예요 · ' + BY_WORD[key].w); return; }
+  if (UI.screen === 'quiz') quizSkipKnown();
+  else skipAsKnown();
+}
+function bindBarRate(o) {
+  var un = el('bar-unknown');
+  var kn = el('bar-known');
+  var wrap = function (fn) {
+    return function (ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (ev && ev.preventDefault) ev.preventDefault();
+      fn();
+    };
+  };
+  if (un) un.addEventListener('click', wrap(function () { barRateUnknown(o); }));
+  if (kn) kn.addEventListener('click', wrap(function () { barRateKnown(o); }));
+  syncStarRate();
+}
+
+function showActionBar(label, fn, opts) {
+  opts = opts || {};
   clearActionBar();
   var bar = document.createElement('div');
-  bar.className = 'actionbar';
+  bar.className = 'actionbar' + (opts.rate ? ' bar-with-rate' : '') + (label ? '' : ' bar-slim');
   bar.id = 'actionbar';
-  bar.innerHTML = '<div class="inner"><button class="cta" type="button" id="action-next">' + label + '</button>'
-    + '<p class="kbd-hint bar-hint"><kbd>Space</kbd> / <kbd>Enter</kbd> 다음</p></div>';
+  var rateHtml = opts.rate ? barRateHtml(opts.rate) : '';
+  var ctaHtml = label ? '<button class="cta" type="button" id="action-next">' + label + '</button>' : '';
+  var hint = opts.hint || (label ? '<kbd>Space</kbd> / <kbd>Enter</kbd> 다음' : '');
+  bar.innerHTML = '<div class="inner">' + rateHtml + ctaHtml
+    + (hint ? '<p class="kbd-hint bar-hint">' + hint + '</p>' : '') + '</div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   var btn = el('action-next');
   if (btn) btn.addEventListener('click', fn);
-  UI.nextFn = fn;
+  UI.nextFn = label ? fn : null;
+  if (opts.rate) bindBarRate(opts.rate);
+  fitBarSpace();
+}
+
+/* 채점 뒤에 뜨는 하단 바 — '다음'과 함께 안 외움·완전 외움도 손 닿는 곳에 */
+var RATE_HINT_DONE = '<kbd>Space</kbd> / <kbd>Enter</kbd> 다음 · <kbd>0</kbd> 안 외움 · <kbd>9</kbd> 안다';
+function showCardDoneBar() {
+  showActionBar('다음 →', advanceCard, { rate: { next: advanceCard }, hint: RATE_HINT_DONE });
+}
+function showQuizDoneBar() {
+  showActionBar('다음 →', quizNext, { rate: { next: quizNext }, hint: RATE_HINT_DONE });
 }
 /* 채점 피드백이 화면 아래로 밀려 있을 때 보이게 끌어 와요 (해설이 길어도 바로 보이게) */
 function revealFeedback() {
@@ -4345,6 +4463,13 @@ function renderQuizCard() {
     var kb2 = el('quiz-known');
     if (kb2) kb2.addEventListener('click', quizSkipKnown);
   }
+  /* 채점 전에도 하단에서 바로 안다·모른다 (해설을 보려 내려가도 손 닿게) */
+  if (!idiomQ) {
+    showActionBar('', null, {
+      rate: { next: quizNext },
+      hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
+    });
+  }
 }
 
 /* 정답 확인 뒤 해설 */
@@ -4439,7 +4564,7 @@ function quizAnswer(i) {
     quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : ''));
   revealFeedback();
   quizDisableControls();
-  showActionBar('다음 →', quizNext);
+  showQuizDoneBar();
 }
 
 function quizUnknown() {
@@ -4460,7 +4585,7 @@ function quizUnknown() {
   fb.innerHTML = feedbackPanel(false, '괜찮아요', answerHtml, quizExplain(q, null));
   revealFeedback();
   quizDisableControls();
-  showActionBar('다음 →', quizNext);
+  showQuizDoneBar();
 }
 
 function quizDisableControls() {
@@ -4542,7 +4667,7 @@ function quizSubmitTyped(dontKnow) {
     body + (ok ? exampleBlockHtml(entry) : ''));
   revealFeedback();
   quizDisableControls();
-  showActionBar('다음 →', quizNext);
+  showQuizDoneBar();
 }
 
 function quizSkipKnown() {
@@ -4979,6 +5104,14 @@ function renderCard() {
     el('check').addEventListener('click', function () { submitTyped(false); });
     el('dontknow').addEventListener('click', function () { submitTyped(true); });
   }
+  /* 답을 적기 전에도 하단에서 바로 안다·모른다 — 해설을 보려고 내려가도 손 닿는 곳에 있어요.
+   * (채점 전에는 '다음'이 없으니 두 버튼만 한 줄로) */
+  if (BY_WORD[key]) {
+    showActionBar('', null, {
+      rate: { key: key, next: advanceCard },
+      hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
+    });
+  }
 }
 
 var _advancing = false;
@@ -5051,7 +5184,7 @@ function submitTyped(dontKnow) {
   var dkBtn = el('dontknow'); if (dkBtn) dkBtn.disabled = true;
   var knBtn = el('known'); if (knBtn) knBtn.disabled = true;
   if (input) input.disabled = true;
-  showActionBar('다음 →', advanceCard);
+  showCardDoneBar();
 }
 
 function answerMc(i, btn) {
@@ -5098,7 +5231,7 @@ function answerMc(i, btn) {
   }
   saveState(state);
   disableCardButtons();
-  showActionBar('다음 →', advanceCard);
+  showCardDoneBar();
 }
 
 /* 객과식에서 모르겠어요('.' 키): 오답 처리하고 정답·해설을 보여 줘요 */
@@ -5126,7 +5259,7 @@ function answerMcUnknown() {
   addWrong(key);
   saveState(state);
   disableCardButtons();
-  showActionBar('다음 →', advanceCard);
+  showCardDoneBar();
 }
 
 function disableCardButtons() {
