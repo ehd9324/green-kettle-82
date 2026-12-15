@@ -845,13 +845,8 @@ function pullCloudSync(cb) {
 /* ---------- '완전 외움 · 제외' (다시 내지 않을 단어) ---------- */
 function isKnown(key) { return !!(state.known && state.known[key]); }
 function markKnown(key, now) {
-  key = String(key == null ? '' : key).toLowerCase();
   if (!state.known) state.known = {};
   state.known[key] = (now || new Date()).toISOString();
-  /* ✅ 안다는 한 칸에만 모여요 — ★ 보관함·📕 모르는 단어에 남아 있던 같은 단어는 같이 빼요.
-   * (★ 목록의 '✅ 안다로 빼기'와 같은 규칙 · 홈 개수가 같은 단어를 두 번 세지 않게) */
-  if (state.star && state.star[key]) delete state.star[key];
-  if (state.unknownBox && state.unknownBox[key]) delete state.unknownBox[key];
   /* 오늘 목표 게이지에도 잡히게 (오늘 처음 본 단어로 기록) */
   try {
     if (!state.fcSeen) state.fcSeen = {};
@@ -901,11 +896,7 @@ function addUnknownBox(key) {
   key = String(key == null ? '' : key).toLowerCase();
   if (!BY_WORD[key]) return false;
   var m = unknownBoxStore();
-  var changed = false;
-  if (!m[key]) { m[key] = new Date().toISOString(); changed = true; }
-  /* 📕 모른다도 한 칸에만 — ✅ 아는 단어에 있던 단어는 아는 단어 칸에서 빼요 */
-  if (state.known && state.known[key]) { delete state.known[key]; changed = true; }
-  if (changed) saveState(state);
+  if (!m[key]) { m[key] = new Date().toISOString(); saveState(state); }
   return true;
 }
 function removeUnknownBox(key) {
@@ -952,8 +943,6 @@ function refreshStarButtons() {
   });
   var hc = el('star-count');
   if (hc) hc.textContent = String(n);
-  /* 하단 바의 '안 외움' 버튼 글자·활성 표시도 같은 상태를 따라가요 */
-  if (typeof syncStarRate === 'function') syncStarRate();
 }
 function starToggleHtml(key, variant) {
   key = String(key || '').toLowerCase();
@@ -1228,129 +1217,22 @@ function clearActionBar() {
   if (document.body) {
     document.body.classList.remove('has-bar');
     document.body.classList.remove('cardview');
-    try { document.body.style.removeProperty('--bar-h'); } catch (e) {}
   }
   /* 화면을 바꿀 때는 항상 맨 위에서 시작해요 */
   try { window.scrollTo(0, 0); } catch (e) {}
 }
-/* 하단 바가 실제로 차지한 높이만큼 본문 아래를 비워요 —
- * 한 줄(안 외움·완전 외움만)일 때와 두 줄(다음 버튼까지)일 때 모두 마지막 줄이 안 가리게. */
-function fitBarSpace() {
-  var bar = el('actionbar');
-  var h = 0;
-  try { h = Math.round(bar ? (bar.getBoundingClientRect().height || 0) : 0); } catch (e) { h = 0; }
-  try {
-    if (h > 40) document.body.style.setProperty('--bar-h', h + 'px');
-    else document.body.style.removeProperty('--bar-h');
-  } catch (e) {}
-}
-
-/* ---------- 하단 바의 '📕 안 외움(모른다) · ✅ 완전 외움(안다)' ----------
- * 해설을 보려고 화면을 내려도 다음 버튼과 함께 손 닿는 곳에 늘 붙어 있게 해요.
- * 위에 있는 0(안 외움 담기)·9(완전 외움)와 같은 저장칸을 써요 —
- *   안 외움 = ★ 안 외워지는 단어(state.star) · 완전 외움 = ✅ 아는 단어(state.known).
- */
-function barRateKey(o) {
-  if (o && typeof o.key === 'function') return o.key();
-  if (o && o.key) return String(o.key).toLowerCase();
-  return currentStarKey();
-}
-function barRateHtml(o) {
-  var key = barRateKey(o);
-  var on = !!(key && isStarred(key));
-  return '<div class="rate bar-rate">'
-    + '<button class="r-no" type="button" id="bar-unknown" aria-pressed="' + (on ? 'true' : 'false') + '">'
-    + '<span>📕 안 외움</span><span class="rk">' + (on ? '담김 · 빼기' : '모른다 · 0') + '</span></button>'
-    + '<button class="r-yes" type="button" id="bar-known">'
-    + '<span>✅ 완전 외움</span><span class="rk">안다 · 9</span></button>'
-    + '</div>';
-}
-/* ★ 상태가 바뀌면(위의 ☆ 버튼·0번 키·하단 버튼 어느 쪽이든) 하단 버튼 글자도 같이 맞춰요 */
-function syncStarRate() {
-  var b = el('bar-unknown');
-  if (!b) return;
-  var key = currentStarKey();
-  var on = !!(key && isStarred(key));
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  var rk = b.querySelector('.rk');
-  if (rk) rk.textContent = on ? '담김 · 빼기' : '모른다 · 0';
-}
-/* 하단 '📕 안 외움(모른다)' — ★ 보관함에 담고 다음 단어로.
- * 이미 담긴 단어면 담기를 풀고 카드에 머무르는 토글(0번 키와 같음). */
-function barRateUnknown(o) {
-  var key = barRateKey(o);
-  if (!key || !BY_WORD[key]) return;
-  var entry = BY_WORD[key];
-  if (isStarred(key)) {
-    toggleStar(key);
-    toast('★ 보관함에서 뺐어요 · ' + entry.w);
-    syncStarRate();
-    return;
-  }
-  /* ✅ 아는 단어에 있던 단어를 '모른다'로 되돌리면 아는 단어 칸에서는 빼요 */
-  if (isKnown(key)) unmarkKnown(key);
-  toggleStar(key);
-  var go = (o && typeof o.next === 'function') ? o.next : UI.nextFn;
-  toastUndo('<b>📕 안 외우는 단어로 담았어요</b> · ' + esc(entry.w), '되돌리기', function () {
-    toggleStar(key);
-    toast('★ 보관함에서 뺐어요 · ' + entry.w);
-  }, 3000);
-  if (typeof go === 'function') {
-    if (UI.screen === 'quiz') UI.answered = true;   /* 완전 외움(9)·제외와 같이 '본 문제'로 세요 */
-    go();
-  } else syncStarRate();
-}
-/* 하단 '✅ 완전 외움(안다)' — 위의 9·제외 버튼과 같은 일을 해요 (✅ 아는 단어로 빼고 다음 단어로) */
-function barRateKnown(o) {
-  if (o && typeof o.known === 'function') { o.known(); return; }
-  var key = barRateKey(o);
-  if (!key || !BY_WORD[key]) return;
-  if (isKnown(key)) { toast('이미 완전 외움으로 뺀 단어예요 · ' + BY_WORD[key].w); return; }
-  if (UI.screen === 'quiz') quizSkipKnown();
-  else skipAsKnown();
-}
-function bindBarRate(o) {
-  var un = el('bar-unknown');
-  var kn = el('bar-known');
-  var wrap = function (fn) {
-    return function (ev) {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      if (ev && ev.preventDefault) ev.preventDefault();
-      fn();
-    };
-  };
-  if (un) un.addEventListener('click', wrap(function () { barRateUnknown(o); }));
-  if (kn) kn.addEventListener('click', wrap(function () { barRateKnown(o); }));
-  syncStarRate();
-}
-
-function showActionBar(label, fn, opts) {
-  opts = opts || {};
+function showActionBar(label, fn) {
   clearActionBar();
   var bar = document.createElement('div');
-  bar.className = 'actionbar' + (opts.rate ? ' bar-with-rate' : '') + (label ? '' : ' bar-slim');
+  bar.className = 'actionbar';
   bar.id = 'actionbar';
-  var rateHtml = opts.rate ? barRateHtml(opts.rate) : '';
-  var ctaHtml = label ? '<button class="cta" type="button" id="action-next">' + label + '</button>' : '';
-  var hint = opts.hint || (label ? '<kbd>Space</kbd> / <kbd>Enter</kbd> 다음' : '');
-  bar.innerHTML = '<div class="inner">' + rateHtml + ctaHtml
-    + (hint ? '<p class="kbd-hint bar-hint">' + hint + '</p>' : '') + '</div>';
+  bar.innerHTML = '<div class="inner"><button class="cta" type="button" id="action-next">' + label + '</button>'
+    + '<p class="kbd-hint bar-hint"><kbd>Space</kbd> / <kbd>Enter</kbd> 다음</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   var btn = el('action-next');
   if (btn) btn.addEventListener('click', fn);
-  UI.nextFn = label ? fn : null;
-  if (opts.rate) bindBarRate(opts.rate);
-  fitBarSpace();
-}
-
-/* 채점 뒤에 뜨는 하단 바 — '다음'과 함께 안 외움·완전 외움도 손 닿는 곳에 */
-var RATE_HINT_DONE = '<kbd>Space</kbd> / <kbd>Enter</kbd> 다음 · <kbd>0</kbd> 안 외움 · <kbd>9</kbd> 안다';
-function showCardDoneBar() {
-  showActionBar('다음 →', advanceCard, { rate: { next: advanceCard }, hint: RATE_HINT_DONE });
-}
-function showQuizDoneBar() {
-  showActionBar('다음 →', quizNext, { rate: { next: quizNext }, hint: RATE_HINT_DONE });
+  UI.nextFn = fn;
 }
 /* 채점 피드백이 화면 아래로 밀려 있을 때 보이게 끌어 와요 (해설이 길어도 바로 보이게) */
 function revealFeedback() {
@@ -1480,146 +1362,36 @@ function ttsSupported() {
   try { return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function'; }
   catch (e) { return false; }
 }
-/* 음성 목록은 안드로이드 WebView(APK)에서 앱을 켠 직후엔 비어 있어요(getVoices() → []).
- * voiceschanged가 늦게 와서 목록이 채워지므로, 채워지는 대로 골라 두고 계속 그 음성을 써요.
- * (예전엔 매번 getVoices()를 그때그때 불러 처음엔 늘 voice=null 로 말했어요.) */
-var TTS = {
-  en: null, ko: null, primed: false,
-  gesture: false,   /* 사용자가 한 번이라도 직접 눌렀는지 — WebView는 그 전 speak()를 막아요 */
-  unlocked: false, warned: false, seq: 0, pending: '',
-  last: { text: '', at: 0 }
-};
-var TTS_GAP = 60;   /* cancel() 직후 speak()가 WebView에서 먹히지 않아 잠깐 띄워요 */
-function ttsPick(list, kind) {
-  var i, a = list || [];
-  if (kind === 'ko') {
-    for (i = 0; i < a.length; i++) { if (/^ko[-_]KR$/i.test(a[i].lang)) return a[i]; }
-    for (i = 0; i < a.length; i++) { if (/^ko/i.test(a[i].lang)) return a[i]; }
-    return null;
-  }
-  for (i = 0; i < a.length; i++) { if (/^en[-_]US$/i.test(a[i].lang)) return a[i]; }
-  for (i = 0; i < a.length; i++) { if (/^en[-_]GB$/i.test(a[i].lang)) return a[i]; }
-  for (i = 0; i < a.length; i++) { if (/^en/i.test(a[i].lang)) return a[i]; }
-  return null;
-}
-function ttsRefreshVoices() {
-  if (!ttsSupported()) return;
+function pickEnVoice() {
   try {
     var vs = window.speechSynthesis.getVoices() || [];
-    if (!vs.length) return;
-    var en = ttsPick(vs, 'en'), ko = ttsPick(vs, 'ko');
-    if (en) TTS.en = en;
-    if (ko) TTS.ko = ko;
+    var i;
+    for (i = 0; i < vs.length; i++) { if (/^en[-_]US$/i.test(vs[i].lang)) return vs[i]; }
+    for (i = 0; i < vs.length; i++) { if (/^en[-_]GB$/i.test(vs[i].lang)) return vs[i]; }
+    for (i = 0; i < vs.length; i++) { if (/^en/i.test(vs[i].lang)) return vs[i]; }
   } catch (e) {}
-}
-function pickEnVoice() {
-  if (!TTS.en) ttsRefreshVoices();
-  return TTS.en;
-}
-/* 부팅 때 한 번: voiceschanged + 늦게 채워지는 목록을 몇 번 더 확인해요 */
-function ttsPrime() {
-  if (!ttsSupported() || TTS.primed) return;
-  TTS.primed = true;
-  try {
-    var syn = window.speechSynthesis;
-    if (typeof syn.addEventListener === 'function') syn.addEventListener('voiceschanged', ttsRefreshVoices);
-    else syn.onvoiceschanged = ttsRefreshVoices;
-  } catch (e) {}
-  ttsRefreshVoices();
-  [150, 500, 1200, 2500, 5000].forEach(function (ms) { setTimeout(ttsRefreshVoices, ms); });
-}
-/* 발음 오류는 조용히 넘어가면 원인을 알 수 없어서, 처음 한 번만 안내해요 */
-function ttsWarnOnce(err) {
-  if (TTS.warned) return;
-  TTS.warned = true;
-  toast(err === 'not-allowed'
-    ? '🔈 발음이 막혔어요 — 화면을 한 번 누른 뒤 다시 들려 주세요'
-    : '🔈 발음 엔진을 못 찾았어요 — 폰 설정에서 음성 서비스(Google TTS)와 영어 음성을 켜 주세요');
-}
-function ttsOnError(ev) {
-  var err = (ev && ev.error) || '';
-  if (err === 'not-allowed' || err === 'audio-busy' || err === 'synthesis-failed'
-      || err === 'language-unavailable' || err === 'voice-unavailable') ttsWarnOnce(err);
-}
-/* 첫 터치에서 무음 발화를 한 번 재생해 WebView의 오디오·TTS 잠금을 열어 둬요.
- * cancel()을 곧바로 붙이면 WebView가 그 뒤 speak()까지 삼키는 일이 있어 부르지 않아요. */
-function ttsUnlock() {
-  if (TTS.unlocked || !ttsSupported()) return;
-  TTS.unlocked = true;
-  try {
-    var u = new window.SpeechSynthesisUtterance(' ');
-    u.lang = 'en-US';
-    u.rate = 1;
-    u.volume = 0;   /* 소리 없이 한 번 */
-    var v = pickEnVoice();
-    if (v) u.voice = v;
-    window.speechSynthesis.speak(u);
-  } catch (e) {}
-  try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) { var c = new AC(); if (c && c.state === 'suspended' && c.resume) c.resume(); }
-  } catch (e) {}
-}
-function ttsOnGesture() {
-  if (TTS.gesture) return;
-  TTS.gesture = true;
-  ttsUnlock();
-  /* 터치 전에 막혀서 못 읽은 자동 발음을 이 순간에 대신 읽어요 */
-  var p = TTS.pending;
-  TTS.pending = '';
-  if (p) { try { speak(p); } catch (e) {} }
-}
-function ttsBindGesture() {
-  if (typeof document === 'undefined' || !document.addEventListener) return;
-  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, ttsOnGesture, true);   /* 캡처 단계 — 화면 버튼 처리보다 먼저 */
-  });
-}
-function ttsFire(seq, u) {
-  if (seq !== TTS.seq) return;   /* 그 사이 다른 발음이 나왔으면 버려요 */
-  try { window.speechSynthesis.speak(u); } catch (e) {}
+  return null;
 }
 function speak(text, btn) {
   if (!ttsSupported() || !text) return;
-  var str = String(text);
-  /* 같은 단어를 첫 터치(잠금 해제)와 버튼 클릭에서 두 번 읽지 않게 */
-  var now = Date.now();
-  if (TTS.last.text === str && now - TTS.last.at < 350) return;
-  TTS.last = { text: str, at: now };
-  TTS.pending = '';
-  var seq = ++TTS.seq;
   try {
     if (btn) {
       btn.classList.add('playing');
       setTimeout(function () { btn.classList.remove('playing'); }, 1200);
     }
-    var syn = window.speechSynthesis;
-    var u = new window.SpeechSynthesisUtterance(str);
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
+    if (window.speechSynthesis.resume) window.speechSynthesis.resume();
+    var u = new window.SpeechSynthesisUtterance(String(text));
     u.lang = 'en-US';
     u.rate = 0.92;
     u.pitch = 1;
-    u.volume = 1;
     var v = pickEnVoice();
     if (v) u.voice = v;
-    var started = false;
-    u.onstart = function () { started = true; };
-    u.onend = function () { if (btn) btn.classList.remove('playing'); };
-    u.onerror = function (ev) { if (btn) btn.classList.remove('playing'); ttsOnError(ev); };
-    /* 안드로이드 WebView는 speak() 바로 앞의 cancel()이 그 speak()까지 취소해요.
-     * 그래서 말하는 중일 때만 끊고, 끊은 경우엔 아주 잠깐 뒤에 말해요. */
-    if (syn.speaking || syn.pending) {
-      try { syn.cancel(); } catch (e) {}
-      setTimeout(function () { ttsFire(seq, u); }, TTS_GAP);
-    } else {
-      ttsFire(seq, u);
+    if (btn) {
+      u.onend = function () { btn.classList.remove('playing'); };
+      u.onerror = function () { btn.classList.remove('playing'); };
     }
-    /* 첫 발화가 WebView에서 조용히 사라지는 경우가 있어, 시작하지 못했으면 한 번만 다시 */
-    setTimeout(function () {
-      if (started || seq !== TTS.seq) return;
-      try {
-        if (!syn.speaking && !syn.pending) { started = true; syn.speak(u); }
-      } catch (e) {}
-    }, 450);
+    window.speechSynthesis.speak(u);
   } catch (e) { if (btn) btn.classList.remove('playing'); }
 }
 function speakBtn(word) {
@@ -1641,6 +1413,23 @@ function bindSpeak(root) {
  * 에러를 던지지 않고 그냥 조용해요 — 첫 터치 뒤부터 자연스럽게 나와요.
  * 뒤집기·다시 그리기에서 같은 카드를 두 번 읽지 않게 '카드 토큰'이 바뀔 때만 읽어요. */
 var _autoSpoke = '';
+/* iOS Safari 음성 잠금 풀기 — 첫 터치 때 조용한 발화로 깨워 둬요 */
+var _ttsUnlocked = false;
+function unlockTts() {
+  if (_ttsUnlocked || !ttsSupported()) return;
+  _ttsUnlocked = true;
+  try {
+    var u = new window.SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    window.speechSynthesis.speak(u);
+    if (window.speechSynthesis.resume) window.speechSynthesis.resume();
+  } catch (e) {}
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', unlockTts, { capture: true });
+  document.addEventListener('touchend', unlockTts, { capture: true });
+  document.addEventListener('keydown', unlockTts, { capture: true });
+}
 function autoSpeakOn() { return state.autoSpeak !== false; }
 function resetAutoSpeak() { _autoSpoke = ''; }
 function autoSpeakOnce(token, text) {
@@ -1648,9 +1437,6 @@ function autoSpeakOnce(token, text) {
   if (!text || !ttsSupported()) return;
   if (token && token === _autoSpoke) return;
   _autoSpoke = token || '';
-  /* 아직 사용자가 아무것도 누르지 않았으면 WebView가 이 발음을 막아요.
-   * 그때는 읽으려던 단어를 담아 두고 첫 터치에서 대신 읽어 줘요. */
-  if (!TTS.gesture) { TTS.pending = String(text); return; }
   try { speak(text); } catch (e) {}
 }
 /* 헤더의 🔊 버튼 — 카드마다 자동 발음 켜기/끄기 */
@@ -1691,8 +1477,13 @@ var LISTEN_ICON = {
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8.6 5.7a1.35 1.35 0 0 1 2.06-1.15l8.3 5.9a1.35 1.35 0 0 1 0 2.3l-8.3 5.9A1.35 1.35 0 0 1 8.6 17.5z"/></svg>'
 };
 function pickKoVoice() {
-  if (!TTS.ko) ttsRefreshVoices();
-  return TTS.ko;
+  try {
+    var vs = window.speechSynthesis.getVoices() || [];
+    var i;
+    for (i = 0; i < vs.length; i++) { if (/^ko[-_]KR$/i.test(vs[i].lang)) return vs[i]; }
+    for (i = 0; i < vs.length; i++) { if (/^ko/i.test(vs[i].lang)) return vs[i]; }
+  } catch (e) {}
+  return null;
 }
 /* '1. 똑바로'처럼 뜻 앞에 붙은 번호는 소리로 읽으면 '일 점 똑바로'가 돼서 떼어요 */
 function listenMeanText(entry) {
@@ -2306,21 +2097,7 @@ function renderHome() {
   else if (doneToday >= 30) html += bannerHtml('🔥', 'info', '오늘 <b>' + doneToday + '단어</b>째 달리는 중! 꾸준히 쌓이고 있어요.');
 
 
-  /* ================= 2. 오늘 공부 (공부 방식 · 답하는 방식) + 실력 확인 ================= */
-  /* v226에서 통째로 사라졌던 '오늘 공부 시작하기' 카드를 복구했어요.
-   * 진도가 0이어도 새 단어로 바로 시작할 수 있고, 공부 방식·답하는 방식을 여기서 바꿔요. */
-  var wantN = state.newPerDay || 700;
-  var capN = Math.min(cappedNewCount(state, wantN), poolStats(state.difficulty).left);
-  html += startCardHtml(due.length, capN);
-
-  /* 실력 확인(진단) — v226에서 홈 진입 버튼이 사라져 20문항 진단에 닿을 수 없었어요 */
-  html += '<section class="card tight">';
-  html += '<p class="card-k">🎯 실력 확인</p>';
-  html += '<p class="note" style="margin:0 0 8px">10 · 20 · 30문항 중에 골라 지금 실력을 재고, 아는 단어는 빼 둘 수 있어요.</p>';
-  html += '<button class="btn-secondary" type="button" data-act="diag">실력 확인 (진단) 시작</button>';
-  html += '</section>';
-
-  /* ================= 3. 1단계: 💡 먼저 외우기 (연상·어원 선행 학습) ================= */
+  /* ================= 2. 1단계: 💡 먼저 외우기 (연상·어원 선행 학습) ================= */
   var preAvail = prePool().length;
   html += preCardHtml(preAvail);
 
@@ -2387,11 +2164,11 @@ function renderHome() {
     html += menuRow('flashcard', '🃏', '심플 암기카드 (전체 · 500개 · 100개 · 랜덤)');
     html += menuRow('home-ai', '🤖', 'AI 편입 튜터에게 질문');
     html += menuRow('clusters', '🔗', '비슷한 단어 묶음 (' + fmt(CLUSTERS.length) + '묶음)');
-    html += menuRow('abquiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
-    html += menuRow('listen', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
+    html += menuRow('cluster-quiz', '🔍', 'A vs B 비교 퀴즈 (동의어·헷갈리는 단어)');
+    html += menuRow('autoplay', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
     if (PREFIXES.length) html += menuRow('prefixes', '🧩', '접두사별 모아 외우기 (' + PREFIXES.length + '개)');
     if (IDIOMS.length) html += menuRow('idioms', '💬', '회화 · 관용표현 (' + IDIOMS.length + '개)');
-    html += menuRow('flag-list', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
+    html += menuRow('marked-words', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
     html += '</div>';
   }
 
@@ -2415,17 +2192,6 @@ function renderHome() {
     html += '<button type="button" data-order="' + o.id + '" aria-pressed="' + (state.order === o.id ? 'true' : 'false') + '">' + o.label + '</button>';
   });
   html += '</div>';
-  html += '</section>';
-
-  /* 진도 백업 · 기기 옮기기 (내보내기/가져오기) — v226에서 버튼이 사라져 함수만 남아 있었어요 */
-  html += '<section class="card tight">';
-  html += '<p class="card-k">📤 진도 내보내기 · 가져오기</p>';
-  html += '<p class="note" style="margin:0 0 8px">기기를 바꿀 때 JSON 파일로 진도를 옮겨요. 내보낸 파일을 카카오톡·메일로 새 폰에 보내 두면 돼요.</p>';
-  html += '<div style="display:flex;gap:8px">';
-  html += '<button class="btn-secondary" type="button" data-act="export" style="flex:1;margin:0">📤 진도 내보내기</button>';
-  html += '<button class="btn-secondary" type="button" data-act="import" style="flex:1;margin:0">📥 진도 가져오기</button>';
-  html += '</div>';
-  html += '<input type="file" id="import-file" accept="application/json,.json" style="display:none">';
   html += '</section>';
 
   el('app').innerHTML = html;
@@ -3071,7 +2837,7 @@ function renderClusterList() {
   el('app').querySelectorAll('[data-cl]').forEach(function (b) {
     b.addEventListener('click', function () { renderClusterCards(b.getAttribute('data-cl')); });
   });
-  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(null, 'cluster'); });
+  el('app').querySelector('[data-act="ab-start"]').addEventListener('click', function () { startABQuiz(); });
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
 }
 
@@ -3105,7 +2871,7 @@ function renderClusterCards(id) {
   var qb = el('app').querySelector('[data-act="clquit"]');
   if (qb) qb.addEventListener('click', renderClusterList);
   var ab = el('app').querySelector('[data-act="ab-one"]');
-  if (ab) ab.addEventListener('click', function () { startABQuiz(id, 'cluster'); });
+  if (ab) ab.addEventListener('click', function () { startABQuiz(id); });
   var last = CLUI.idx + 1 >= list.length;
   clearActionBar();
   var bar = document.createElement('div');
@@ -3177,9 +2943,7 @@ function abPool(onlyId) {
   });
   return qs;
 }
-var AB_FROM = 'home';
-function startABQuiz(onlyId, fromOverride) {
-  AB_FROM = fromOverride || (onlyId ? 'cluster' : 'home');
+function startABQuiz(onlyId) {
   var pool = shuffle(abPool(onlyId));
   if (!pool.length && onlyId) pool = shuffle(abPool(''));   /* 이 묶음에 낼 문제가 없으면 전체에서 */
   if (!pool.length) { toast('낼 수 있는 비교 문제가 없어요'); return; }
@@ -3191,7 +2955,7 @@ function renderABQuestion() {
   if (AB.i >= AB.qs.length) { renderABResult(); return; }
   UI.screen = 'abQuiz'; UI.answered = false; UI.nextFn = null;
   clearActionBar();
-  setBack(AB_FROM === 'cluster' ? renderClusterList : renderHome);
+  setBack(renderClusterList);
   noteNav('abQuiz');
   setDday();
   var q = AB.qs[AB.i];
@@ -3217,7 +2981,7 @@ function renderABQuestion() {
     b.addEventListener('click', function () { answerAB(parseInt(b.getAttribute('data-i'), 10)); });
   });
   var qb = el('app').querySelector('[data-act="abquit"]');
-  if (qb) qb.addEventListener('click', AB_FROM === 'cluster' ? renderClusterList : renderHome);
+  if (qb) qb.addEventListener('click', renderClusterList);
 }
 function answerAB(i) {
   if (!AB || AB.answered || !AB.cur) return;
@@ -3250,7 +3014,7 @@ function renderABResult() {
   if (!AB) { renderClusterList(); return; }
   UI.screen = 'abResult';
   clearActionBar();
-  setBack(AB_FROM === 'cluster' ? renderClusterList : renderHome);
+  setBack(renderClusterList);
   noteNav('abResult');
   setDday();
   var n = AB.qs.length, c = AB.correct;
@@ -3262,7 +3026,7 @@ function renderABResult() {
   html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
   html += '</section>';
   el('app').innerHTML = html;
-  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(null, AB_FROM); });
+  el('app').querySelector('[data-act="ab-again"]').addEventListener('click', function () { startABQuiz(); });
   el('app').querySelector('[data-act="cluster-list"]').addEventListener('click', renderClusterList);
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
   AB = null;
@@ -4463,14 +4227,6 @@ function renderQuizCard() {
     var kb2 = el('quiz-known');
     if (kb2) kb2.addEventListener('click', quizSkipKnown);
   }
-  /* 채점 전에도 하단에서 바로 안다·모른다 (해설을 보려 내려가도 손 닿게) */
-  if (!idiomQ) {
-    showActionBar('', null, {
-      rate: { next: quizNext },
-      hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
-    });
-    document.body.classList.add('cardview');   /* showActionBar가 지운 카드 가운데 정렬을 되돌려요 */
-  }
 }
 
 /* 정답 확인 뒤 해설 */
@@ -4565,7 +4321,7 @@ function quizAnswer(i) {
     quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : ''));
   revealFeedback();
   quizDisableControls();
-  showQuizDoneBar();
+  showActionBar('다음 →', quizNext);
 }
 
 function quizUnknown() {
@@ -4586,7 +4342,7 @@ function quizUnknown() {
   fb.innerHTML = feedbackPanel(false, '괜찮아요', answerHtml, quizExplain(q, null));
   revealFeedback();
   quizDisableControls();
-  showQuizDoneBar();
+  showActionBar('다음 →', quizNext);
 }
 
 function quizDisableControls() {
@@ -4668,7 +4424,7 @@ function quizSubmitTyped(dontKnow) {
     body + (ok ? exampleBlockHtml(entry) : ''));
   revealFeedback();
   quizDisableControls();
-  showQuizDoneBar();
+  showActionBar('다음 →', quizNext);
 }
 
 function quizSkipKnown() {
@@ -5105,15 +4861,6 @@ function renderCard() {
     el('check').addEventListener('click', function () { submitTyped(false); });
     el('dontknow').addEventListener('click', function () { submitTyped(true); });
   }
-  /* 답을 적기 전에도 하단에서 바로 안다·모른다 — 해설을 보려고 내려가도 손 닿는 곳에 있어요.
-   * (채점 전에는 '다음'이 없으니 두 버튼만 한 줄로) */
-  if (BY_WORD[key]) {
-    showActionBar('', null, {
-      rate: { key: key, next: advanceCard },
-      hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
-    });
-    document.body.classList.add('cardview');   /* showActionBar가 지운 카드 가운데 정렬을 되돌려요 */
-  }
 }
 
 var _advancing = false;
@@ -5186,7 +4933,7 @@ function submitTyped(dontKnow) {
   var dkBtn = el('dontknow'); if (dkBtn) dkBtn.disabled = true;
   var knBtn = el('known'); if (knBtn) knBtn.disabled = true;
   if (input) input.disabled = true;
-  showCardDoneBar();
+  showActionBar('다음 →', advanceCard);
 }
 
 function answerMc(i, btn) {
@@ -5233,7 +4980,7 @@ function answerMc(i, btn) {
   }
   saveState(state);
   disableCardButtons();
-  showCardDoneBar();
+  showActionBar('다음 →', advanceCard);
 }
 
 /* 객과식에서 모르겠어요('.' 키): 오답 처리하고 정답·해설을 보여 줘요 */
@@ -5261,7 +5008,7 @@ function answerMcUnknown() {
   addWrong(key);
   saveState(state);
   disableCardButtons();
-  showCardDoneBar();
+  showActionBar('다음 →', advanceCard);
 }
 
 function disableCardButtons() {
@@ -6587,40 +6334,6 @@ function onKeyDown(e) {
       }
     } else if (isAdvanceKey(e)) {
       advanceAnswered(e);
-    }
-    return;
-  }
-
-  /* 🔗 비슷한 단어 묶음 카드: Space/Enter 다음 · ← 이전 (하단 안내와 같게) */
-  if (UI.screen === 'clusterCards') {
-    if (isAdvanceKey(e) || space) {
-      e.preventDefault();
-      if (!e.repeat && UI.nextFn) UI.nextFn();
-      return;
-    }
-    if (k === 'ArrowLeft' || k === 'ArrowUp') {
-      e.preventDefault();
-      if (e.repeat) return;
-      var clPrev = el('cl-prev');
-      if (clPrev && typeof clPrev.click === 'function') clPrev.click();
-      return;
-    }
-    return;
-  }
-
-  /* 🔍 A vs B 비교 퀴즈: 1·2 보기 · Space/Enter 다음 (하단 안내와 같게) */
-  if (UI.screen === 'abQuiz' && AB) {
-    var abq = AB.cur;
-    if (UI.answered || AB.answered) {
-      if (isAdvanceKey(e) || space) advanceAnswered(e);
-      return;
-    }
-    if (!abq) return;
-    if (space) { e.preventDefault(); return; }
-    if (k.length === 1 && k >= '1' && k <= String(abq.opts.length)) {
-      e.preventDefault();
-      if (!e.repeat) answerAB(parseInt(k, 10) - 1);
-      return;
     }
     return;
   }
@@ -8543,7 +8256,7 @@ function tqSaveNow() {
 /* ---- 구간 ---- */
 function tqBuildDefs(total) {
   var d = [
-    { k: 'all', label: '전체', short: '전체', range: [0, total] },
+    { k: 'all', label: '전체', short: '전체', range: [1, total] },
     { k: 'h1868', label: '고빈출 1~1868', short: '1~1868', range: [1, Math.min(1868, total)] },
     { k: 'h2500', label: '고빈출 1~2500', short: '1~2500', range: [1, Math.min(2500, total)] },
     { k: 't2501', label: '2501~6808', short: '2501~6808', range: [2501, total] }
@@ -8684,7 +8397,7 @@ function renderTipQuiz() {
       return;
     }
     el('app').innerHTML = '<section class="card"><p class="card-k">암기팁 빈칸</p>'
-      + '<p class="h2">13,323개 암기팁을 불러오는 중…</p>'
+      + '<p class="h2">11,508개 암기팁을 불러오는 중…</p>'
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
@@ -9812,11 +9525,6 @@ function tqOpenSheet() {
 /* ---------- 시작 ---------- */
 function boot() {
   initTheme();
-  /* 🔊 발음(TTS) 준비: 음성 목록 캐시 + 첫 터치에서 WebView 오디오 잠금 해제 (APK 대응) */
-  ttsPrime();
-  ttsBindGesture();
-  /* ✏️ 문법 필기 복원 — 앱을 다시 켜도 지난번 필기가 그대로 */
-  setTimeout(function () { try { grPenLoad(); } catch (e) {} }, 0);
   var toggle = el('theme-toggle');
   if (toggle) toggle.addEventListener('click', toggleTheme);
   var asBtn = el('autospeak-toggle');
@@ -10191,112 +9899,8 @@ var GR_PEN = {
   width: 2.6,
   strokesByKey: {}, /* key -> [ { tool, color, width, pts:[{x,y}] } ] */
   activePid: null,
-  curStroke: null,
-  order: [],        /* 페이지를 마지막으로 본 순서 — 저장 공간이 모자랄 때 오래된 것부터 정리해요 */
-  loaded: false,
-  warned: false
+  curStroke: null
 };
-/* 필기는 기기에 남겨요 — 예전에는 메모리에만 있어 새로고침·앱 재실행에서 다 사라졌어요.
- * (localStorage 한 개(약 5MB)에 페이지별로 모아 두고, 넘치면 오래 안 본 페이지부터 정리해요.) */
-var GR_PEN_LS = 'memapp.grPen.v1';
-var GR_PEN_MAX_CHARS = 3200000;
-function grPenTouch(k) {
-  var i = GR_PEN.order.indexOf(k);
-  if (i !== -1) GR_PEN.order.splice(i, 1);
-  GR_PEN.order.push(k);
-}
-/* 저장된 획을 읽어도 되는 모양인지 확인해요 (손상된 값·옛 형식이 앱을 막지 않게) */
-function grPenSanitize(data) {
-  var out = {};
-  if (!data || typeof data !== 'object' || Object.prototype.toString.call(data) === '[object Array]') return out;
-  Object.keys(data).forEach(function (k) {
-    if (typeof k !== 'string' || !k || k.length > 60) return;
-    var arr = data[k];
-    if (!arr || Object.prototype.toString.call(arr) !== '[object Array]') return;
-    var strokes = [];
-    for (var i = 0; i < arr.length && strokes.length < 600; i++) {
-      var st = arr[i];
-      if (!st || !st.pts || Object.prototype.toString.call(st.pts) !== '[object Array]') continue;
-      var pts = [];
-      for (var j = 0; j < st.pts.length && pts.length < 1200; j++) {
-        var p = st.pts[j];
-        if (!p || typeof p.x !== 'number' || typeof p.y !== 'number') continue;
-        if (!isFinite(p.x) || !isFinite(p.y)) continue;
-        pts.push({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 });
-      }
-      if (!pts.length) continue;
-      strokes.push({
-        tool: st.tool === 'eraser' ? 'eraser' : 'pen',
-        color: (typeof st.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(st.color)) ? st.color : '#1971c2',
-        width: (typeof st.width === 'number' && isFinite(st.width) && st.width > 0 && st.width < 60) ? st.width : 2.6,
-        pts: pts
-      });
-    }
-    if (strokes.length) out[k] = strokes;
-  });
-  return out;
-}
-function grPenLoad() {
-  if (GR_PEN.loaded) return;
-  GR_PEN.loaded = true;
-  try {
-    var raw = localStorage.getItem(GR_PEN_LS);
-    if (!raw) return;
-    GR_PEN.strokesByKey = grPenSanitize(JSON.parse(raw));
-    GR_PEN.order = Object.keys(GR_PEN.strokesByKey);
-  } catch (e) {
-    /* 깨진 값은 버리고 빈 필기로 시작해요 (앱은 그대로 동작) */
-    GR_PEN.strokesByKey = {};
-    GR_PEN.order = [];
-  }
-}
-/* 오래 안 본 페이지 필기 하나를 지워요 (지금 보고 있는 페이지는 남겨요) */
-function grPenDropOldest() {
-  var cur = grCanvasKey();
-  for (var i = 0; i < GR_PEN.order.length; i++) {
-    var k = GR_PEN.order[i];
-    if (k === cur) continue;
-    delete GR_PEN.strokesByKey[k];
-    GR_PEN.order.splice(i, 1);
-    return true;
-  }
-  return false;
-}
-function grPenSave() {
-  var warn = false;
-  try {
-    var json = JSON.stringify(GR_PEN.strokesByKey);    /* 너무 커지면 저장 한도 전에 오래된 페이지부터 정리해요 */
-    var t = 0;
-    while (json.length > GR_PEN_MAX_CHARS && t++ < 400 && grPenDropOldest()) {
-      json = JSON.stringify(GR_PEN.strokesByKey);
-    }
-    try {
-      localStorage.setItem(GR_PEN_LS, json);
-      return true;
-    } catch (e) {
-      /* 브라우저 몫이 이미 꽉 찼으면 페이지를 더 비우며 한 번 더 시도 */
-      var t2 = 0;
-      while (t2++ < 400 && grPenDropOldest()) {
-        try {
-          localStorage.setItem(GR_PEN_LS, JSON.stringify(GR_PEN.strokesByKey));
-          return true;
-        } catch (e2) {}
-      }
-      warn = true;
-    }
-  } catch (e) { warn = true; }
-  if (warn && !GR_PEN.warned) {
-    GR_PEN.warned = true;
-    toast('필기 저장 공간이 부족해 이번 필기는 저장하지 못했어요');
-  }
-  return false;
-}
-/* 획을 빠르게 여러 번 그을 때 매 획마다 전체를 저장하면 느려져서, 잠깐 모아서 한 번에 저장해요 */
-var _grPenSaveTimer = null;
-function grPenSaveSoon() {
-  if (_grPenSaveTimer) return;
-  _grPenSaveTimer = setTimeout(function () { _grPenSaveTimer = null; grPenSave(); }, 150);
-}
 function grCanvasKey() {
   if (GR_STATE.tab === 'quiz') return 'q:' + GR_STATE.qi;
   if (GR_STATE.tab === 'prep') {
@@ -10307,9 +9911,7 @@ function grCanvasKey() {
 }
 function grGetStrokes() {
   var k = grCanvasKey();
-  grPenLoad();
   if (!GR_PEN.strokesByKey[k]) GR_PEN.strokesByKey[k] = [];
-  grPenTouch(k);
   return GR_PEN.strokesByKey[k];
 }
 function grRedrawCanvas() {
@@ -10406,7 +10008,6 @@ function grSetupCanvas() {
     GR_PEN.activePid = null;
     GR_PEN.curStroke = null;
     try { wrap.releasePointerCapture(e.pointerId); } catch (err) {}
-    grPenSaveSoon();   /* 획을 그으면 기기에 저장 (빠른 연속 필기는 150ms 모아서) */
   }
   wrap.onpointerup = endStroke;
   wrap.onpointercancel = endStroke;
@@ -10416,23 +10017,12 @@ window.grPenColor = function (c) { GR_PEN.tool = 'pen'; GR_PEN.color = c; render
 window.grPenFinger = function () { GR_PEN.fingerDraw = !GR_PEN.fingerDraw; renderGrammar(); };
 window.grPenUndo = function () {
   var list = grGetStrokes();
-  if (list.length) { list.pop(); grRedrawCanvas(); grPenSave(); }
+  if (list.length) { list.pop(); grRedrawCanvas(); }
 };
 window.grPenClear = function () {
-  grPenLoad();
   GR_PEN.strokesByKey[grCanvasKey()] = [];
   grRedrawCanvas();
-  grPenSave();
 };
-/* 앱을 닫거나 다른 앱으로 가기 직전에 남은 필기를 저장해요 */
-if (typeof document !== 'undefined' && document.addEventListener) {
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && _grPenSaveTimer) { clearTimeout(_grPenSaveTimer); _grPenSaveTimer = null; grPenSave(); }
-  });
-  window.addEventListener('pagehide', function () {
-    if (_grPenSaveTimer) { clearTimeout(_grPenSaveTimer); _grPenSaveTimer = null; grPenSave(); }
-  });
-}
 
 window.renderGrammar = function () {
   UI.screen = 'grammar';
@@ -10805,12 +10395,24 @@ window.renderUniInfo = function () {
     nodes = [];
   }
 
+  /* 끊김 방지: 곡을 통째로 받아(블롭) 재생해요 — 재생 도중 네트워크를 다시 타지 않아요.
+   * 다음 곡도 미리 받아 두고, 끝나면 바로 이어 붙여요. */
+  var BGM_URL = {};
+  function bgmLoad(src) {
+    if (BGM_URL[src]) return BGM_URL[src];
+    BGM_URL[src] = fetch(src).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (b) {
+      return URL.createObjectURL(b);
+    }).catch(function () { return src; });
+    return BGM_URL[src];
+  }
   /* iOS는 사용자 제스처로 한 번 재생을 시작한 '그 오디오 요소'만 계속 재생을 허용해요.
-   * 그래서 곡마다 새 Audio를 만들지 않고 요소를 재사용해요(primary). */
+   * 그래서 곡마다 새 Audio를 만들지 않고, 요소 하나를 두고 src만 갈아 끼워요. */
   /* 곡 사이가 끊기지 않게 Web Audio로 미리 디코딩해 두고, 다음 곡을 정확한 시각에 붙여 재생해요.
    * (예전엔 Audio 요소의 src를 갈아 끼워 곡 사이에 버퍼링 같은 공백이 생겼어요.) */
-  var BGM = { buf: {}, gain: null, src: null, timer: null, pre: null, order: [], at: 0, stopAt: 0, seedHour: -1, loading: {},
-    el: null, spare: null, primary: null, nextUrl: '' };
+  var BGM = { buf: {}, gain: null, src: null, timer: null, pre: null, order: [], at: 0, stopAt: 0, seedHour: -1, loading: {} };
 
   function bgmCtx() {
     try { return getCtx(); } catch (e) { return null; }
@@ -10868,8 +10470,6 @@ window.renderUniInfo = function () {
     if (BGM.timer) { clearTimeout(BGM.timer); BGM.timer = null; }
     if (BGM.pre) { clearTimeout(BGM.pre); BGM.pre = null; }
     if (BGM.el) { try { BGM.el.pause(); BGM.el.onended = null; } catch (e) {} }
-    if (BGM.spare && BGM.spare !== BGM.el) { try { BGM.spare.pause(); BGM.spare.onended = null; } catch (e) {} }
-    BGM.nextUrl = '';
     BGM.fail = 0;
     if (BGM.src) {
       try { BGM.src.onended = null; BGM.src.stop(); } catch (e) {}
@@ -10946,31 +10546,13 @@ window.renderUniInfo = function () {
     schedule(first, 0);
   }
 
-  /* 폴백: 오디오 요소 두 개를 번갈아 쓰며 곡을 이어 재생해요 (APK·iOS 공통).
-   *  - 지금 곡은 블롭을 만들지 않고 src를 그대로 걸어요 → 브라우저가 스트리밍으로 바로 틀어요.
-   *    (예전엔 fetch로 곡 전체(블롭)를 받아 준비될 때까지 기다렸고, 곡이 끝났는데 다음 블롭이
-   *     아직이면 그동안 조용해져 '중간 버퍼링'처럼 들렸어요.)
-   *  - 다음 곡은 재생이 시작되자마자 다른 요소에 미리 걸어(preload='auto') 받아 둬요.
-   *  - 곡이 끝나면 그 요소로 바로 바꿔 켜므로 다운로드를 기다리지 않아요.
-   *  - 두 번째 요소가 막히면(iOS는 제스처로 연 요소만 허용) 제스처로 연 요소에
-   *    src를 갈아 끼워 다시 재생해요. */
-  function bgmAudioEl() {
-    var el = new Audio();
-    try {
-      el.preload = 'auto';
-      el.setAttribute('playsinline', '');
-      el.volume = 0.42;
-    } catch (e) {}
-    return el;
-  }
-  function bgmPrimaryEl() {
-    if (!BGM.primary) BGM.primary = bgmAudioEl();
-    return BGM.primary;
-  }
+  /* 폴백: 오디오 요소 하나로 곡을 이어 재생 (Web Audio가 안 되는 기기용) */
   function startHtmlPlaylist(list) {
     stopBgmAudio();
-    var queue = list.slice(), i = 0, lastPlayed = null;
+    var a = bgmPlayerEl();
+    var i = 0, nextBlob = null, lastPlayed = null;
     /* 한 바퀴 돌면 순서를 다시 섞어서 같은 순서로 반복되지 않게 해요 */
+    var queue = list.slice();
     function shuffle(arr) {
       for (var k = arr.length - 1; k > 0; k--) {
         var j = Math.floor(Math.random() * (k + 1));
@@ -10985,53 +10567,43 @@ window.renderUniInfo = function () {
       lastPlayed = v;
       return v;
     }
-    var primary = bgmPrimaryEl();          /* 제스처로 잠금 해제된 요소 */
-    var cur = primary;
-    var spare = (BGM.spare && BGM.spare !== cur) ? BGM.spare : bgmAudioEl();
-    BGM.spare = spare;
-    bgmAudio = cur;
-
-    function setSrc(el, src) {
-      if (el.__bgmSrc === src) return;
-      el.__bgmSrc = src;
-      try { el.src = src; } catch (e) {}
+    bgmAudio = a;
+    function load(u) {
+      return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+        .catch(function () { return u; });
     }
-    function preloadNext() {
-      var nxt = nextSrc();
-      BGM.nextUrl = nxt;
-      try { spare.preload = 'auto'; setSrc(spare, nxt); spare.load(); } catch (e) {}
-    }
-    function onEnded() {
+    function play(u) {
       if (curId === 'off') return;
-      var nxt = BGM.nextUrl || nextSrc();
-      var el = spare;
-      if (!el || el === cur) el = bgmAudioEl();
-      spare = cur;                          /* 방금 끝난 요소가 다음 예비가 돼요 */
-      BGM.spare = spare;
-      try { cur.onended = null; } catch (e) {}
-      playOn(el, nxt);                      /* 미리 받아 둔 요소로 곧바로 전환 */
+      try { a.src = u; } catch (e) {}
+      window.__bgmNow = a;
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function (er) { toast('재생 실패: ' + ((er && er.name) || 'blocked')); });
+      a.onerror = function () { toast('음원 오류 ' + ((a.error && a.error.code) || '?')); };
+      var nx = nextSrc();
+      nextBlob = null;
+      load(nx).then(function (v) { nextBlob = v; });
     }
-    function playOn(el, src) {
+    a.onended = function () {
       if (curId === 'off') return;
-      cur = el; BGM.el = el; bgmAudio = el;
-      window.__bgmNow = el;
-      setSrc(el, src);
-      el.onended = onEnded;
-      el.onerror = function () {
-        toast('음원 오류 ' + ((el.error && el.error.code) || '?'));
-      };
-      var pr = null;
-      try { pr = el.play(); } catch (er) { pr = null; }
-      if (pr && pr.catch) pr.catch(function (er) {
-        if (curId === 'off') return;
-        /* 다른 요소가 막혔으면(iOS) 제스처로 연 요소에 src를 갈아 끼워 다시 */
-        if (el !== primary) { try { el.onended = null; } catch (e) {} playOn(primary, src); return; }
-        toast('재생 실패: ' + ((er && er.name) || 'blocked'));
-      });
-      preloadNext();
-    }
+      if (nextBlob) { play(nextBlob); return; }
+      load(nextSrc()).then(play);
+    };
+    /* 재생이 시작되지 않았으면(자동재생 차단) 안내 */
+    setTimeout(function () {
+      if (curId === 'off') return;
+      if (!a.currentTime && a.paused) { /* 자동재생 차단은 조용히 넘어가요 */ }
+    }, 1200);
     /* 첫 곡은 클릭(사용자 제스처) 안에서 바로 재생해야 모바일이 막지 않아요 */
-    playOn(cur, nextSrc());
+    play(nextSrc());
+  }
+  function bgmPlayerEl() {
+    if (!BGM.el) {
+      BGM.el = new Audio();
+      BGM.el.preload = 'auto';
+      BGM.el.setAttribute('playsinline', '');
+      BGM.el.volume = 0.42;
+    }
+    return BGM.el;
   }
 
   function makeNoiseBuffer(c, seconds, brown) {

@@ -698,13 +698,7 @@
   /* 먼저 외우기 하단 힌트 — 칩 6개가 390px 한 줄에 들어가게 칩 좌우 여백을 살짝 줄여요 */
   .actionbar .bar-hint.prebar-hint kbd { padding: 2px 4px; }
   .bar-hint .nw { white-space: nowrap; }
-  /* 해설을 보려 스크롤을 내려도 '안 외움(모른다)·완전 외움(안다)'이 다음 버튼과 함께 손 닿는 곳에 */
-  .actionbar .bar-rate { margin: 0 0 8px; }
-  .actionbar .bar-rate button { min-height: 46px; }
-  .actionbar .bar-rate button .rk { white-space: nowrap; }
-  .actionbar.bar-slim { padding-top: 10px; }
-  .actionbar.bar-slim .bar-hint { margin-top: 6px; }
-  body.has-bar main { padding-bottom: calc(var(--bar-h, 114px) + 8px); }
+  body.has-bar main { padding-bottom: calc(122px + env(safe-area-inset-bottom, 0px)); }
 
   /* 어려운 단어 안내 */
   .leech {
@@ -1216,6 +1210,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=254"></script>
+<script src="app.js?v=252"></script>
 </body>
 </html>
