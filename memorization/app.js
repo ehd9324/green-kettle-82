@@ -6523,8 +6523,8 @@ function preCoreWords() {
   return out;
 }
 function preCountWanted() {
-  var n = state.preCount;
-  return [100, 300, 500, 700].indexOf(n) === -1 ? 100 : n;
+  var n = state.newPerDay || state.preCount;   /* 하루 목표와 똑같이 맞춰요 */
+  return [100, 300, 500, 700].indexOf(n) === -1 ? 500 : n;
 }
 
 /* 오늘 안다/모른다로 담은 개수 — 값이 ISO 시각이에요. */
