@@ -401,6 +401,7 @@ function bgCount() {
   return n;
 }
 var ORDERS = [
+  { id: 'week', label: '일주일 집중' },
   { id: 'freq', label: '기출 빈출' },
   { id: 'easy-first', label: '쉬운 순서' },
   { id: 'hard-first', label: '고난도부터' },
@@ -440,6 +441,109 @@ function examCount(entry) {
  * 저장값이 없으면(예전 진도) 켜진 것으로 봐요. */
 function examOnly() { return state.examOnly !== false; }
 function hasExamTag(entry) { return examCount(entry) > 0; }
+
+/* ---------- 일주일 집중 우선순위 ----------
+ * 1순위: 기출 3곳 이상 겹침 또는 지원교 2곳 이상 겹침 (핵심어 약 1,100개)
+ * 2순위: 경희·숭실·건국 기출 빈출어
+ * 3순위: 반대 방향 쌍 (반의어가 단어장에 있고 양쪽 다 기출 태그 보유)
+ * 4순위: 나머지 지원교(중앙·국민·인하)·타 대학 기출
+ * 5순위: 김영·학원·top5, 6순위: 그 외
+ * 학교 가중치는 지원 우선순위 경희>숭실>중앙>건국>국민>인하 순이에요.
+ * 진도 키(단어)는 바꾸지 않고 순서·풀 구성만 바꿔요. */
+var TARGET_WEIGHT = { khu: 6, ssu: 5, cau: 4, konkuk: 3, kookmin: 2, inha: 1 };
+function canonSrcSet(entry) {
+  var out = {}, src = (entry && entry.src) || [];
+  for (var i = 0; i < src.length; i++) out[univCanon(src[i])] = 1;
+  return out;
+}
+function targetCount(entry) {
+  var set = canonSrcSet(entry), n = 0;
+  for (var k in TARGET_WEIGHT) if (set[k]) n++;
+  return n;
+}
+function targetWeight(entry) {
+  var set = canonSrcSet(entry), n = 0;
+  for (var k in TARGET_WEIGHT) if (set[k]) n += TARGET_WEIGHT[k];
+  return n;
+}
+function antPartners(entry) {
+  var out = [], ant = (entry && entry.ant) || [];
+  for (var i = 0; i < ant.length; i++) {
+    var w = Array.isArray(ant[i]) ? ant[i][0] : ant[i];
+    var p = (typeof BY_WORD !== 'undefined') ? BY_WORD[String(w || '').toLowerCase()] : null;
+    if (p) out.push(p);
+  }
+  return out;
+}
+function isOppositePairWord(entry) {
+  if (!entry || examCount(entry) < 1) return false;
+  var ps = antPartners(entry);
+  for (var i = 0; i < ps.length; i++) if (examCount(ps[i]) >= 1) return true;
+  return false;
+}
+function weekTier(entry) {
+  if (!entry) return 6;
+  var set = canonSrcSet(entry);
+  if (examCount(entry) >= 3 || targetCount(entry) >= 2) return 1;
+  if (set.khu || set.ssu || set.konkuk) return 2;
+  if (isOppositePairWord(entry)) return 3;
+  if (targetCount(entry) >= 1 || examCount(entry) >= 1) return 4;
+  if (set.kimyoung || set.academy || set.top5) return 5;
+  return 6;
+}
+function weekScore(entry) {
+  var cluster = (typeof CL_BY_WORD !== 'undefined' && entry && CL_BY_WORD[String(entry.w || '').toLowerCase()]) ? 2 : 0;
+  return examCount(entry) * 10 + targetWeight(entry) + cluster + sortZipf(entry);
+}
+function weekCompare(x, y) {
+  var d = weekTier(x) - weekTier(y);
+  if (d) return d;
+  d = weekScore(y) - weekScore(x);
+  if (d) return d;
+  d = sortZipf(y) - sortZipf(x);           /* 같은 등급이면 자주 쓰는(쉬운) 단어 먼저 */
+  if (d) return d;
+  return ((x && x.num) || 0) - ((y && y.num) || 0);
+}
+function isWeekWord(entry) { return weekTier(entry) <= 3; }
+function weekTierStats() {
+  var out = { 1: { total: 0, left: 0 }, 2: { total: 0, left: 0 }, 3: { total: 0, left: 0 } };
+  for (var i = 0; i < WORDS.length; i++) {
+    var w = WORDS[i], t = weekTier(w);
+    if (t > 3) continue;
+    out[t].total++;
+    var k = String(w.w).toLowerCase();
+    if ((state.prog && state.prog[k]) || isKnown(k) || isStarred(k) || isUnknownBoxed(k)) continue;
+    out[t].left++;
+  }
+  return out;
+}
+function weekTodayNew() {
+  var today = todayStr(), n = 0;
+  Object.keys(state.prog || {}).forEach(function (k) {
+    var p = state.prog[k];
+    if (p && p.introduced === today && BY_WORD[k] && isWeekWord(BY_WORD[k])) n++;
+  });
+  return n;
+}
+/* 반대 방향 쌍 목록 (중복 제거, 우선순위 순) */
+function oppositePairs(limit) {
+  var seen = {}, out = [];
+  var sorted = WORDS.slice().sort(weekCompare);
+  for (var i = 0; i < sorted.length && out.length < (limit || 200); i++) {
+    var e = sorted[i];
+    if (!isWeekWord(e)) continue;
+    var ps = antPartners(e);
+    for (var j = 0; j < ps.length; j++) {
+      var a = String(e.w).toLowerCase(), b = String(ps[j].w).toLowerCase();
+      var key = a < b ? a + '|' + b : b + '|' + a;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push([e, ps[j]]);
+      break;
+    }
+  }
+  return out;
+}
 function examWordCount() {
   var n = 0;
   for (var i = 0; i < WORDS.length; i++) { if (hasExamTag(WORDS[i])) n++; }
@@ -479,11 +583,13 @@ function tierMatch(entry, diff) {
   if (!diff || diff === 'all') return true;
   if (diff === 'bg28') return isBgWord(entry);   /* 배경지식 28: 주제 태그가 붙은 단어만 */
   if (diff === 'kimyoung') return isKimyoungWord(entry);
+  if (diff === 'week') return isWeekWord(entry);   /* 일주일 집중: 1~3순위 풀만 */
   return tierOf(entry) === diff;
 }
 function diffLabel(id) {
   if (id === 'bg28') return '배경지식 28';
   if (id === 'kimyoung') return '김영편입 집중';
+  if (id === 'week') return '일주일 집중';
   for (var i = 0; i < DIFFICULTIES.length; i++) { if (DIFFICULTIES[i].id === id) return DIFFICULTIES[i].label; }
   return '전체';
 }
@@ -493,6 +599,7 @@ function diffHint(id) {
   if (id === 'expl') return '철학·과학·의학·시사 개념 및 용어 상세 설명';
   if (id === 'bg28') return '주제 1~26 · 지금 단어장에 있는 배경지식 ' + bgCount() + '단어';
   if (id === 'kimyoung') return '김영편입 모의고사 8회분 실제 출제 전체 어휘';
+  if (id === 'week') return '1순위 기출 겹침 핵심어 → 2순위 경희·숭실·건국 빈출 → 3순위 반대 방향 쌍 순서로 나와요';
   return '모든 단어';
 }
 /* 고른 난이도의 전체/남은(아직 안 본) 단어 수 */
@@ -550,6 +657,16 @@ function saveRecentSoon() {
  * 로 계산해요. */
 function orderWords(list, order) {
   var a = list.slice();
+  if (order === 'week') {
+    return a.sort(function (x, y) {
+      var d = weekTier(x) - weekTier(y);
+      if (d) return d;
+      var sx = isRecentlyShown(String((x && x.w) || '').toLowerCase()) ? 1 : 0;
+      var sy = isRecentlyShown(String((y && y.w) || '').toLowerCase()) ? 1 : 0;
+      if (sx !== sy) return sx - sy;
+      return weekCompare(x, y);
+    });
+  }
   if (order !== 'freq' && order !== 'hard-first' && order !== 'easy-first') return shuffle(a);
   var rk = {}, seen = {};
   a.forEach(function (e) {
@@ -575,6 +692,7 @@ function orderWords(list, order) {
 function inRangeKey(k) {
   var e = BY_WORD[String(k || '').toLowerCase()];
   if (!e) return false;   /* 단어장에 없는(삭제된) 단어는 어느 범위에도 넣지 않아요 */
+  if (state.difficulty === 'week') return true;   /* 밤 복습 큐는 풀 밖 복습까지 전부 */
   return tierMatch(e, state.difficulty);
 }
 
@@ -820,7 +938,7 @@ function loadState() {
           if (!s.subProg[k] || typeof s.subProg[k] !== 'object') s.subProg[k] = {};
         });
         if ([50, 100, 200, 300].indexOf(s.preCount) === -1) s.preCount = 50;
-        if ([100, 300, 500, 700].indexOf(s.newPerDay) === -1) s.newPerDay = 100;
+        if ([100, 150, 300, 500, 700].indexOf(s.newPerDay) === -1) s.newPerDay = 100;
         if (s.difficulty === 'mid') s.difficulty = 'basic';
         if (s.difficulty !== 'basic' && s.difficulty !== 'hard' && s.difficulty !== 'expl' && s.difficulty !== 'bg28' && s.difficulty !== 'kimyoung') s.difficulty = 'all';
         /* 예전 기본 순서는 '랜덤'이었어요. 한 번만 '기출 빈출'로 옮기고,
@@ -1220,7 +1338,7 @@ function importProgressFile(file, done) {
       /* 설정: 허용 값만 골라 적용해요 (loadState의 검증 규칙과 같게) */
       if (data.settings && typeof data.settings === 'object') {
         var st = data.settings;
-        if ([100, 300, 500, 700].indexOf(st.newPerDay) !== -1) state.newPerDay = st.newPerDay;
+        if ([100, 150, 300, 500, 700].indexOf(st.newPerDay) !== -1) state.newPerDay = st.newPerDay;
         if (['all', 'basic', 'hard', 'expl', 'bg28', 'kimyoung'].indexOf(st.difficulty) !== -1) state.difficulty = st.difficulty;
         if (['freq', 'easy-first', 'hard-first', 'random'].indexOf(st.order) !== -1) { state.order = st.order; state.orderMigrated = 1; }
         if (typeof st.examOnly === 'boolean') state.examOnly = st.examOnly;
@@ -2196,6 +2314,76 @@ function modeNoteHtml(m, dueN, cap) {
   return '복습 <b>' + dueN + '개</b>를 먼저 하고, 새 단어 <b>' + cap + '개</b>를 봐요.';
 }
 /* 홈의 '오늘 공부' 카드 — 공부 방식을 고르고 바로 시작 */
+/* 일주일 집중 카드: 하루 새 단어 150개 + 밤 복습, 1순위부터 순서대로 */
+function weekCardHtml(dueN) {
+  var st = weekTierStats();
+  var todayNew = weekTodayNew();
+  var goal = 150;
+  var pct = Math.max(0, Math.min(100, Math.round(todayNew / goal * 100)));
+  var done1 = st[1].total - st[1].left;
+  var html = '<section class="card" style="border:1px solid rgba(10,115,201,.35)">';
+  html += '<p class="card-k">🗓️ 일주일 집중 암기</p>';
+  html += '<p class="h2">하루 새 단어 150개 + 밤 복습</p>';
+  html += '<p class="muted">1순위 기출 겹침 핵심어부터 순서대로 나와요. 일주일이면 약 1,000개예요.</p>';
+  html += '<div style="display:flex;align-items:baseline;gap:6px;margin:8px 0 6px">'
+    + '<b style="font-size:24px">' + fmt(todayNew) + '</b>'
+    + '<span class="muted">/ ' + goal + '개 · 오늘 새 단어 ' + pct + '%</span></div>';
+  html += '<div style="height:10px;border-radius:999px;background:rgba(120,130,150,.18);overflow:hidden">'
+    + '<i style="display:block;height:100%;width:' + pct + '%;border-radius:999px;background:var(--blue)"></i></div>';
+  html += '<p class="note" style="margin:10px 0 4px">'
+    + '1순위 핵심어 <b>' + fmt(st[1].left) + '</b>개 남음 (시작 ' + fmt(done1) + '/' + fmt(st[1].total) + ') · '
+    + '2순위 경희·숭실·건국 <b>' + fmt(st[2].left) + '</b>개 · '
+    + '3순위 반대 방향 쌍 <b>' + fmt(st[3].left) + '</b>개</p>';
+  html += '<p class="note" style="margin:0 0 10px">🌙 밤 복습 큐 <b>' + fmt(dueN) + '개</b> — 자기 전에 복습부터 비워요.</p>';
+  html += '<button class="cta" type="button" data-act="week-start">🗓️ 오늘 새 단어 150개 시작하기</button>';
+  html += '<div style="display:flex;gap:8px;margin-top:8px">'
+    + '<button class="btn-secondary" type="button" data-act="week-review" style="flex:1">🌙 밤 복습 큐 (' + fmt(dueN) + '개)</button>'
+    + '<button class="btn-secondary" type="button" data-act="week-pairs" style="flex:1">↔️ 반대 방향 쌍 묶음</button></div>';
+  html += '</section>';
+  return html;
+}
+function startWeekSession() {
+  state.difficulty = 'week';
+  state.order = 'week';
+  state.newPerDay = 150;
+  saveState(state);
+  startNewOnlySession();
+}
+function renderWeekPairs() {
+  state.difficulty = 'week';
+  state.order = 'week';
+  saveState(state);
+  var pairs = oppositePairs(200);
+  UI.screen = 'weekPairs';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('weekPairs');
+  setDday();
+  var html = '<section class="card">';
+  html += '<p class="card-k">↔️ 반대 방향 쌍</p>';
+  html += '<p class="h2">반대 뜻끼리 묶어서 외워요</p>';
+  html += '<p class="muted">논리 빈칸에서 방향이 반대인 선지가 함정이에요. 쌍을 누르면 두 단어만 카드로 풀어요. (우선순위 순 ' + pairs.length + '쌍)</p>';
+  html += '</section><div class="menu">';
+  pairs.forEach(function (pr, i) {
+    html += '<button class="mrow" type="button" data-pair="' + i + '">'
+      + '<span class="ml">' + esc(pr[0].w) + ' <span class="cnt">' + esc(pr[0].mean) + '</span>'
+      + ' ↔ ' + esc(pr[1].w) + ' <span class="cnt">' + esc(pr[1].mean) + '</span></span>'
+      + '<span class="chev">›</span></button>';
+  });
+  html += '</div>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  el('app').innerHTML = html;
+  el('app').querySelectorAll('[data-pair]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var pr = pairs[parseInt(b.getAttribute('data-pair'), 10)];
+      if (!pr) return;
+      startKeySession([String(pr[0].w).toLowerCase(), String(pr[1].w).toLowerCase()],
+        { label: '반대 방향 쌍', fullKinds: true });
+    });
+  });
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+}
+
 function startCardHtml(dueN, cap) {
   var m = studyMode();
   var am = answerMode();
@@ -2262,7 +2450,7 @@ function renderHome() {
     ? '🎉 오늘 목표 달성! 남은 시간은 복습에 쓰면 좋아요.'
     : (goalN - doneToday) + '개 남았어요.') + '</p>';
   html += '<div class="seg answer" role="group" aria-label="하루 목표" style="margin-bottom:14px">';
-  [100, 300, 500, 700].forEach(function (n) {
+  [100, 150, 300, 500, 700].forEach(function (n) {
     html += '<button type="button" data-goal="' + n + '" aria-pressed="' + (goalN === n ? 'true' : 'false') + '">' + n + '개</button>';
   });
   html += '</div>';
@@ -2296,6 +2484,7 @@ function renderHome() {
   /* ================= 3단계: 오늘 공부 (SRS 본세션 — 복습 + 새 단어) =================
    * 예전에는 startCardHtml이 정의만 있고 홈에 렌더링되지 않아 새 단어 세션에
    * 들어갈 길이 없었어요. 진단·헷갈리는 단어·틀린 단어·복습 목록도 함께 엽니다. */
+  html += weekCardHtml(due.length);
   var poolNow = poolStats(state.difficulty);
   var capNow = Math.min(cappedNewCount(state, state.newPerDay), poolNow.left);
   html += startCardHtml(due.length, capNow);
@@ -2386,6 +2575,7 @@ function renderHome() {
   html += '<div style="margin-top:8px">';
   html += '<button class="seg-bg" type="button" data-diff="bg28" aria-pressed="' + (state.difficulty === 'bg28' ? 'true' : 'false') + '">📖 배경지식 28 <span class="cnt">' + fmt(bgCount()) + '단어</span></button>';
   html += '<button class="seg-bg" type="button" data-diff="kimyoung" aria-pressed="' + (state.difficulty === 'kimyoung' ? 'true' : 'false') + '">📝 김영편입 집중 <span class="cnt">' + fmt(kyCount()) + '단어</span></button>';
+  html += '<button class="seg-bg" type="button" data-diff="week" aria-pressed="' + (state.difficulty === 'week' ? 'true' : 'false') + '">🗓️ 일주일 집중 <span class="cnt">1~3순위 순서대로</span></button>';
   html += '</div>';
   html += '<div class="divider"></div>';
   html += '<p class="card-k">새 단어 순서</p>';
@@ -2483,6 +2673,9 @@ function bindHome() {
       var act = b.getAttribute('data-act');
       if (act === 'diag') startDiagIntro();
       else if (act === 'start') startToday();
+      else if (act === 'week-start') startWeekSession();
+      else if (act === 'week-review') startSession(true);
+      else if (act === 'week-pairs') renderWeekPairs();
       else if (act === 'start-new-first') startNewFirstSession();
       else if (act === 'review-only') startSession(true);
       else if (act === 'review-list') renderReviewList();
@@ -2581,7 +2774,8 @@ function bindHome() {
     b.addEventListener('click', function () {
       var pick = b.getAttribute('data-diff');
       /* 배경지식 28 칩을 한 번 더 누르면 꺼져요 (전체로 돌아감) */
-      if ((pick === 'bg28' || pick === 'kimyoung') && state.difficulty === pick) pick = 'all';
+      if ((pick === 'bg28' || pick === 'kimyoung' || pick === 'week') && state.difficulty === pick) pick = 'all';
+      if (pick === 'week') state.order = 'week';
       state.difficulty = pick;
       saveState(state); renderHomeKeepScroll();
       toast(pick === 'all' ? '전체 단어로 바뀌었어요' : diffLabel(pick) + ' 단어만 나와요');
@@ -6756,7 +6950,7 @@ function preCoreWords() {
 }
 function preCountWanted() {
   var n = state.newPerDay || state.preCount;   /* 하루 목표와 똑같이 맞춰요 */
-  return [100, 300, 500, 700].indexOf(n) === -1 ? 500 : n;
+  return [100, 150, 300, 500, 700].indexOf(n) === -1 ? 500 : n;
 }
 
 /* 오늘 안다/모른다로 담은 개수 — 값이 ISO 시각이에요. */
@@ -6830,6 +7024,7 @@ function preOrderLabel() {
   if (ord === 'hard' || ord === 'hard-first') return '고난도 순';
   if (ord === 'easy-first') return '쉬운 순서';
   if (ord === 'random') return '랜덤 순';
+  if (ord === 'week') return '일주일 집중 순';
   return '기출 빈출 순';
 }
 function prePool() {
@@ -8110,7 +8305,7 @@ function preCardHtml(avail) {
   html += '<p class="h2">먼저 외우기</p>';
   html += '<p class="muted">뜻을 맞히기 전에 <b>연상법과 어원</b>부터 보고, 카드를 뒤집어 확인한 뒤 평가해요. 지금 출제 설정(난이도·기출 없는 단어 빼기) 안에서 골라 봐요.</p>';
   html += '<div class="seg dense" role="group" aria-label="먼저 외울 단어 수">';
-  [100, 300, 500, 700].forEach(function (k) {
+  [100, 150, 300, 500, 700].forEach(function (k) {
     html += '<button type="button" data-prec="' + k + '" aria-pressed="' + (want === k ? 'true' : 'false') + '">' + k + '개</button>';
   });
   html += '</div>';
@@ -8409,7 +8604,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=92) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=280) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -8654,10 +8849,10 @@ function tqDeckIds(def) {
 }
 function tqExamPriorityScore(id) {
   var it = TIPQ.byId[id];
-  if (!it) return [0, 999999, id];
+  if (!it) return [9, 0, id];
   var e = BY_WORD[it.w.toLowerCase()];
-  var rk = (e && typeof e.rank === 'number' && e.rank > 0) ? e.rank : (typeof it.rk === 'number' ? it.rk : 999999);
-  return [e ? examCount(e) : 0, rk, id];
+  if (!e) return [9, 0, id];
+  return [weekTier(e), -weekScore(e), id];
 }
 function tqActiveIds() {
   var def = tqDefOf(TIPQ.state.deck);
@@ -8674,7 +8869,7 @@ function tqActiveIds() {
     if (!def.wrong) {
       ids.sort(function (a, b) {
         var sa = tqExamPriorityScore(a), sb = tqExamPriorityScore(b);
-        if (sb[0] !== sa[0]) return sb[0] - sa[0];
+        if (sa[0] !== sb[0]) return sa[0] - sb[0];
         if (sa[1] !== sb[1]) return sa[1] - sb[1];
         return sa[2] - sb[2];
       });
@@ -8743,7 +8938,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=92').then(function (r) {
+      fetch('tips.json?v=280').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -9919,14 +10114,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=279', 3), fetchRetry('words2.json?v=279', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=280', 3), fetchRetry('words2.json?v=280', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json?v=279').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=280').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json?v=279').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json?v=279').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=226').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=280').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
@@ -9998,6 +10193,7 @@ if (typeof module !== 'undefined' && module.exports) {
     pruneDeletedWordProgress: pruneDeletedWordProgress, recordQuizSuccess: recordQuizSuccess,
     wordZipf: wordZipf, tierOf: tierOf, tierMatch: tierMatch,
     diffLabel: diffLabel, poolStats: poolStats, orderWords: orderWords,
+    weekTier: weekTier, weekScore: weekScore, isWeekWord: isWeekWord, oppositePairs: oppositePairs,
     isKnown: isKnown, markKnown: markKnown, unmarkKnown: unmarkKnown, knownList: knownList,
     reviewBuckets: reviewBuckets, wrongList: wrongList, endOfTodayMs: endOfTodayMs,
     cardKindFor: cardKindFor, cardKindShort: cardKindShort, recordRetrySuccess: recordRetrySuccess,
