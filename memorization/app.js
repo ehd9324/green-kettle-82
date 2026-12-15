@@ -8405,7 +8405,7 @@ function tqActiveIds() {
     }
   }
   /* 먼저 외우기에서 훑은 단어들이 있으면 큐의 맨 앞에 같은 순서로 배치 */
-  if (!def.wrong && ord === 'exam' && typeof state !== 'undefined' && state.preOrderKeys && state.preOrderKeys.length) {
+  if (!def.wrong && typeof state !== 'undefined' && state.preOrderKeys && state.preOrderKeys.length) {
     var preRank = {};
     state.preOrderKeys.forEach(function (k, idx) { preRank[k] = idx; });
     var inPre = [], restIds = [];
