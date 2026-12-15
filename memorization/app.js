@@ -2295,6 +2295,8 @@ function bindHome() {
       else if (act === 'prestart-home') startPreFromStart();
       else if (act === 'pre-easy') startEasyPre();
       else if (act === 'pre-easy-write') startEasyWrite();
+      else if (act === 'pre-important') startImportantPre();
+      else if (act === 'pre-important-write') startImportantWrite();
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
@@ -6723,7 +6725,7 @@ function startPreFromToday() {
 }
 function easyEntries() {
   return WORDS.filter(function (e) {
-    if (!e || !e.w || tierOf(e) !== 'basic') return false;   /* 쉬운 단어만 거르기 */
+    if (!e || !e.w || tierOf(e) !== 'basic' || /\s/.test(e.w)) return false;   /* 쉬운 단어만, 두 단어 이상 표현 제외 */
     var k = String(e.w).toLowerCase();
     return !isKnown(k) && !isStarred(k) && !isUnknownBoxed(k) && preGet(k) !== 2;
   }).sort(function (a, b) { return wordZipf(b) - wordZipf(a); })   /* 쉬운 순서 */
@@ -6741,6 +6743,30 @@ function startEasyWrite() {
   state.preOrderKeys = entries.map(function (x) { return String(x.w || '').toLowerCase(); }).filter(Boolean);
   saveState(state);
   startPreTest('write', entries, '🌱 쉬운 순서 뜻 쓰기', true);   /* 틀리면 맞출 때까지 다시 */
+}
+function importantEntries() {
+  return WORDS.filter(function (e) {
+    if (!e || !e.w || !hasExamTag(e)) return false;
+    var k = String(e.w).toLowerCase();
+    return !isKnown(k) && !isStarred(k) && !isUnknownBoxed(k) && preGet(k) !== 2;
+  }).sort(function (a, b) {
+    var sa = examCount(a) * 2 + wordZipf(a);   /* 중요도: 기출 학교 수 + 자주 쓰이는 정도 */
+    var sb = examCount(b) * 2 + wordZipf(b);
+    return sb - sa;
+  }).slice(0, preCountWanted());
+}
+function startImportantPre() {
+  preClearSession();
+  var entries = importantEntries();
+  if (!entries.length) { toast('볼 수 있는 단어가 없어요'); return; }
+  startPreStudy(entries, { label: '⭐ 중요 순서', source: 'word', back: renderHome });
+}
+function startImportantWrite() {
+  var entries = importantEntries();
+  if (!entries.length) { toast('볼 수 있는 단어가 없어요'); return; }
+  state.preOrderKeys = entries.map(function (x) { return String(x.w || '').toLowerCase(); }).filter(Boolean);
+  saveState(state);
+  startPreTest('write', entries, '⭐ 중요 순서 뜻 쓰기', true);
 }
 function startPreFromStart() {
   preClearSession();
@@ -7816,6 +7842,8 @@ function preCardHtml(avail) {
   html += '<button class="btn-quiet" type="button" data-act="prestart-home">처음부터 훑기</button>';
   html += '<button class="btn-secondary" type="button" data-act="pre-easy">🌱 쉬운 단어 따로 외우기 · 쉬운 순서 (' + want + '개)</button>';
   html += '<button class="btn-secondary" type="button" data-act="pre-easy-write">✍️ 쉬운 단어 뜻 쓰기 · 타이핑 (' + want + '개)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="pre-important">⭐ 중요 순서로 외우기 (' + want + '개)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="pre-important-write">✍️ 중요 순서 뜻 쓰기 · 타이핑 (' + want + '개)</button>';
   var unkBtnN = unknownBoxCount();
   html += '<button class="btn-secondary" type="button" data-act="pre-unknown-study"' + (unkBtnN ? '' : ' disabled') + '>📕 모르는 단어만 따로 공부하기 (' + fmt(unkBtnN) + '개)</button>';
   var knownBtnN = knownList().length;
