@@ -4469,6 +4469,7 @@ function renderQuizCard() {
       rate: { next: quizNext },
       hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
     });
+    document.body.classList.add('cardview');   /* showActionBar가 지운 카드 가운데 정렬을 되돌려요 */
   }
 }
 
@@ -5111,6 +5112,7 @@ function renderCard() {
       rate: { key: key, next: advanceCard },
       hint: '<kbd>0</kbd> 안 외움(모른다) · <kbd>9</kbd> 완전 외움(안다)'
     });
+    document.body.classList.add('cardview');   /* showActionBar가 지운 카드 가운데 정렬을 되돌려요 */
   }
 }
 
