@@ -127,7 +127,7 @@ var CORE = [
 ];
 /* 단어 데이터: 설치 때 CORE와 함께(같은 Promise.all 안에서) 캐시해요.
  * 한 파일이 실패해도 설치는 그대로 진행되고, 다음 접속의 fetch에서 다시 받아 갱신돼요. */
-var DATA = ['words.json', 'confusables.json', 'prefixes.json', 'idioms.json', 'clusters.json'];
+var DATA = ['words.json', 'words2.json', 'confusables.json', 'prefixes.json', 'idioms.json', 'clusters.json'];
 
 function precache(cache, file) {
   return fetch(new Request(file, { cache: 'reload' })).then(function (res) {
@@ -171,7 +171,7 @@ function isFresh(request) {
   if (request.mode === 'navigate') return true;
   var p = '';
   try { p = new URL(request.url).pathname; } catch (e) { return false; }
-  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|confusables\.json|prefixes\.json|idioms\.json|clusters\.json|tips\.json)$/.test(p);
+  return /(\/|^)(index\.html|app\.js|sw\.js|manifest\.webmanifest|words\.json|words2\.json|confusables\.json|prefixes\.json|idioms\.json|clusters\.json|tips\.json)$/.test(p);
 }
 
 self.addEventListener('fetch', function (e) {
