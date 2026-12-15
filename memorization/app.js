@@ -1508,6 +1508,172 @@ function excludeWithUndo(key, entry) {
   }, ms.length ? 4200 : 3200);
 }
 
+/* ---------- 되돌리기 (버튼 전용, 단축키 없음) ----------
+ * 잘못 눌렀을 때 전 단어로 돌아가고, 그 단어의 안다/모른다·SRS 기록까지
+ * 누르기 전 상태로 되돌려 다시 선택할 수 있게 해요. */
+function cloneJson(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+var UNDO_KEY_MAPS = ['prog', 'known', 'unknownBox', 'star', 'perfect', 'diag', 'preProg', 'fcSeen', 'preSeen'];
+function snapshotKeyState(key) {
+  key = String(key || '').toLowerCase();
+  var s = { key: key, maps: {} };
+  UNDO_KEY_MAPS.forEach(function (m) {
+    var map = state[m];
+    s.maps[m] = (map && Object.prototype.hasOwnProperty.call(map, key)) ? cloneJson(map[key]) : undefined;
+  });
+  return s;
+}
+function restoreKeyState(s) {
+  if (!s) return;
+  UNDO_KEY_MAPS.forEach(function (m) {
+    if (!state[m] || typeof state[m] !== 'object') state[m] = {};
+    if (s.maps[m] === undefined) delete state[m][s.key];
+    else state[m][s.key] = cloneJson(s.maps[m]);
+  });
+}
+function undoBtnHtml(id, enabled) {
+  return '<button class="mini undo-btn" type="button" id="' + id + '"' + (enabled ? '' : ' disabled')
+    + ' style="margin:6px 0">↩ 되돌리기</button>';
+}
+function pushUndoStack(owner, snap) {
+  if (!owner || !snap) return;
+  if (!owner.undoStack) owner.undoStack = [];
+  owner.undoStack.push(snap);
+  if (owner.undoStack.length > 50) owner.undoStack.shift();
+  ['card-undo', 'quiz-undo', 'ab-undo', 'conf-undo', 'prefix-undo', 'sub-undo', 'fc-undo'].forEach(function (id) {
+    var b = el(id);
+    if (b) b.disabled = false;
+  });
+}
+/* 본세션 카드 되돌리기 */
+function sessionPushUndo() {
+  if (!session) return;
+  var c = currentCard();
+  if (!c) return;
+  pushUndoStack(session, { idx: session.idx, cards: session.cards.slice(), correct: session.correct,
+    total: session.total, wrongKeys: (session.wrongKeys || []).slice(), knownCount: session.knownCount || 0,
+    hesitant: cloneJson(session.hesitant || {}), keyState: snapshotKeyState(c.word.w) });
+}
+function sessionUndo() {
+  if (!session || !session.undoStack || !session.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = session.undoStack.pop();
+  session.cards = u.cards; session.idx = u.idx; session.correct = u.correct; session.total = u.total;
+  session.wrongKeys = u.wrongKeys; session.knownCount = u.knownCount; session.hesitant = u.hesitant;
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderCard();
+}
+/* 빠른 퀴즈 되돌리기 */
+function quizPushUndo() {
+  if (!quiz) return;
+  var q = quizItem(quiz.idx);
+  if (!q) return;
+  pushUndoStack(quiz, { idx: quiz.idx, queue: quiz.queue.slice(), correct: quiz.correct,
+    wrong: cloneJson(quiz.wrong || []), knownCount: quiz.knownCount || 0, total: quiz.total,
+    allPool: quiz.all ? quiz.all.pool.slice() : null, allConf: quiz.all ? quiz.all.conf.slice() : null,
+    allFlip: quiz.all ? quiz.all.kindFlip : 0, requeueTail: (quiz.requeueTail || []).slice(),
+    keyState: snapshotKeyState(q.key) });
+}
+function quizUndo() {
+  if (!quiz || !quiz.undoStack || !quiz.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = quiz.undoStack.pop();
+  quiz.queue = u.queue; quiz.idx = u.idx; quiz.correct = u.correct; quiz.wrong = u.wrong;
+  quiz.knownCount = u.knownCount; quiz.total = u.total;
+  if (quiz.all && u.allPool) { quiz.all.pool = u.allPool; quiz.all.conf = u.allConf; quiz.all.kindFlip = u.allFlip; }
+  quiz.requeueTail = u.requeueTail || [];
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderQuizCard();
+}
+/* 심플 암기카드 되돌리기 */
+function fcPushUndo() {
+  if (!FC || !FC.cur) return;
+  pushUndoStack(FC, { idx: FC.idx, cards: FC.cards.slice(), flip: FC.flip,
+    keyState: snapshotKeyState(FC.cur.w) });
+}
+function fcUndo() {
+  if (!FC || !FC.undoStack || !FC.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = FC.undoStack.pop();
+  FC.cards = u.cards; FC.idx = u.idx; FC.flip = u.flip;
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderFlashcard();
+}
+/* 보조 암기카드(헷갈리는·관용·접두사) 되돌리기 */
+function subPushUndo() {
+  if (!subCard) return;
+  var c = subCard.cards[subCard.idx];
+  if (!c) return;
+  var subMap = (state.subProg && state.subProg[subCard.kind]) || {};
+  pushUndoStack(subCard, { idx: subCard.idx, cards: subCard.cards.slice(),
+    rated: cloneJson(subCard.rated || { yes: 0, vague: 0, no: 0 }), flip: subCard.flip,
+    subKey: c.key, subPrev: Object.prototype.hasOwnProperty.call(subMap, c.key) ? cloneJson(subMap[c.key]) : undefined,
+    keyState: snapshotKeyState(c.key) });
+}
+function subUndo() {
+  if (!subCard || !subCard.undoStack || !subCard.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = subCard.undoStack.pop();
+  subCard.cards = u.cards; subCard.idx = u.idx; subCard.rated = u.rated; subCard.flip = u.flip; subCard.hint = false;
+  if (!state.subProg) state.subProg = {};
+  if (!state.subProg[subCard.kind]) state.subProg[subCard.kind] = {};
+  if (u.subPrev === undefined) delete state.subProg[subCard.kind][u.subKey];
+  else state.subProg[subCard.kind][u.subKey] = cloneJson(u.subPrev);
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderSubCard();
+}
+/* A vs B · 헷갈리는 단어 · 접두사 퀴즈 되돌리기 */
+function abPushUndo() {
+  if (!AB || !AB.cur) return;
+  pushUndoStack(AB, { i: AB.i, qs: AB.qs.slice(), correct: AB.correct, keyState: snapshotKeyState(AB.cur.ask.w) });
+}
+function abUndo() {
+  if (!AB || !AB.undoStack || !AB.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = AB.undoStack.pop();
+  AB.qs = u.qs; AB.i = u.i; AB.correct = u.correct; AB.answered = false;
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderABQuestion();
+}
+function confPushUndo() {
+  if (!confDrill) return;
+  var w = confDrill.queue[confDrill.idx];
+  if (!w) return;
+  pushUndoStack(confDrill, { idx: confDrill.idx, queue: confDrill.queue.slice(), correct: confDrill.correct,
+    wrong: (confDrill.wrong || []).slice(), requeue: cloneJson(confDrill.requeue || {}),
+    keyState: snapshotKeyState(w) });
+}
+function confUndo() {
+  if (!confDrill || !confDrill.undoStack || !confDrill.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = confDrill.undoStack.pop();
+  confDrill.queue = u.queue; confDrill.idx = u.idx; confDrill.correct = u.correct;
+  confDrill.wrong = u.wrong; confDrill.requeue = u.requeue;
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderConfDrill();
+}
+function prefixPushUndo() {
+  if (!prefixQuiz) return;
+  var q = prefixQuiz.queue[prefixQuiz.idx];
+  if (!q) return;
+  pushUndoStack(prefixQuiz, { idx: prefixQuiz.idx, queue: prefixQuiz.queue.slice(), correct: prefixQuiz.correct,
+    wrong: (prefixQuiz.wrong || []).slice(), keyState: snapshotKeyState(q.target.w) });
+}
+function prefixUndo() {
+  if (!prefixQuiz || !prefixQuiz.undoStack || !prefixQuiz.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
+  var u = prefixQuiz.undoStack.pop();
+  prefixQuiz.queue = u.queue; prefixQuiz.idx = u.idx; prefixQuiz.correct = u.correct; prefixQuiz.wrong = u.wrong;
+  restoreKeyState(u.keyState);
+  saveState(state);
+  toast('↩ 이전 단어로 되돌렸어요');
+  renderPrefixQuiz();
+}
+
 /* 피드백 아래 "다음" 버튼: 화면 아래에 고정해서, 해설이 길어도 항상 누를 수 있어요. */
 function clearActionBar() {
   var bar = el('actionbar');
@@ -3374,6 +3540,7 @@ function renderABQuestion() {
   var html = topbarHtml(AB.i, AB.qs.length, 'abquit');
   html += '<section class="card">';
   html += '<div class="study-head"><span class="kind blue">🔍 ' + esc(q.c.title) + '</span></div>';
+  html += '<div class="row-mini">' + undoBtnHtml('ab-undo', !!(AB.undoStack && AB.undoStack.length)) + '</div>';
   html += '<p class="prompt">다음 중 <b>' + esc(ask.mean) + '</b>에 해당하는 단어는?</p>';
   html += '<div class="opts">';
   opts.forEach(function (e, i) {
@@ -3386,11 +3553,14 @@ function renderABQuestion() {
   el('app').querySelectorAll('.opt').forEach(function (b) {
     b.addEventListener('click', function () { answerAB(parseInt(b.getAttribute('data-i'), 10)); });
   });
+  var abUndoBtn = el('ab-undo');
+  if (abUndoBtn) abUndoBtn.addEventListener('click', abUndo);
   var qb = el('app').querySelector('[data-act="abquit"]');
   if (qb) qb.addEventListener('click', renderClusterList);
 }
 function answerAB(i) {
   if (!AB || AB.answered || !AB.cur) return;
+  abPushUndo();
   AB.answered = true; UI.answered = true;
   var picked = AB.cur.opts[i];
   var ok = picked && picked.w === AB.cur.ask.w;
@@ -3572,6 +3742,7 @@ function confDrillExclude() {
   if (!confDrill || UI.screen !== 'confDrill') return;
   var w = confDrill.queue[confDrill.idx];
   if (!w) return;
+  if (!UI.answered) confPushUndo();
   excludeWithUndo(String(w).toLowerCase(), BY_WORD[String(w).toLowerCase()]);
   confDrill.idx++;
   renderConfDrill();
@@ -3593,6 +3764,7 @@ function renderConfDrill() {
   var html = topbarHtml(confDrill.idx, confDrill.queue.length, 'back');
   html += '<section class="card">';
   html += '<div class="study-head"><span class="kind blue">구별하기 연습</span></div>';
+  html += '<div class="row-mini">' + undoBtnHtml('conf-undo', !!(confDrill.undoStack && confDrill.undoStack.length)) + '</div>';
   html += starToggleHtml(w);
   html += '<p class="fb-answer center" style="font-family:var(--serif)">' + esc(d.en) + '</p>';
   html += '<p class="prompt">' + esc(d.ko) + '</p>';
@@ -3610,12 +3782,15 @@ function renderConfDrill() {
     b.addEventListener('click', function () { answerConfDrill(parseInt(b.getAttribute('data-i'), 10)); });
   });
   el('app').querySelector('[data-act="back"]').addEventListener('click', confDrillQuit);
+  var confUndoBtn = el('conf-undo');
+  if (confUndoBtn) confUndoBtn.addEventListener('click', confUndo);
   var cdEx = el('cd-exclude');
   if (cdEx) cdEx.addEventListener('click', confDrillExclude);
 }
 
 function answerConfDrill(i) {
-  if (UI.answered) return;  var g = confDrill.group;
+  if (UI.answered) return;
+  confPushUndo();  var g = confDrill.group;
   var picked = confDrill._opts[i];
   var correctWord = confDrill.queue[confDrill.idx];
   var correctEntry = BY_WORD[correctWord.toLowerCase()];
@@ -3985,6 +4160,7 @@ function renderPrefixQuiz() {
   var q = prefixQuiz.queue[prefixQuiz.idx];
   var html = topbarHtml(prefixQuiz.idx, prefixQuiz.queue.length, 'pquit');
   html += '<section class="card">';
+  html += '<div class="row-mini">' + undoBtnHtml('prefix-undo', !!(prefixQuiz.undoStack && prefixQuiz.undoStack.length)) + '</div>';
   html += '<div class="study-head"><span class="kind blue">접두사 짝꿍</span><span class="kind">' + esc(q.set.root) + ' = ' + esc(q.set.rootKo) + '</span></div>';
   html += starToggleHtml(q.target.w);
   html += '<p class="prompt">같은 어근에 접두사만 다릅니다.<br>이 뜻이 되는 단어를 고르세요.</p>';
@@ -4001,6 +4177,8 @@ function renderPrefixQuiz() {
   el('app').querySelectorAll('.opt').forEach(function (b) {
     b.addEventListener('click', function () { answerPrefixQuiz(parseInt(b.getAttribute('data-i'), 10)); });
   });
+  var prefixUndoBtn = el('prefix-undo');
+  if (prefixUndoBtn) prefixUndoBtn.addEventListener('click', prefixUndo);
   var quit = el('app').querySelector('[data-act="pquit"]');
   if (quit) quit.addEventListener('click', prefixQuizQuit);
 }
@@ -4015,6 +4193,7 @@ function prefixQuizQuit() {
 
 function answerPrefixQuiz(i) {
   if (UI.answered || !prefixQuiz) return;
+  prefixPushUndo();
   var q = prefixQuiz.queue[prefixQuiz.idx];
   var picked = q.opts[i];
   if (!picked) return;
@@ -4471,6 +4650,7 @@ function buildQuizAllItem() {
     if (q) return q;
   }
   if (a.conf.length) return a.conf.shift();   /* 단어 풀이 먼저 떨어지면 남은 비슷한 단어 문제로 */
+  if (quiz.requeueTail && quiz.requeueTail.length) return quiz.requeueTail.shift();   /* 틀린 단어는 한 바퀴 돌고 나서 */
   return null;
 }
 /* i번 문제 — '전체'는 아직 안 만든 문제를 그때 만듬 */
@@ -4573,6 +4753,7 @@ function renderQuizCard() {
   /* 💡 암기팁만 보기 — '/' 또는 8. 정답·보기·평가 버튼은 함께 나오지 않아요. */
   html += tipToggleBtnHtml();
   html += tipBoxHtml('quiz-tip-box');
+  html += '<div class="row-mini">' + undoBtnHtml('quiz-undo', !!(quiz.undoStack && quiz.undoStack.length)) + '</div>';
   if (typing) {
     if (writing) {
       html += '<p class="prompt">뜻을 한국말로 적어 봐요. <b>핵심 뜻만 적어도 맞아요.</b></p>';
@@ -4612,6 +4793,8 @@ function renderQuizCard() {
   bindSpeak();
   var qTip = el('tip-toggle');
   if (qTip) qTip.addEventListener('click', function () { toggleAssocOnly('quiz-tip-box', e); });
+  var qUndo = el('quiz-undo');
+  if (qUndo) qUndo.addEventListener('click', quizUndo);
   el('app').querySelector('[data-act="quiz-quit"]').addEventListener('click', finishQuiz);
   if (typing) {
     var wInput = el('answer');
@@ -4740,15 +4923,18 @@ function buildQuizQuestionFor(kind, key) {
           : kind === 'write' ? buildWriteQuestion(entry)
             : buildMeanQuestion(entry);
 }
-/* 퀴즈 틀린 단어 재출제: 맞힐 때까지 3문제 뒤에 새 보기로 다시 나와요 */
+/* 퀴즈 틀린 단어 재출제: 맞힐 때까지, 나머지 문제를 한 바퀴 돌고 나서 새 보기로 다시 나와요 */
 function quizRequeue(q) {
   if (!quiz || !q) return;
   var rq = buildQuizQuestionFor(q.kind, q.key);
   if (!rq) return;
   rq.isRequeue = (q.isRequeue || 0) + 1;
-  if (quiz.all) quizItem(quiz.idx + 2);   /* '전체' 퀴즈는 뒤 문제를 먼저 만들어 자리 확보 */
-  requeueIn(quiz.queue, quiz.idx, rq);
-  if (quiz.all) quiz.total = (quiz.total || quiz.queue.length) + 1;
+  if (quiz.all) {
+    /* '전체' 퀴즈는 아직 안 만든 문제가 뒤에 있어, 재출제는 꼬리 큐에 넣어 전부 돌고 나서 내요 */
+    if (!quiz.requeueTail) quiz.requeueTail = [];
+    quiz.requeueTail.push(rq);
+    quiz.total = (quiz.total || quiz.queue.length) + 1;
+  } else requeueIn(quiz.queue, quiz.idx, rq);
 }
 function quizMarkWrong(q, now) {
   if (!quiz.wrong.some(function (x) { return x.key === q.key; })) quiz.wrong.push({ kind: q.kind, key: q.key });
@@ -4762,6 +4948,7 @@ function quizAnswer(i) {
   if (!q) return;
   var picked = q.opts[i];
   if (!picked) return;
+  quizPushUndo();
   UI.answered = true;
   var ok = !!picked.correct;
   var now = new Date();
@@ -4790,6 +4977,7 @@ function quizUnknown() {
   if (!quiz || UI.answered) return;
   var q = quizItem(quiz.idx);
   if (!q) return;
+  quizPushUndo();
   UI.answered = true;
   quizMarkWrong(q, new Date());
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
@@ -4869,6 +5057,7 @@ function quizSubmitTyped(dontKnow) {
     return;
   }
   var ok = !dontKnow && gradeTyped(q, typed);
+  quizPushUndo();
   var now = new Date();
   UI.answered = true;
   if (ok) {
@@ -4889,6 +5078,7 @@ function quizSkipKnown() {
   if (!quiz) return;
   var q = quizItem(quiz.idx);
   if (!q) return;
+  if (!UI.answered) quizPushUndo();
   if (q.entry && q.entry.exA) return;   /* 회화 표현은 '완전 외움' 대상이 아니에요 */
   excludeWithUndo(q.key, q.entry);
   quiz.knownCount = (quiz.knownCount || 0) + 1;
@@ -5268,6 +5458,7 @@ function renderCard() {
   /* 💡 암기팁만 보기 — '/' 또는 8. 정답·보기·평가 버튼은 함께 나오지 않아요. */
   html += tipToggleBtnHtml();
   html += tipBoxHtml('card-tip-box');
+  html += '<div class="row-mini">' + undoBtnHtml('card-undo', !!(session.undoStack && session.undoStack.length)) + '</div>';
   if (c.kind === 'sense2') {
     html += '<p class="prompt">1번 뜻은 <b>' + esc(entry.mean) + '</b>. 지금은 <b>두 번째 뜻</b>을 외워요.</p>';
   }
@@ -5308,6 +5499,8 @@ function renderCard() {
   el('app').querySelector('[data-act="quit"]').addEventListener('click', function () { finishSession(true); });
   var knownBtn = el('known');
   if (knownBtn) knownBtn.addEventListener('click', skipAsKnown);
+  var undoBtn = el('card-undo');
+  if (undoBtn) undoBtn.addEventListener('click', sessionUndo);
   if (isMc) {
     el('app').querySelectorAll('.opt').forEach(function (b) {
       b.addEventListener('click', function () { answerMc(parseInt(b.getAttribute('data-i'), 10), b); });
@@ -5348,7 +5541,7 @@ function addWrong(key) {
   if (!session.wrongKeys) session.wrongKeys = [];
   if (session.wrongKeys.indexOf(key) === -1) session.wrongKeys.push(key);
 }
-/* 틀린 단어 재출제 큐: 맞힐 때까지 같은 세션에서 3장 뒤에 계속 다시 나와요.
+/* 틀린 단어 재출제 큐: 맞힐 때까지, 세션 나머지 단어를 한 바퀴 돌고 나서 다시 나와요.
  * 오답 기록(recordFail)은 처음 틀렸을 때 한 번만 — 재출제에서 또 틀려도
  * 실패 횟수·SRS 단계가 중복으로 깎이지 않게 해요. 재출제를 맞히면
  * recordRetrySuccess(다음 날 아침 확인)로만 반영해요. */
@@ -5356,13 +5549,11 @@ function requeueCard(c) {
   if (!session || !c) return;
   var copy = { word: c.word, kind: c.kind, isNew: c.isNew, isRetry: c.isRetry,
     mcSense2: c.mcSense2, mcByMode: c.mcByMode, isRequeue: (c.isRequeue || 0) + 1 };
-  var at = Math.min(session.cards.length, session.idx + 3);
-  session.cards.splice(at, 0, copy);
+  session.cards.push(copy);   /* 한 바퀴 돌고 나서 맨 뒤에서 다시 */
   session.total = session.cards.length;
 }
 function requeueIn(arr, idx, item) {
-  var at = Math.min(arr.length, idx + 3);
-  arr.splice(at, 0, item);
+  arr.push(item);   /* 바로 다음이 아니라 한 바퀴(나머지 단어들) 돌고 나서 다시 */
 }
 
 function submitTyped(dontKnow) {
@@ -5377,6 +5568,7 @@ function submitTyped(dontKnow) {
   if (!dontKnow && typed === '.') { dontKnow = true; typed = ''; }
   var ok = false;
   if (!dontKnow) ok = c.kind === 'sense2' ? checkSense2(typed, entry) : checkAnswer(typed, entry);
+  sessionPushUndo();
   var now = new Date();
   UI.answered = true;
   if (ok) {
@@ -5422,6 +5614,7 @@ function answerMc(i, btn) {
   var opts = c._opts || [];
   var picked = opts[i];
   if (!picked) return;
+  sessionPushUndo();
   var now = new Date();
   var ok = picked.correct;
   UI.answered = true;
@@ -5470,6 +5663,7 @@ function answerMcUnknown() {
   var entry = c.word;
   var key = entry.w.toLowerCase();
   var opts = c._opts || [];
+  sessionPushUndo();
   var now = new Date();
   UI.answered = true;
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
@@ -5503,6 +5697,7 @@ function skipAsKnown() {
   if (!session) return;
   var c = currentCard();
   if (!c) return;
+  if (!UI.answered) sessionPushUndo();
   var key = c.word.w.toLowerCase();
   excludeWithUndo(key, c.word);
   session.knownCount = (session.knownCount || 0) + 1;
@@ -6623,7 +6818,6 @@ function onKeyDown(e) {
     if (isExcludeKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
     if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
-    if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
     if (k === '5' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqAgain(); return; }
     if (k === '7') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqHint(); return; }
     if (k === '8') { e.preventDefault(); if (!e.repeat && TIPQ.phase === 'ask') tqReveal(false); return; }
@@ -7305,7 +7499,8 @@ function preSnapshot() {
     excluded: !!(pre.excluded && pre.excluded[k]),
     preSeen: (state.preSeen && state.preSeen[k]) || null,
     fcSeen: (state.fcSeen && state.fcSeen[k]) || null,
-    preRec: (preStore()[k] ? JSON.parse(JSON.stringify(preStore()[k])) : null) });
+    preRec: (preStore()[k] ? JSON.parse(JSON.stringify(preStore()[k])) : null),
+    keyState: snapshotKeyState(k) });
   if (preUndoStack.length > 50) preUndoStack.shift();
 }
 function preUndo() {
@@ -7325,6 +7520,7 @@ function preUndo() {
   if (u.fcSeen) state.fcSeen[u.key] = u.fcSeen; else delete state.fcSeen[u.key];
   if (u.preRec) preStore()[u.key] = u.preRec; else delete preStore()[u.key];
   if (pre.unknown) pre.unknown = pre.unknown.filter(function (x) { return x !== u.key; });
+  if (u.keyState) restoreKeyState(u.keyState);
   saveState(state); preSaveSession();
   if (pre.cards[pre.idx]) pre.cards[pre.idx].flip = false;
   renderPreCard(); toast('되돌렸어요');
@@ -8174,6 +8370,7 @@ function renderSubCard() {
     + '<span class="kind">' + esc(SUB_LABEL[s.kind] || '') + '</span>'
     + (prev ? '<span class="kind">지난번 ' + esc(subWord(prev.s)) + '</span>' : '')
     + '</div>';
+  html += '<div class="row-mini">' + undoBtnHtml('sub-undo', !!(s.undoStack && s.undoStack.length)) + '</div>';
   html += subFrontHtml(c);
   if (!s.flip) {
     if (s.hint) html += subHintHtml(c);
@@ -8196,6 +8393,8 @@ function renderSubCard() {
       subFlip();
     });
   }
+  var subUndoBtn = el('sub-undo');
+  if (subUndoBtn) subUndoBtn.addEventListener('click', subUndo);
   var qb = el('app').querySelector('[data-act="subquit"]');
   if (qb) qb.addEventListener('click', subCardQuit);
   var fb = el('app').querySelector('[data-act="subflip"]');
@@ -8242,6 +8441,7 @@ function subRateCurrent(v) {
   if (!sc) return;
   var c = sc.cards[sc.idx];
   if (!c) return;
+  subPushUndo();
   subMark(sc.kind, c.key, v);
   if (!sc.rated) sc.rated = { yes: 0, vague: 0, no: 0 };
   if (!c.isRequeue) {
@@ -8603,18 +8803,22 @@ function renderFlashcard() {
   bar.id = 'actionbar';
   if (!FC.flip) {
     bar.innerHTML = '<div class="inner" style="display:flex;gap:8px">'
+      + '<button class="btn-secondary" type="button" id="fc-undo" style="flex:0 0 auto;margin:0"' + ((FC.undoStack && FC.undoStack.length) ? '' : ' disabled') + '>↩ 되돌리기</button>'
       + '<button class="btn-secondary" type="button" id="fc-prev" style="flex:0 0 72px;margin:0">←</button>'
       + '<button class="cta" type="button" id="fc-flip-btn" style="flex:1;margin:0">뒤집어서 뜻 보기</button>'
       + '<button class="btn-secondary" type="button" id="fc-next" style="flex:0 0 72px;margin:0">→</button>'
       + '</div>';
   } else {
     bar.innerHTML = '<div class="inner" style="display:flex;gap:8px">'
+      + '<button class="btn-secondary" type="button" id="fc-undo" style="flex:0 0 auto;margin:0"' + ((FC.undoStack && FC.undoStack.length) ? '' : ' disabled') + '>↩ 되돌리기</button>'
       + '<button class="btn-secondary" type="button" id="fc-unk" style="flex:1;margin:0;color:var(--red);border-color:rgba(240,68,82,.35)">📕 모른다 (1)</button>'
       + '<button class="cta" type="button" id="fc-knw" style="flex:1;margin:0;background:var(--green)">✅ 안다 (2)</button>'
       + '</div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
+  var fcUndoBtn = el('fc-undo');
+  if (fcUndoBtn) fcUndoBtn.addEventListener('click', fcUndo);
   if (!FC.flip) {
     el('fc-prev').addEventListener('click', function () { fcMove(-1); });
     el('fc-flip-btn').addEventListener('click', fcFlip);
@@ -8638,6 +8842,7 @@ function fcMove(delta) {
 }
 function fcRate(kind) {
   if (!FC || !FC.cur) return;
+  fcPushUndo();
   var key = String(FC.cur.w).toLowerCase();
   if (kind === 'known') {
     markKnown(key);
@@ -8650,7 +8855,7 @@ function fcRate(kind) {
     saveState(state);
     toast('📕 모르는 단어에 담았어요 · 안다를 누를 때까지 다시 나와요 · ' + FC.cur.w);
     var moved = FC.cards.splice(FC.idx, 1)[0];
-    FC.cards.splice(Math.min(FC.cards.length, FC.idx + 3), 0, moved);
+    FC.cards.push(moved);   /* 한 바퀴 돌고 나서 다시 */
   } else if (kind === 'star') {
     if (!state.star) state.star = {};
     state.star[key] = new Date().toISOString();
@@ -8669,7 +8874,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=281) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=282) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -9005,7 +9210,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=281').then(function (r) {
+      fetch('tips.json?v=282').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -9230,7 +9435,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-reveal">정답 보기 <kbd>8</kbd></button>'
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
-    + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
+    + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기</button>'
     + '<button class="mini" type="button" id="tq-touch-toggle" aria-pressed="' + (touchOn ? 'true' : 'false') + '">' + (touchOn ? '👆 보기 4개' : '⌨️ 직접 입력') + '</button>'
     + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd> <kbd>]</kbd></button>'
     + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 <b id="tq-flagcount">0</b></button>'
@@ -9706,7 +9911,7 @@ function tqPrimaryMean(it) {
   if (first) return first;
   return String(it.x || '').trim();
 }
-function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
+function tqRight(typed) { tqSnapshotUndo(); TIPQ.streak = (TIPQ.streak || 0) + 1;
   var it = TIPQ.cur, entry = tqEntry(it);
   /* 채점 직전에 입력창을 잠가요 — 한글 조합이 남아 있으면 여기서 확정되고,
    * 바로 아래 tqFillBlank가 정답으로 덮어써요. */
@@ -9726,6 +9931,7 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   if (rev) rev.disabled = true;
 }
 function tqWrong(typed) { TIPQ.streak = 0;
+  if (!TIPQ.tries) tqSnapshotUndo();
   TIPQ.tries++;
   tqShake();
   if (TIPQ.tries === 1 && TIPQ.cur && !tqWasAgain(TIPQ.cur.i)) {
@@ -9903,6 +10109,7 @@ function tqHint() {
 function tqReveal(fromDont) { TIPQ.streak = 0;
   if (!TIPQ || !TIPQ.cur) return;
   if (TIPQ.phase === 'right' || TIPQ.phase === 'shown') { tqNext(true); return; }
+  tqSnapshotUndo();
   var inp0 = tqInput();
   if (inp0 && inp0._composing) { tqDeferUntilImeEnd(function () { tqReveal(fromDont); }); return; }
   var it = TIPQ.cur, entry = tqEntry(it);
@@ -9954,7 +10161,9 @@ function tqSnapshotUndo() {
     prevUnknown: !!(state.unknownBox && state.unknownBox[w]),
     prevHist: TIPQ.state.hist[it.i],
     prevPos: TIPQ.state.pos[tqPosKey()] || 0,
-    posKey: tqPosKey()
+    posKey: tqPosKey(),
+    prevAgain: (TIPQ.state.again || []).slice(),
+    keyState: snapshotKeyState(w)
   };
 }
 function tqUndo() {
@@ -9971,6 +10180,8 @@ function tqUndo() {
   }
   /* 이번에 처음 담은 모르는 단어만 다시 빼요 (원래 있던 것은 그대로) */
   if (!u.prevUnknown) removeUnknownBox(u.w);
+  if (u.keyState) restoreKeyState(u.keyState);
+  if (u.prevAgain) TIPQ.state.again = u.prevAgain.slice();
   saveState(state);
   if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
   else TIPQ.state.hist[u.id] = u.prevHist;
@@ -9999,9 +10210,9 @@ function tqClearAgain(id) {
   }
 }
 function tqKnow() {
-  if (TIPQ && TIPQ.cur) tqClearAgain(TIPQ.cur.i);
   if (!TIPQ || !TIPQ.cur) return;
   tqSnapshotUndo();
+  tqClearAgain(TIPQ.cur.i);
   var it = TIPQ.cur, entry = tqEntry(it);
   markKnown(it.w.toLowerCase());
   var pg = ensureProg(it.w.toLowerCase());
@@ -10193,14 +10404,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=281', 3), fetchRetry('words2.json?v=281', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=282', 3), fetchRetry('words2.json?v=282', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json?v=281').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=282').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=281').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
