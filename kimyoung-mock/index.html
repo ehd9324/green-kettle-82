@@ -24,6 +24,8 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .inktools .sw.on{border-color:var(--ink)}
 .qcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;touch-action:manipulation}
 .qcard.ink-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.qcard.ink-on *{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.qcard.ink-touch{touch-action:none}
 .ink-cv{position:absolute;top:0;left:0;background:transparent;touch-action:none;-webkit-user-select:none;user-select:none;pointer-events:none;z-index:5;border-radius:16px}
 .qhead{display:flex;gap:8px;align-items:baseline;margin-bottom:8px}
 .qno{font-weight:800;font-size:17px}
@@ -257,11 +259,12 @@ function renderWrong(){
 }
 
 /* ---------- 필기 엔진 (국민 v2 방식) ---------- */
-var INK={on:false,tool:"pen",color:"#1d2433",cur:null,suppressClickUntil:0,penDown:false};
+var INK={on:true,touch:false,tool:"pen",color:"#1d2433",cur:null,suppressClickUntil:0,penDown:false};
 var INK_COLORS={black:"#1d2433",blue:"#2563eb",red:"#dc2626"};
 function inkToolbarHtml(){
   return '<div class="inktools" id="inkTools">'
-    +'<button type="button" id="inkToggle">✏️ 필기 켜기</button>'
+    +'<button type="button" id="inkToggle">✏️ 필기 끄기</button>'
+    +'<button type="button" id="inkTouch">👆 손으로 그리기</button>'
     +'<button type="button" data-tool="pen" class="toolbtn on">펜</button>'
     +'<button type="button" data-tool="hl" class="toolbtn">형광펜</button>'
     +'<button type="button" data-tool="eraser" class="toolbtn">지우개</button>'
@@ -270,17 +273,23 @@ function inkToolbarHtml(){
     +'<button type="button" class="sw" data-color="red" style="background:#dc2626" aria-label="빨강"></button>'
     +'<button type="button" id="inkUndo">실행취소</button>'
     +'<button type="button" id="inkClear">모두 지우기</button>'
-    +'<span class="muted">펜으로 쓰고 손가락으로 스크롤</span></div>';
+    +'<span class="muted" id="inkHint">펜으로 쓰고 손가락으로 스크롤</span></div>';
 }
 function inkStore(){return lsGet(LS.ink+state.examNo,{})||{};}
 function inkSave(store){lsSet(LS.ink+state.examNo,store);}
 function bindInkToolbar(){
-  var t=$("#inkToggle"); if(!t)return;
+  var t=$("#inkToggle"), tt=$("#inkTouch"), hint=$("#inkHint"); if(!t)return;
   function paint(){
     t.textContent=INK.on?"✏️ 필기 끄기":"✏️ 필기 켜기"; t.classList.toggle("on",INK.on);
-    Array.prototype.forEach.call(document.querySelectorAll(".qcard"),function(c){c.classList.toggle("ink-on",INK.on);});
+    if(tt) tt.classList.toggle("on",INK.on&&INK.touch);
+    if(hint) hint.textContent=(INK.on&&INK.touch)?"손·펜으로 그리기 (카드 밖 여백 스크롤)":"펜으로 쓰고 손가락으로 스크롤";
+    Array.prototype.forEach.call(document.querySelectorAll(".qcard"),function(c){
+      c.classList.toggle("ink-on",INK.on);
+      c.classList.toggle("ink-touch",INK.on&&INK.touch);
+    });
   }
   t.addEventListener("click",function(){INK.on=!INK.on;paint();});
+  if(tt) tt.addEventListener("click",function(){INK.touch=!INK.touch;if(INK.touch&&!INK.on)INK.on=true;paint();});
   Array.prototype.forEach.call(document.querySelectorAll(".toolbtn"),function(b){
     b.addEventListener("click",function(){
       INK.tool=b.getAttribute("data-tool");
@@ -356,11 +365,15 @@ function inkPoint(card,e){
 }
 function inkBegin(e){
   if(!INK.on||state.view!=="exam")return;
-  if(e.pointerType!=="pen"&&e.pointerType!=="mouse")return;
-  if(e.pointerType==="mouse"&&e.button!==0)return;
+  var ty=e.pointerType||"";
+  var drawable=(ty==="pen"||ty==="mouse")||(INK.touch&&ty==="touch");
+  if(!drawable)return;
+  if(ty==="mouse"&&e.button!==0)return;
+  if(e.target&&e.target.closest&&e.target.closest("#inkTools,header,#btnSubmit,#btnSubmit2"))return;
   var card=cardUnder(e.clientX,e.clientY); if(!card)return;
   e.preventDefault();
   INK.penDown=true;
+  try{card.setPointerCapture(e.pointerId);}catch(err){}
   var key=card.getAttribute("data-ink-key");
   if(INK.tool==="eraser"){
     INK.cur={card:card,key:key,erasing:true};
@@ -387,6 +400,7 @@ function inkMove(e){
 function inkEnd(e){
   if(!INK.cur)return;
   var cur=INK.cur; INK.cur=null; INK.penDown=false;
+  try{if(cur.card&&e&&e.pointerId!=null)cur.card.releasePointerCapture(e.pointerId);}catch(err){}
   INK.suppressClickUntil=Date.now()+800;
   if(cur.erasing)return;
   var store=inkStore();
@@ -424,13 +438,15 @@ document.addEventListener("pointerdown",inkBegin,{capture:true,passive:false});
 document.addEventListener("pointermove",inkMove,{capture:true,passive:false});
 document.addEventListener("pointerup",inkEnd,{capture:true,passive:false});
 document.addEventListener("pointercancel",inkEnd,{capture:true,passive:false});
-/* stylus touch 차단: 펜 드래그가 스크롤로 먹히는 것 방지, 손가락(direct)은 통과 */
+/* stylus/touch 차단: 펜 또는 손그리기 모드에서 드래그가 스크롤로 먹히는 것 방지 */
 function stylusGuard(e){
   if(!INK.on||state.view!=="exam")return;
+  var inCard=e.target&&e.target.closest&&e.target.closest(".qcard");
+  if(INK.touch&&inCard){if(e.cancelable)e.preventDefault();return;}
   for(var i=0;i<e.changedTouches.length;i++){
-    if(e.changedTouches[i].touchType==="stylus"){e.preventDefault();return;}
+    if(e.changedTouches[i].touchType==="stylus"){if(e.cancelable)e.preventDefault();return;}
   }
-  if(INK.penDown)e.preventDefault();
+  if(INK.penDown&&e.cancelable)e.preventDefault();
 }
 document.addEventListener("touchstart",stylusGuard,{capture:true,passive:false});
 document.addEventListener("touchmove",stylusGuard,{capture:true,passive:false});
