@@ -2784,6 +2784,11 @@ function finishDiag(quit) {
   el('app').innerHTML = html;
   bindSpeak();
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+  var kq = el('app').querySelector('[data-act="known-quiz"]');
+  if (kq) kq.addEventListener('click', function () {
+    var entries = shuffle(knownList().map(function (k) { return BY_WORD[k]; }).filter(Boolean));
+    startPreTest('mean', entries, '✅ 아는 단어 4지선다', false);
+  });
   el('app').querySelector('[data-act="diag-review"]').addEventListener('click', renderReviewList);
   el('app').querySelector('[data-act="diag-start"]').addEventListener('click', function () { diag = null; startToday(); });
   var retryBtn = el('app').querySelector('[data-act="diag-retry"]');
@@ -5770,6 +5775,7 @@ function renderKnownList() {
   html += '<button class="btn-secondary" type="button" data-act="to-unknown">📕 모르는 단어 (' + fmt(unknownBoxCount()) + ')</button>';
   html += '<button class="btn-secondary" type="button" data-act="to-star">★ 안 외워짐 (' + fmt(starCount()) + ')</button>';
   html += '</div>';
+  if (keys.length) html += '<button class="cta" type="button" data-act="known-quiz" style="margin-top:12px;">✅ 아는 단어 4지선다 (' + keys.length + '개)</button>';
   html += '</section>';
   if (keys.length) {
     html += '<section class="card tight"><div class="wlist">';
@@ -6716,6 +6722,7 @@ function startPreFromToday() {
         testMode: sess.testMode || 'mean',
         rated: sess.rated || { yes: 0, vague: 0, no: 0 }
       };
+      preUndoStack = [];   /* 지난 세션의 되돌리기가 새 세션에 섞이지 않게 */
       resetAutoSpeak();
       toast('이어서 시작해요 · ' + (pre.idx + 1) + ' / ' + pre.cards.length);
       renderPreCard();
@@ -6803,11 +6810,45 @@ function startPreStudy(entries, opts) {
     idx: 0, viewed: [], again: 0, label: opts.label || '', source: opts.source || 'word',
     testMode: opts.testMode || 'mean', rated: { yes: 0, vague: 0, no: 0 }
   };
+  preUndoStack = [];   /* 지난 세션의 되돌리기가 새 세션에 섞이지 않게 */
   resetAutoSpeak();
   renderPreCard();
   preSaveSession();
 }
 
+var preUndoStack = [];
+function preSnapshot() {
+  if (!pre || !pre.cards[pre.idx]) return;
+  var k = String(pre.cards[pre.idx].word.w || '').toLowerCase();
+  preUndoStack.push({ idx: pre.idx, key: k, rated: JSON.parse(JSON.stringify(pre.rated || {})),
+    viewedLen: pre.viewed.length, cardsLen: pre.cards.length, again: pre.again || 0,
+    known: !!(state.known && state.known[k]), unknown: isUnknownBoxed(k),
+    excluded: !!(pre.excluded && pre.excluded[k]),
+    preSeen: (state.preSeen && state.preSeen[k]) || null,
+    fcSeen: (state.fcSeen && state.fcSeen[k]) || null,
+    preRec: (preStore()[k] ? JSON.parse(JSON.stringify(preStore()[k])) : null) });
+  if (preUndoStack.length > 50) preUndoStack.shift();
+}
+function preUndo() {
+  var u = preUndoStack.pop();
+  if (!u || !pre) { toast('되돌릴 게 없어요'); return; }
+  pre.idx = u.idx; pre.rated = u.rated; pre.viewed.length = u.viewedLen; pre.cards.length = u.cardsLen;
+  pre.again = u.again || 0;
+  if (u.known) { if (!state.known) state.known = {}; state.known[u.key] = new Date().toISOString(); }
+  else if (state.known) delete state.known[u.key];
+  if (u.unknown) addUnknownBox(u.key); else removeUnknownBox(u.key);
+  if (!pre.excluded) pre.excluded = {};
+  if (u.excluded) pre.excluded[u.key] = 1; else delete pre.excluded[u.key];
+  if (!state.preSeen) state.preSeen = {};
+  if (u.preSeen) state.preSeen[u.key] = u.preSeen; else delete state.preSeen[u.key];
+  if (!state.fcSeen) state.fcSeen = {};
+  if (u.fcSeen) state.fcSeen[u.key] = u.fcSeen; else delete state.fcSeen[u.key];
+  if (u.preRec) preStore()[u.key] = u.preRec; else delete preStore()[u.key];
+  if (pre.unknown) pre.unknown = pre.unknown.filter(function (x) { return x !== u.key; });
+  saveState(state); preSaveSession();
+  if (pre.cards[pre.idx]) pre.cards[pre.idx].flip = false;
+  renderPreCard(); toast('되돌렸어요');
+}
 function showPreBar(flipped) {
   var old = el('actionbar');
   if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -6821,7 +6862,7 @@ function showPreBar(flipped) {
       + '<button class="p3-flip" type="button" data-act="preflip">뒤집어서 뜻 보기</button>'
       + '<button class="p3-yes" type="button" data-act="pre-quick-know"><span>✅ 아는 단어</span><span class="rk">9</span></button>'
       + '</div>'
-      + '<p class="kbd-hint bar-hint"><kbd>Space</kbd> 뒤집기 · <kbd>0</kbd> 모른다(📕) · <kbd>9</kbd> 아는 단어(✅)</p></div>';
+      + '<p class="kbd-hint bar-hint"><button type="button" data-act="pre-undo" style="font-weight:700;">↩️ 되돌리기</button> · <kbd>Space</kbd> 뒤집기 · <kbd>0</kbd> 모른다 · <kbd>9</kbd> 아는 단어</p></div>';
   } else {
     bar.innerHTML = '<div class="inner">'
       + '<div class="rate">'
@@ -6829,7 +6870,7 @@ function showPreBar(flipped) {
       + '<button class="r-vague" type="button" data-act="pre-again"><span>한 번 더</span><span class="rk">5</span></button>'
       + '<button class="r-yes" type="button" data-rate="2"><span>안다</span><span class="rk">9</span></button>'
       + '</div>'
-      + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 안다</p></div>';
+      + '<p class="kbd-hint bar-hint"><button type="button" data-act="pre-undo" style="font-weight:700;">↩️ 되돌리기</button> · <kbd>0</kbd> 모른다 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 안다</p></div>';
   }
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
@@ -6841,6 +6882,7 @@ function showPreBar(flipped) {
   if (qk) qk.addEventListener('click', function (ev) { ev.stopPropagation(); preFrontKnow(); });
   var pa = bar.querySelector('[data-act="pre-again"]');
   if (pa) pa.addEventListener('click', function (ev) { ev.stopPropagation(); prePushAgain(); });
+  var ub = bar.querySelector('[data-act="pre-undo"]'); if (ub) ub.addEventListener('click', function (ev) { ev.stopPropagation(); preUndo(); });
   bar.querySelectorAll('[data-rate]').forEach(function (b) {
     b.addEventListener('click', function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -6964,6 +7006,7 @@ function preRate(v) {
   var c = pre.cards[pre.idx];
   if (!c) return;
   if (!c.flip) return;                     /* 뜻을 본 뒤에만 평가해요 */
+  preSnapshot();
   var key = String(c.word.w || '').toLowerCase();
   var entry = BY_WORD[key] ? c.word : null;   /* 회화·관용표현은 BY_WORD에 없어요 */
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
@@ -7000,6 +7043,7 @@ function preFrontUnknown() {
   if (!pre || UI.screen !== 'pre') return;
   var c = pre.cards[pre.idx];
   if (!c) return;
+  preSnapshot();
   var key = String(c.word.w || '').toLowerCase();
   var entry = BY_WORD[key] ? c.word : null;
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
@@ -7024,6 +7068,7 @@ function preFrontKnow() {
   if (!pre || UI.screen !== 'pre') return;
   var c = pre.cards[pre.idx];
   if (!c) return;
+  preSnapshot();
   var key = String(c.word.w || '').toLowerCase();
   if (BY_WORD[key]) { preExclude(); return; }
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
@@ -7077,6 +7122,7 @@ function prePushAgain() {
   if (!pre || !pre.cards.length) return;
   var c = pre.cards[pre.idx];
   if (!c) return;
+  preSnapshot();   /* '한 번 더'를 잘못 눌러도 되돌릴 수 있게 */
   pre.cards.push({ word: c.word, flip: false });
   pre.again = (pre.again || 0) + 1;
   toast('🔁 단어 끝날 때 한 번 더 나와요');
@@ -7697,6 +7743,7 @@ function showSubBar() {
     + '<p class="kbd-hint bar-hint"><kbd>0</kbd> 모른다 · <kbd>9</kbd> 안다</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
+  var ub = bar.querySelector('[data-act="pre-undo"]'); if (ub) ub.addEventListener('click', function (ev) { ev.stopPropagation(); preUndo(); });
   bar.querySelectorAll('[data-rate]').forEach(function (b) {
     b.addEventListener('click', function (ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
@@ -8420,6 +8467,11 @@ function tqActiveIds() {
     });
     inPre.sort(function (a, b) { return a.r - b.r; });
     ids = inPre.map(function (x) { return x.id; });   /* 먼저 외운 그 묶음만 — 전체로 이어지지 않게 */
+    if (!ids.length) {   /* 묶음이 전부 아는 단어 등으로 빠져 비면 묶음 그대로 다시 내요 */
+      var byW = {};
+      TIPQ.items.forEach(function (it) { byW[it.w.toLowerCase()] = it.i; });
+      ids = state.preOrderKeys.map(function (k) { return byW[k]; }).filter(function (id) { return id != null; });
+    }
   }
   /* 하루 목표는 넘으면 안 되는 한도가 아니에요 — 목표를 넘겨도 계속 풀 수 있게 큐를 자르지 않아요 */
   /* 🔁 한 번 더 보기한 단어는 세션이 끝날 때 맨 뒤에서 계속 나오게 붙임 */
