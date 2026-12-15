@@ -2784,11 +2784,6 @@ function finishDiag(quit) {
   el('app').innerHTML = html;
   bindSpeak();
   el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
-  var kq = el('app').querySelector('[data-act="known-quiz"]');
-  if (kq) kq.addEventListener('click', function () {
-    var entries = shuffle(knownList().map(function (k) { return BY_WORD[k]; }).filter(Boolean));
-    startPreTest('mean', entries, '✅ 아는 단어 4지선다', false);
-  });
   el('app').querySelector('[data-act="diag-review"]').addEventListener('click', renderReviewList);
   el('app').querySelector('[data-act="diag-start"]').addEventListener('click', function () { diag = null; startToday(); });
   var retryBtn = el('app').querySelector('[data-act="diag-retry"]');
@@ -5793,6 +5788,11 @@ function renderKnownList() {
   if (tu) tu.addEventListener('click', renderUnknownBox);
   var ts = el('app').querySelector('[data-act="to-star"]');
   if (ts) ts.addEventListener('click', renderStarList);
+  var kq = el('app').querySelector('[data-act="known-quiz"]');
+  if (kq) kq.addEventListener('click', function () {
+    var entries = shuffle(knownList().map(function (k) { return BY_WORD[k]; }).filter(Boolean));
+    startPreTest('mean', entries, '✅ 아는 단어 4지선다', false);
+  });
   el('app').querySelectorAll('[data-unmark]').forEach(function (b) {
     b.addEventListener('click', function () {
       unmarkKnown(b.getAttribute('data-unmark'));
