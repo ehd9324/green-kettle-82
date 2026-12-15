@@ -2294,6 +2294,7 @@ function bindHome() {
       else if (act === 'pre-start') startPreFromToday();
       else if (act === 'prestart-home') startPreFromStart();
       else if (act === 'pre-easy') startEasyPre();
+      else if (act === 'pre-easy-write') startEasyWrite();
       else if (act === 'pre-unknown-study') renderUnknownBox();
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
@@ -6720,16 +6721,26 @@ function startPreFromToday() {
   if (!entries.length) { toast('오늘 볼 새 단어가 없어요 · 처음부터 훑기를 눌러 보세요'); return; }
   startPreStudy(entries, { label: preOrderLabel(), source: 'word', back: renderHome });
 }
-function startEasyPre() {
-  preClearSession();
-  var out = WORDS.filter(function (e) {
+function easyEntries() {
+  return WORDS.filter(function (e) {
     if (!e || !e.w || tierOf(e) !== 'basic') return false;   /* 쉬운 단어만 거르기 */
     var k = String(e.w).toLowerCase();
     return !isKnown(k) && !isStarred(k) && !isUnknownBoxed(k) && preGet(k) !== 2;
-  }).sort(function (a, b) { return wordZipf(b) - wordZipf(a); });   /* 쉬운 순서 */
-  var entries = out.slice(0, preCountWanted());
+  }).sort(function (a, b) { return wordZipf(b) - wordZipf(a); })   /* 쉬운 순서 */
+    .slice(0, preCountWanted());
+}
+function startEasyPre() {
+  preClearSession();
+  var entries = easyEntries();
   if (!entries.length) { toast('볼 수 있는 쉬운 단어가 없어요'); return; }
   startPreStudy(entries, { label: '🌱 쉬운 순서', source: 'word', back: renderHome });
+}
+function startEasyWrite() {
+  var entries = easyEntries();
+  if (!entries.length) { toast('볼 수 있는 쉬운 단어가 없어요'); return; }
+  state.preOrderKeys = entries.map(function (x) { return String(x.w || '').toLowerCase(); }).filter(Boolean);
+  saveState(state);
+  startPreTest('write', entries, '🌱 쉬운 순서 뜻 쓰기', true);   /* 틀리면 맞출 때까지 다시 */
 }
 function startPreFromStart() {
   preClearSession();
@@ -7804,6 +7815,7 @@ function preCardHtml(avail) {
   }
   html += '<button class="btn-quiet" type="button" data-act="prestart-home">처음부터 훑기</button>';
   html += '<button class="btn-secondary" type="button" data-act="pre-easy">🌱 쉬운 단어 따로 외우기 · 쉬운 순서 (' + want + '개)</button>';
+  html += '<button class="btn-secondary" type="button" data-act="pre-easy-write">✍️ 쉬운 단어 뜻 쓰기 · 타이핑 (' + want + '개)</button>';
   var unkBtnN = unknownBoxCount();
   html += '<button class="btn-secondary" type="button" data-act="pre-unknown-study"' + (unkBtnN ? '' : ' disabled') + '>📕 모르는 단어만 따로 공부하기 (' + fmt(unkBtnN) + '개)</button>';
   var knownBtnN = knownList().length;
