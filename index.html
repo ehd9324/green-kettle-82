@@ -1022,7 +1022,8 @@ function useSet(id){
 useSet('main');
 
 var CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧'];
-var STORE_KEY = 'vox1852.state.v1';
+var STORE_KEY = 'greenkettle.state.v1';
+try{ if(!localStorage.getItem(STORE_KEY) && localStorage.getItem('vox1852.state.v1')) localStorage.setItem(STORE_KEY, localStorage.getItem('vox1852.state.v1')); }catch(e){}
 var STORE_OK = (function(){
   try {
     var k = '__vox_probe__';
@@ -3128,7 +3129,8 @@ var EXAM_MODES = {
 };
 var SEC_NAME = { syn:'어휘 동의어', cloze:'논리 빈칸', gram:'실전 문법' };
 var SEC_SHORT = { syn:'동의어', cloze:'빈칸', gram:'문법' };
-var EXKEY = 'vox1852.exam.v1';
+var EXKEY = 'greenkettle.exam.v1';
+try{ if(!localStorage.getItem(EXKEY) && localStorage.getItem('vox1852.exam.v1')) localStorage.setItem(EXKEY, localStorage.getItem('vox1852.exam.v1')); }catch(e){}
 var EX = null, EXH = [], EXSETUP = { mode:'half' }, EXR = { filter:'all', expand:false };
 
 function examHistoryLoad(){
