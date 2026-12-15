@@ -2,7 +2,8 @@
  * 연구 근거: Dunlosky 2013 / Karpicke & Roediger 2008 / Cepeda 2006·2008 /
  * Kim & Webb 2022 / Pashler 2005 / Mazza 2016 / Tinkham 1993·Nation 2000 /
  * González-Fernández & Webb 2024.
- * 모든 진도는 localStorage('memapp.v1')에만 저장돼요. 네트워크 호출 없음(단어 파일 로딩 제외).
+ * 모든 진도는 localStorage('memapp.v1')에만 저장돼요. 네트워크는 단어 파일 로딩과
+ * 사용자가 직접 켠 기능(AI 튜터 Gemini API · BGM 음원)에만 써요.
  */
 'use strict';
 
@@ -63,23 +64,39 @@ function nearestExam(now) {
   var last = EXAMS[EXAMS.length - 1]; var dd = parseDay(last.date); dd.setHours(9, 0, 0, 0);
   return { name: last.name, date: last.date, ts: dd.getTime() };
 }
+/* D-day는 헤더·홈 배너·대학 정보 화면이 모두 이 달력 날짜 차이 하나로 계산해요.
+ * (예전에는 헤더가 '시험 시각까지 남은 시간 올림'이라 하루 더 크게 나왔고,
+ *  정보 화면 배지는 하드코딩이라 날짜가 지나면 어긋났어요.) */
+function examDayDiff(dateStr, now) {
+  var a = parseDay(dateStr);
+  var b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((a.getTime() - b.getTime()) / 86400000);
+}
 function daysUntilExam(now) {
   var ex = nearestExam(now);
-  return Math.max(0, Math.ceil((ex.ts - now.getTime()) / 86400000));
+  return Math.max(0, examDayDiff(ex.date, now));
 }
-function isCramMode(now) { return daysUntilExam(now) <= 14; }
+function isCramMode(now) {
+  var ex = nearestExam(now);
+  var d = examDayDiff(ex.date, now);
+  return d >= 0 && d <= 14;   /* 시험이 이미 지났으면 벼락치기 모드를 유지하지 않아요 */
+}
 function sleepNudgeNeeded(now) { return false; }
 function isEvening(now) { return now.getHours() >= 18; }
 
 /* 다음 복습 시각: 단계별 간격, 시험 날짜를 넘지 않게 자름 */
 function nextDue(nowMs, step, examTs) {
   var due;
+  var examAhead = examTs && examTs > nowMs;
   if (step >= INTERVALS_MIN.length) {
-    due = examTs - 86400000; /* 마지막 단계: 시험 전날 */
+    /* 마지막 단계: 시험 전날. 시험이 이미 지났으면 가장 긴 간격(7일)을 상한으로 써요
+     * (과거 시험 전날로 잡으면 due가 과거가 돼 즉시 재출제 루프가 됩니다). */
+    due = examAhead ? examTs - 86400000 : nowMs + INTERVALS_MIN[INTERVALS_MIN.length - 1] * 60000;
   } else {
     due = nowMs + INTERVALS_MIN[step] * 60000;
   }
-  if (examTs && due > examTs - 3600000) due = examTs - 3600000; /* 시험 1시간 전이 한계 */
+  if (examAhead && due > examTs - 3600000) due = examTs - 3600000; /* 시험 1시간 전이 한계 */
+  if (due <= nowMs) due = nowMs + 10 * 60000;   /* 어떤 경우에도 과거 due는 만들지 않아요 */
   return due;
 }
 /* 맞힌(알아요) 단어는 같은 날 다시 나오지 않아요.
@@ -95,7 +112,9 @@ function successDue(now, step) {
   var ex = nearestExam(now);
   var due = nextDue(now.getTime(), step, ex.ts);
   var floor = nextMorningMs(now.getTime());
-  if (floor <= ex.ts - 3600000) due = Math.max(due, floor);
+  /* 시험이 내일 9시보다 먼저면(시험 전날 밤) 시험 1시간 전 확인을 그대로 둬요.
+   * 시험이 이미 지났으면 내일 아침 하한을 그대로 적용해요. */
+  if (ex.ts <= now.getTime() || floor <= ex.ts - 3600000) due = Math.max(due, floor);
   return due;
 }
 function isMastered(p) {
@@ -336,7 +355,17 @@ function buildGroups(words) {
  * 단어장에 반영하면서, 지원선 7개교 밖 대학(단국·이화·가천·한양·홍익·외대·서강·숙명·성균관·서울시립)의
  * 태그도 기출로 세도록 늘렸어요. (ssu=숭실, skku=성균관) */
 var UNIV_SRC = { dongguk: 1, konkuk: 1, khu: 1, sejong: 1, cau: 1, inha: 1, ssu: 1,
-  dankook: 1, ewha: 1, gachon: 1, hanyang: 1, hongik: 1, hufs: 1, sogang: 1, sookmyung: 1, skku: 1, uos: 1, kimyoung: 1 };
+  dankook: 1, ewha: 1, gachon: 1, hanyang: 1, hongik: 1, hufs: 1, sogang: 1, sookmyung: 1, skku: 1, uos: 1, kimyoung: 1,
+  kookmin: 1 /* 국민대 — 아직 데이터에 태그가 없지만, 태깅되면 바로 기출로 세도록 미리 등록 */ };
+/* 같은 대학의 다른 표기(영문 풀네임·한글)를 대표 태그로 정규화해요.
+ * 데이터의 src를 고치지 않아도 soongsil/ssu 같은 이중 표기가 한 학교로 세어지고,
+ * 별칭만 가진 단어가 기출 풀에서 빠지지 않아요. */
+var UNIV_ALIAS = { soongsil: 'ssu', '숭실': 'ssu', sungkyunkwan: 'skku', '성균': 'skku', '성균관': 'skku',
+  '홍익': 'hongik', '가천': 'gachon', '한양': 'hanyang', '단국': 'dankook', '서강': 'sogang',
+  '외대': 'hufs', '숙명': 'sookmyung', '이화': 'ewha', '중앙': 'cau', '시립': 'uos', '서울시립': 'uos',
+  '국민': 'kookmin', '국민대': 'kookmin', '경희': 'khu', '건국': 'konkuk', '인하': 'inha',
+  '동국': 'dongguk', '세종': 'sejong' };
+function univCanon(tag) { return UNIV_ALIAS[tag] || tag; }
 var TIER_LABEL = { basic: '필수', hard: '고급', expl: '용어' };
 var DIFFICULTIES = [
   { id: 'all', label: '전체' },
@@ -398,9 +427,13 @@ var QUIZ_TYPE_HINT = {
 var QUIZ_COUNTS = [10, 20, 30, 50, 100, QUIZ_ALL];
 function quizCountLabel(n) { return n === QUIZ_ALL ? '전체' : n + '문제'; }
 function examCount(entry) {
-  var n = 0, src = (entry && entry.src) || [];
-  for (var i = 0; i < src.length; i++) { if (UNIV_SRC[src[i]]) n++; }
-  return n;
+  /* 별칭을 정규화한 뒤 학교 단위로 중복 없이 세요 (soongsil+ssu = 숭실 1곳) */
+  var seen = {}, src = (entry && entry.src) || [];
+  for (var i = 0; i < src.length; i++) {
+    var c = univCanon(src[i]);
+    if (UNIV_SRC[c]) seen[c] = 1;
+  }
+  return Object.keys(seen).length;
 }
 /* '기출 없는 단어 빼기': 켜면 대학 기출 태그가 없는 단어를 새 단어·퀴즈 후보에서 빼요.
  * 이미 학습 기록(state.prog)이 있는 단어는 복습 목록에서 빼지 않아요 (진도 유지).
@@ -418,6 +451,13 @@ function wordZipf(entry) {
   /* z(빈도)가 없는 예전 단어 파일용 근사값 — 지금 단어 파일에는 모든 단어에 z가 있어요 */
   var r = entry.rank || 0;
   return r < 1638 ? 3.8 : (r < 3275 ? 3.2 : 2.6);
+}
+/* z=0은 빈도 0이 아니라 결측 인코딩이라, 정렬에서는 중앙값(약 3.13)으로 대체해요.
+ * (그대로 쓰면 결측 232개가 '가장 어려운 단어'로 hard-first 맨 앞에 몰립니다.
+ *  난이도 분류(tierOf)는 기존대로 둬서 출제 범위가 갑자기 바뀌지 않게 해요.) */
+function sortZipf(entry) {
+  var z = wordZipf(entry);
+  return z > 0 ? z : 3.13;
 }
 function tierOf(entry) {
   if (!entry) return 'basic';
@@ -451,7 +491,7 @@ function diffHint(id) {
   if (id === 'basic') return '초급 + 실전 통합 · 자주 쓰이는 필수 단어';
   if (id === 'hard') return '빈도가 낮거나 변별력으로 나오는 고급 단어';
   if (id === 'expl') return '철학·과학·의학·시사 개념 및 용어 상세 설명';
-  if (id === 'bg28') return '주제 1~26의 259개 중 중복 22개를 합친 237단어';
+  if (id === 'bg28') return '주제 1~26 · 지금 단어장에 있는 배경지식 ' + bgCount() + '단어';
   if (id === 'kimyoung') return '김영편입 모의고사 8회분 실제 출제 전체 어휘';
   return '모든 단어';
 }
@@ -524,8 +564,8 @@ function orderWords(list, order) {
     var d = (order === 'freq')
       ? (examCount(y) - examCount(x))                     /* ① 기출에 나온 학교 수 등급은 유지 */
       : (order === 'easy-first')
-        ? (wordZipf(y) - wordZipf(x))                     /* 쉬운 순서: 자주 쓰는 쉬운 단어 먼저 */
-        : (wordZipf(x) - wordZipf(y));                    /* 고난도부터: 드문 단어 먼저 */
+        ? (sortZipf(y) - sortZipf(x))                     /* 쉬운 순서: 자주 쓰는 쉬운 단어 먼저 */
+        : (sortZipf(x) - sortZipf(y));                    /* 고난도부터: 드문 단어 먼저 (z 결측은 중앙값) */
     if (d) return d;
     return rk[kx] - rk[ky];                                /* ② 같은 등급 안은 섞기 */
   });
@@ -534,7 +574,7 @@ function orderWords(list, order) {
 /* 고른 범위(난이도·배경지식 28) 안의 단어인가 — 복습·새 단어·퀴즈·진단 모두 이 기준을 씁니다 */
 function inRangeKey(k) {
   var e = BY_WORD[String(k || '').toLowerCase()];
-  if (!e) return state.difficulty === 'all';
+  if (!e) return false;   /* 단어장에 없는(삭제된) 단어는 어느 범위에도 넣지 않아요 */
   return tierMatch(e, state.difficulty);
 }
 
@@ -578,6 +618,7 @@ function forecastReviews(state, newCount, nowMs) {
   var due7 = 0;
   var horizon = nowMs + 7 * 86400000;
   Object.keys(state.prog || {}).forEach(function (w) {
+    if (!BY_WORD[w]) return;   /* 삭제된 단어의 옛 진도는 세지 않아요 */
     var p = state.prog[w];
     if (p.due && p.due <= horizon && !isMastered(p)) due7++;
   });
@@ -736,11 +777,31 @@ function blankState() {
     recent: [], subProg: { conf: {}, idiom: {}, prefix: {} },
     created: dayStr(new Date()) };
 }
-function loadState() {
+/* 진도 원본을 못 읽으면 조용히 지우지 않고 백업 키에 보관한 뒤 새로 시작해요.
+ * 알림은 홈이 처음 그려질 때 한 번만 띄웁니다(STATE_RECOVERY_NOTICE). */
+var STATE_RECOVERY_NOTICE = '';
+function backupBrokenState(raw) {
   try {
-    var raw = localStorage.getItem(LS_KEY);
-    if (raw) {
-      var s = JSON.parse(raw);
+    localStorage.setItem(LS_KEY + '.backup.' + Date.now(), raw);
+    /* 백업이 무한히 쌓이지 않게 최근 3개만 남겨요 */
+    var keys = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(LS_KEY + '.backup.') === 0) keys.push(k);
+    }
+    keys.sort();
+    while (keys.length > 3) localStorage.removeItem(keys.shift());
+  } catch (e) {}
+  STATE_RECOVERY_NOTICE = '저장된 진도를 읽지 못해 새 진도로 시작했어요. 원본은 백업으로 보관해 뒀어요.';
+}
+function loadState() {
+  var raw = null;
+  try { raw = localStorage.getItem(LS_KEY); } catch (e) {}
+  if (raw) {
+    var s = null;
+    try { s = JSON.parse(raw); } catch (e) { backupBrokenState(raw); return blankState(); }
+    if (!s || typeof s !== 'object' || s.v !== 1) { backupBrokenState(raw); return blankState(); }
+    {
       if (s && s.v === 1) {
         /* 예전에 저장된 진도도 그대로 살려요 (구조는 건드리지 않고 빠진 칸만 채움) */
         if (!s.diag || typeof s.diag !== 'object') s.diag = {};
@@ -775,75 +836,34 @@ function loadState() {
         if (s.studyMode !== 'newOnly' && s.studyMode !== 'newFirst') s.studyMode = 'mix';
         if (s.answerMode !== 'mc' && s.answerMode !== 'mix') s.answerMode = 'write';
         if ([10, 20, 40].indexOf(s.diagCount) === -1) s.diagCount = 20;
+        /* 나중에 생긴 칸들도 여기서 채워 둬요 (사용처 가드에만 기대지 않게) */
+        if (!s.unknownBox || typeof s.unknownBox !== 'object') s.unknownBox = {};
+        if (!s.perfect || typeof s.perfect !== 'object') s.perfect = {};
+        if (!s.flagTips || typeof s.flagTips !== 'object') s.flagTips = {};
+        if (!s.fcSeen || typeof s.fcSeen !== 'object') s.fcSeen = {};
+        if (!Array.isArray(s.preOrderKeys)) s.preOrderKeys = [];
         return s;
       }
     }
-  } catch (e) {}
+  }
   return blankState();
 }
-function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false); try { goalMilestoneTick(); } catch (e) {} }
-/* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 안드로이드) ================= */
-var CLOUD_SYNC_URL = ''; /* P27: 공개 API 동기화 중단, 파일 백업만 사용 */
-var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
-var _cloudTimer = 0;
-
-function getCloudTs() {
-  try { return Number(localStorage.getItem(CLOUD_TS_LS) || 0); } catch (e) { return 0; }
+var _saveFailNoticeAt = 0;
+function saveState(s) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(s));
+  } catch (e) {
+    /* 저장 실패(용량 초과 등)를 삼키지 않아요. 다만 카드마다 토스트가 쏟아지지 않게 1분에 한 번만 알려요. */
+    var nowMs = Date.now();
+    if (nowMs - _saveFailNoticeAt > 60000) {
+      _saveFailNoticeAt = nowMs;
+      try { toast('⚠️ 진도를 저장하지 못했어요. 기기 저장 공간을 확인하고, 진도 파일로 백업해 주세요.'); } catch (e2) {}
+    }
+  }
+  try { goalMilestoneTick(); } catch (e) {}
 }
-function setCloudTs(ts) {
-  try { localStorage.setItem(CLOUD_TS_LS, String(ts || 0)); } catch (e) {}
-}
-
-function pushCloudSync(immediate) { return;
-  clearTimeout(_cloudTimer);
-  var run = function () {
-    var now = Date.now();
-    setCloudTs(now);
-    var payload = {
-      name: 'memo_sync_dh',
-      data: {
-        ts: now,
-        state: localStorage.getItem(LS_KEY) || '',
-        tipq: localStorage.getItem(TIPQ_LS) || '',
-        fc: localStorage.getItem(FC_LS) || ''
-      }
-    };
-    fetch(CLOUD_SYNC_URL, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).catch(function () {});
-  };
-  if (immediate) run();
-  else _cloudTimer = setTimeout(run, 1500);
-}
-
-function pullCloudSync(cb) { if (cb) cb(false); return;
-  fetch(CLOUD_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
-    .then(function (r) { return r.json(); })
-    .then(function (res) {
-      var d = res && res.data;
-      if (!d || !d.ts) { if (cb) cb(false); return; }
-      var localTs = getCloudTs();
-      if (d.ts > localTs) {
-        if (d.state) {
-          localStorage.setItem(LS_KEY, d.state);
-          try { state = JSON.parse(d.state); } catch (e) {}
-        }
-        if (d.tipq) {
-          localStorage.setItem(TIPQ_LS, d.tipq);
-          try { if (TIPQ) TIPQ.state = JSON.parse(d.tipq); } catch (e) {}
-        }
-        if (d.fc) localStorage.setItem(FC_LS, d.fc);
-        setCloudTs(d.ts);
-        if (cb) cb(true);
-      } else {
-        if (cb) cb(false);
-      }
-    })
-    .catch(function () { if (cb) cb(false); });
-}
-
+/* 클라우드 동기화는 중단했어요 — 진도 이동은 내보내기/가져오기 파일로만 해요.
+ * (예전 죽은 코드에 있던 무검증 덮어쓰기 로직은 재활성화 위험이 있어 제거했습니다.) */
 
 /* ---------- '완전 외움 · 제외' (다시 내지 않을 단어) ---------- */
 function isKnown(key) { return !!(state.known && state.known[key]); }
@@ -921,6 +941,8 @@ function starKeys() {
   return list;
 }
 function starCount() { return starKeys().length; }
+/* ⚠️ 표시한 단어 개수 — 오류 표시 목록(state.flagTips)과 같은 기준이에요 */
+function markedCount() { return Object.keys(state.flagTips || {}).length; }
 /* 담기 ⇄ 빼기. 담았으면 true, 뺐으면 false, 담을 수 없는 단어면 null */
 function toggleStar(key) {
   key = String(key || '').toLowerCase();
@@ -1008,14 +1030,32 @@ function toggleStarCurrent() {
 /* 내보내기 형식 (안드로이드 앱과 동일):
  * {"version":1, "exportedAt":"ISO", "progress":{단어: 진도}}
  * progress는 localStorage의 state.prog와 같은 구조예요. 클라우드 없이 파일로만 주고받아요. */
+function readLocalJson(key) {
+  try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return (v && typeof v === 'object') ? v : null; }
+  catch (e) { return null; }
+}
 function buildExportObject(now) {
-  var known = {};
-  Object.keys(state.known || {}).forEach(function (k) { known[k] = state.known[k]; });
-  var starred = {};
-  Object.keys(state.star || {}).forEach(function (k) { starred[k] = state.star[k]; });
-  var unknown = {};
-  Object.keys(state.unknownBox || {}).forEach(function (k) { unknown[k] = state.unknownBox[k]; });
-  return { version: 1, exportedAt: (now || new Date()).toISOString(), progress: state.prog || {}, known: known, starred: starred, unknown: unknown, subProg: state.subProg || {}, pre: state.pre || {}, preSeen: state.preSeen || {}, preOrderKeys: state.preOrderKeys || [], daily: state.daily || {} };
+  function copyMap(m) { var o = {}; Object.keys(m || {}).forEach(function (k) { o[k] = m[k]; }); return o; }
+  var theme = null;
+  try { theme = localStorage.getItem(THEME_KEY); } catch (e) {}
+  /* 기기 이전 때 진도가 빠지지 않게 먼저 외우기(preProg)·완벽·진단·설정·테마·
+   * 암기팁 빈칸(tipq)·심플 암기카드 설정(fc)까지 함께 담아요. version은 1 유지
+   * (옛 앱이 읽어도 모르는 칸은 무시하고, 새 앱은 옛 파일의 빠진 칸을 건너뜁니다). */
+  return { version: 1, exportedAt: (now || new Date()).toISOString(),
+    progress: state.prog || {}, known: copyMap(state.known), starred: copyMap(state.star),
+    unknown: copyMap(state.unknownBox), perfect: copyMap(state.perfect),
+    preProg: copyMap(state.preProg), diag: copyMap(state.diag), diagDone: !!state.diagDone,
+    flagTips: copyMap(state.flagTips), fcSeen: copyMap(state.fcSeen),
+    subProg: state.subProg || {}, pre: state.pre || {}, preSeen: state.preSeen || {},
+    preOrderKeys: state.preOrderKeys || [], daily: state.daily || {},
+    settings: { newPerDay: state.newPerDay, difficulty: state.difficulty, order: state.order,
+      examOnly: state.examOnly, targetExam: state.targetExam, quizType: state.quizType,
+      quizCount: state.quizCount, studyMode: state.studyMode, answerMode: state.answerMode,
+      preCount: state.preCount, diagCount: state.diagCount, autoSpeak: state.autoSpeak },
+    theme: (theme === 'dark' || theme === 'light') ? theme : null,
+    tqTouch: isTqTouch(),
+    tipq: readLocalJson('memapp.tipquiz.v1'),
+    fc: readLocalJson('memapp.fc.v1') };
 }
 function exportProgress() {
   var data = buildExportObject(new Date());
@@ -1042,22 +1082,31 @@ function fallbackDownload(json, fname) {
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 }
-/* 단어별 최신 진도 고르기: due(다음 복습 시각)가 더 늦은 쪽이 최신이에요.
- * 동점이면 성공한 날이 더 많은 쪽, 그래도 동점이면 성공 횟수가 더 많은 쪽을 골라요. */
+/* 단어별 최신 진도 고르기.
+ * due만 보면 '성공(내일 due) → 이후 실패(10분 due)' 순서가 뒤집혀요(실패 쪽 due가 더 이름).
+ * 그래서 ① updatedAt(있으면) ② lastDay ③ 누적 시도 횟수(succ+fails — 나중 기록일수록 큼)
+ * ④ 성공한 날 수 ⑤ due 순으로 비교해요. */
 function pickLatestProgress(a, b) {
   if (!a) return b;
   if (!b) return a;
-  var da = a.due || 0, db = b.due || 0;
-  if (db !== da) return db > da ? b : a;
+  var ua = Date.parse(a.updatedAt || '') || 0, ub = Date.parse(b.updatedAt || '') || 0;
+  if (ua && ub && ua !== ub) return ub > ua ? b : a;
+  var la = a.lastDay || '', lb = b.lastDay || '';
+  if (la && lb && la !== lb) return lb > la ? b : a;
+  var ta = (a.succ || 0) + (a.fails || 0), tb = (b.succ || 0) + (b.fails || 0);
+  if (tb !== ta) return tb > ta ? b : a;
   var sa = (a.succDays || []).length, sb = (b.succDays || []).length;
   if (sb !== sa) return sb > sa ? b : a;
-  if ((b.succ || 0) !== (a.succ || 0)) return (b.succ || 0) > (a.succ || 0) ? b : a;
+  var da = a.due || 0, db = b.due || 0;
+  if (db !== da) return db > da ? b : a;
   return a;
 }
 function mergeProgress(imported) {
   var added = 0, updated = 0, kept = 0;
-  Object.keys(imported || {}).forEach(function (k) {
-    var incoming = imported[k];
+  Object.keys(imported || {}).forEach(function (rawK) {
+    var k = String(rawK).toLowerCase();
+    if (!BY_WORD[k]) return;   /* 단어장에 없는 키는 가져오지 않아요 (삭제 단어 진도 재유입 방지) */
+    var incoming = imported[rawK];
     if (!incoming || typeof incoming !== 'object') return;
     var cur = state.prog[k];
     if (!cur) { state.prog[k] = incoming; added++; return; }
@@ -1081,23 +1130,29 @@ function importProgressFile(file, done) {
       /* '이미 알아요' 목록도 같이 옮겨요 (예전 파일에는 없어요 — 없으면 건너뜀) */
       if (data.known && typeof data.known === 'object') {
         if (!state.known) state.known = {};
-        Object.keys(data.known).forEach(function (k) {
-          if (!state.known[k]) { state.known[k] = data.known[k] || new Date().toISOString(); knownAdded++; }
+        Object.keys(data.known).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (!BY_WORD[k]) return;
+          if (!state.known[k]) { state.known[k] = data.known[rawK] || new Date().toISOString(); knownAdded++; }
         });
       }
       /* ★ 안 외워지는 단어 보관함도 같이 옮겨요 (예전 파일에는 없어요 — 없으면 건너뜀) */
       var starAdded = 0;
       if (data.starred && typeof data.starred === 'object') {
         if (!state.star) state.star = {};
-        Object.keys(data.starred).forEach(function (k) {
-          if (!state.star[k]) { state.star[k] = data.starred[k] || new Date().toISOString(); starAdded++; }
+        Object.keys(data.starred).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (!BY_WORD[k]) return;
+          if (!state.star[k]) { state.star[k] = data.starred[rawK] || new Date().toISOString(); starAdded++; }
         });
       }
       /* 📕 모르는 단어도 같이 옮겨요 (예전 파일에는 없어요 — 없으면 건너뜀) */
       if (data.unknown && typeof data.unknown === 'object') {
         if (!state.unknownBox) state.unknownBox = {};
-        Object.keys(data.unknown).forEach(function (k) {
-          if (!state.unknownBox[k]) state.unknownBox[k] = data.unknown[k] || new Date().toISOString();
+        Object.keys(data.unknown).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (!BY_WORD[k]) return;
+          if (!state.unknownBox[k]) state.unknownBox[k] = data.unknown[rawK] || new Date().toISOString();
         });
       }
       /* 🃏 암기카드 진도(헷갈리는 단어·회화·접두사)도 같이 옮겨요 (예전 파일에는 없어요 — 없으면 건너뜀) */
@@ -1116,8 +1171,97 @@ function importProgressFile(file, done) {
         });
       }
       if (data.pre && typeof data.pre === 'object') { if (!state.pre) state.pre = {}; Object.keys(data.pre).forEach(function (k) { if (state.pre[k] == null) state.pre[k] = data.pre[k]; }); }
-      if (data.preSeen && typeof data.preSeen === 'object') { if (!state.preSeen) state.preSeen = {}; Object.keys(data.preSeen).forEach(function (k) { if (!state.preSeen[k]) state.preSeen[k] = data.preSeen[k]; }); }
-      if (Array.isArray(data.preOrderKeys) && data.preOrderKeys.length) state.preOrderKeys = data.preOrderKeys;
+      if (data.preSeen && typeof data.preSeen === 'object') { if (!state.preSeen) state.preSeen = {}; Object.keys(data.preSeen).forEach(function (rawK) { var k = String(rawK).toLowerCase(); if (BY_WORD[k] && !state.preSeen[k]) state.preSeen[k] = data.preSeen[rawK]; }); }
+      if (Array.isArray(data.preOrderKeys) && data.preOrderKeys.length) {
+        state.preOrderKeys = data.preOrderKeys.map(function (k) { return String(k).toLowerCase(); })
+          .filter(function (k) { return !!BY_WORD[k]; });
+      }
+      /* 먼저 외우기 평가(preProg): 평가 횟수(n)가 더 많은 쪽을 최신으로 봐요 */
+      if (data.preProg && typeof data.preProg === 'object') {
+        if (!state.preProg) state.preProg = {};
+        Object.keys(data.preProg).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (!BY_WORD[k]) return;
+          var inc = data.preProg[rawK];
+          if (!inc || typeof inc !== 'object') return;
+          var cur = state.preProg[k];
+          if (!cur || (inc.n || 0) > (cur.n || 0)) state.preProg[k] = inc;
+        });
+      }
+      /* 완벽으로 뺀 단어·진단 결과·오류 표시·오늘 본 기록: 합집합으로 옮겨요 */
+      if (data.perfect && typeof data.perfect === 'object') {
+        if (!state.perfect) state.perfect = {};
+        Object.keys(data.perfect).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (BY_WORD[k] && !state.perfect[k]) state.perfect[k] = data.perfect[rawK] || new Date().toISOString();
+        });
+      }
+      if (data.diag && typeof data.diag === 'object') {
+        if (!state.diag) state.diag = {};
+        Object.keys(data.diag).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (BY_WORD[k] && state.diag[k] == null) state.diag[k] = data.diag[rawK];
+        });
+      }
+      if (data.diagDone) state.diagDone = true;
+      if (data.flagTips && typeof data.flagTips === 'object') {
+        if (!state.flagTips) state.flagTips = {};
+        Object.keys(data.flagTips).forEach(function (k) {
+          if (state.flagTips[k] == null) state.flagTips[k] = data.flagTips[k];
+        });
+      }
+      if (data.fcSeen && typeof data.fcSeen === 'object') {
+        if (!state.fcSeen) state.fcSeen = {};
+        Object.keys(data.fcSeen).forEach(function (rawK) {
+          var k = String(rawK).toLowerCase();
+          if (BY_WORD[k] && !state.fcSeen[k]) state.fcSeen[k] = data.fcSeen[rawK];
+        });
+      }
+      /* 설정: 허용 값만 골라 적용해요 (loadState의 검증 규칙과 같게) */
+      if (data.settings && typeof data.settings === 'object') {
+        var st = data.settings;
+        if ([100, 300, 500, 700].indexOf(st.newPerDay) !== -1) state.newPerDay = st.newPerDay;
+        if (['all', 'basic', 'hard', 'expl', 'bg28', 'kimyoung'].indexOf(st.difficulty) !== -1) state.difficulty = st.difficulty;
+        if (['freq', 'easy-first', 'hard-first', 'random'].indexOf(st.order) !== -1) { state.order = st.order; state.orderMigrated = 1; }
+        if (typeof st.examOnly === 'boolean') state.examOnly = st.examOnly;
+        if (st.targetExam === 'auto' || examByName(st.targetExam)) state.targetExam = st.targetExam;
+        if (QUIZ_TYPES.indexOf(st.quizType) !== -1) state.quizType = st.quizType;
+        if (QUIZ_COUNTS.indexOf(st.quizCount) !== -1) state.quizCount = st.quizCount;
+        if (['mix', 'newOnly', 'newFirst'].indexOf(st.studyMode) !== -1) state.studyMode = st.studyMode;
+        if (['write', 'mc', 'mix'].indexOf(st.answerMode) !== -1) state.answerMode = st.answerMode;
+        if ([50, 100, 200, 300].indexOf(st.preCount) !== -1) state.preCount = st.preCount;
+        if ([10, 20, 40].indexOf(st.diagCount) !== -1) state.diagCount = st.diagCount;
+        if (typeof st.autoSpeak === 'boolean') state.autoSpeak = st.autoSpeak;
+      }
+      if (data.theme === 'dark' || data.theme === 'light') applyTheme(data.theme, true);
+      if (typeof data.tqTouch === 'boolean') setTqTouch(data.tqTouch);
+      /* 암기팁 빈칸 진도(tipq): 기존 기록이 있으면 hist는 합집합(기존 우선),
+       * 위치(pos)는 더 진행된 쪽, 구간·순서는 지금 기기 설정을 유지해요. */
+      if (data.tipq && typeof data.tipq === 'object') {
+        try {
+          var curTipq = readLocalJson('memapp.tipquiz.v1');
+          if (!curTipq) {
+            localStorage.setItem('memapp.tipquiz.v1', JSON.stringify(data.tipq));
+          } else {
+            var mergedTipq = curTipq;
+            mergedTipq.hist = mergedTipq.hist || {};
+            Object.keys(data.tipq.hist || {}).forEach(function (k) {
+              if (mergedTipq.hist[k] == null) mergedTipq.hist[k] = data.tipq.hist[k];
+            });
+            mergedTipq.pos = mergedTipq.pos || {};
+            Object.keys(data.tipq.pos || {}).forEach(function (k) {
+              if ((data.tipq.pos[k] || 0) > (mergedTipq.pos[k] || 0)) mergedTipq.pos[k] = data.tipq.pos[k];
+            });
+            localStorage.setItem('memapp.tipquiz.v1', JSON.stringify(mergedTipq));
+          }
+          if (typeof TIPQ !== 'undefined' && TIPQ) TIPQ.state = tqLoadState();
+        } catch (e) {}
+      }
+      /* 심플 암기카드 설정(fc): 설정값이라 가져온 값을 그대로 적용해요 */
+      if (data.fc && typeof data.fc === 'object') {
+        try { localStorage.setItem('memapp.fc.v1', JSON.stringify(data.fc)); } catch (e) {}
+        if (typeof FC !== 'undefined' && FC) FC.cfg = fcLoadCfg();
+      }
       saveState(state);
       result = { ok: true, added: counts.added, updated: counts.updated, kept: counts.kept, knownAdded: knownAdded, starAdded: starAdded, cardAdded: cardAdded, exportedAt: data.exportedAt || '' };
     } catch (e) {
@@ -1127,6 +1271,33 @@ function importProgressFile(file, done) {
   };
   reader.onerror = function () { if (done) done({ ok: false, error: '파일을 읽을 수 없어요.' }); };
   reader.readAsText(file);
+}
+
+/* 단어장에서 삭제된 단어의 옛 진도를 정리해요 (데이터를 불러온 뒤 부팅 때 한 번).
+ * prog가 남아 있으면 복습 카운트만 늘고 세션에는 안 나오는 모순이 생겼어요.
+ * flagTips(오류 신고 목록)는 복사해 보낼 수 있게 그대로 둡니다. */
+function pruneDeletedWordProgress() {
+  if (!WORDS.length) return 0;
+  var removed = 0;
+  ['prog', 'known', 'star', 'unknownBox', 'perfect', 'preProg', 'preSeen', 'diag', 'fcSeen'].forEach(function (name) {
+    var map = state[name];
+    if (!map || typeof map !== 'object') return;
+    Object.keys(map).forEach(function (k) {
+      var lk = String(k).toLowerCase();
+      if (!BY_WORD[lk]) { delete map[k]; removed++; }
+      else if (k !== lk && map[lk] == null) { map[lk] = map[k]; delete map[k]; }
+    });
+  });
+  if (Array.isArray(state.recent)) {
+    var before = state.recent.length;
+    state.recent = state.recent.filter(function (k) { return !!BY_WORD[String(k).toLowerCase()]; });
+    removed += before - state.recent.length;
+  }
+  if (Array.isArray(state.preOrderKeys)) {
+    state.preOrderKeys = state.preOrderKeys.filter(function (k) { return !!BY_WORD[String(k).toLowerCase()]; });
+  }
+  if (removed) saveState(state);
+  return removed;
 }
 
 /* ---------- 화면 도구 ---------- */
@@ -1392,6 +1563,8 @@ function speak(text, btn) {
     if (window.speechSynthesis.resume) window.speechSynthesis.resume();
     var u = new window.SpeechSynthesisUtterance(String(text));
     u.lang = 'en-US';
+    var voice = pickEnVoice();
+    if (voice) u.voice = voice;
     u.rate = 0.92;
     u.pitch = 1;
     u.volume = 1;
@@ -1715,6 +1888,7 @@ function ensureProg(key) {
 }
 function recordSuccess(key, now) {
   var p = ensureProg(key);
+  p.updatedAt = now.toISOString();
   p.succ++;
   var d = todayStr();
   p.lastDay = d;   /* 오늘 목표 게이지에 잡히게 */
@@ -1725,6 +1899,7 @@ function recordSuccess(key, now) {
 /* 바로 다시 풀기(drill)에서 맞힌 경우: 성공으로 기록하고, 다음 확인은 내일 아침(같은 날 다시 안 나옴) */
 function recordRetrySuccess(key, now) {
   var p = ensureProg(key);
+  p.updatedAt = now.toISOString();
   p.succ++;
   var d = todayStr();
   if (p.succDays.indexOf(d) === -1) p.succDays.push(d);
@@ -1733,6 +1908,7 @@ function recordRetrySuccess(key, now) {
 }
 function recordFail(key, now) {
   var p = ensureProg(key);
+  p.updatedAt = now.toISOString();
   p.lastDay = todayStr();
   p.fails++;
   p.step = 0; /* 틀리면 처음 간격(10분)부터 다시 */
@@ -1742,6 +1918,7 @@ function recordFail(key, now) {
  * 여기서 recordFail을 쓰면 단계가 0으로 돌아가 1번 뜻부터 다시 하게 되니 쓰지 않아요. */
 function recordSense2Fail(key, now) {
   var p = ensureProg(key);
+  p.updatedAt = now.toISOString();
   p.lastDay = todayStr();
   p.fails = (p.fails || 0) + 1;
   p.sense2Need = 1;  /* 다음 재출제도 2번 뜻만 */
@@ -1811,7 +1988,7 @@ function wrongList(minFails) {
 }
 function masteredCount() {
   var n = 0;
-  Object.keys(state.prog).forEach(function (k) { if (isMastered(state.prog[k])) n++; });
+  Object.keys(state.prog).forEach(function (k) { if (BY_WORD[k] && isMastered(state.prog[k])) n++; });
   return n;
 }
 function leechList() {
@@ -2116,7 +2293,24 @@ function renderHome() {
   html += '<p class="note" style="margin:8px 0 0">암기팁만 보고 정답을 채워요. 👆 손쉬운 사용이면 보기 4개로 나와요.</p>';
   html += '</section>';
 
-  /* ================= 4. 3단계: 단어 보관함 (모른다 · 안 외워짐 · 아는 단어) ================= */
+  /* ================= 3단계: 오늘 공부 (SRS 본세션 — 복습 + 새 단어) =================
+   * 예전에는 startCardHtml이 정의만 있고 홈에 렌더링되지 않아 새 단어 세션에
+   * 들어갈 길이 없었어요. 진단·헷갈리는 단어·틀린 단어·복습 목록도 함께 엽니다. */
+  var poolNow = poolStats(state.difficulty);
+  var capNow = Math.min(cappedNewCount(state, state.newPerDay), poolNow.left);
+  html += startCardHtml(due.length, capNow);
+  var bucketsNow = reviewBuckets(nowMs);
+  var reviewTotal = bucketsNow.now.length + bucketsNow.today.length + bucketsNow.later.length;
+  var wrongN = wrongList(1).filter(inRangeKey).length;
+  html += '<div class="menu">';
+  html += '<p class="menu-k">복습 · 점검</p>';
+  html += menuRow('review-list', ICON.review, '복습 목록 (' + fmt(reviewTotal) + '개)');
+  html += menuRow('wrong-list', ICON.alert, '틀린 단어 (' + fmt(wrongN) + '개)');
+  if (CONFUSABLES.length) html += menuRow('confusables', ICON.swap, '헷갈리는 단어 (' + fmt(CONFUSABLES.length) + '묶음)');
+  html += menuRow('diag', ICON.check, '실력 진단 (아는 단어 · 모르는 단어 가리기)');
+  html += '</div>';
+
+  /* ================= 4단계: 단어 보관함 (모른다 · 안 외워짐 · 아는 단어) ================= */
   var unkHomeN = unknownBoxCount();
   html += '<button class="unknown-card" type="button" data-act="unknown-list">'
     + '<span class="sc-top"><span class="sc-k">📕 모르는 단어</span>'
@@ -2164,7 +2358,7 @@ function renderHome() {
   html += '</section>';
 
   /* 학습 도구 */
-  if (IDIOMS.length || PREFIXES.length) {
+  {
     html += '<div class="menu">';
     html += '<p class="menu-k">학습 도구</p>';
     html += menuRow('flashcard', '🃏', '심플 암기카드 (전체 · 500개 · 100개 · 랜덤)');
@@ -2174,7 +2368,9 @@ function renderHome() {
     html += menuRow('autoplay', '🎧', '연속 듣기 (단어 → 뜻 자동 재생)');
     if (PREFIXES.length) html += menuRow('prefixes', '🧩', '접두사별 모아 외우기 (' + PREFIXES.length + '개)');
     if (IDIOMS.length) html += menuRow('idioms', '💬', '회화 · 관용표현 (' + IDIOMS.length + '개)');
-    html += menuRow('marked-words', '⚠️', '표시한 단어 (' + (typeof markedCount === 'function' ? markedCount() : 0) + '개)');
+    html += menuRow('marked-words', '⚠️', '표시한 단어 (' + fmt(markedCount()) + '개)');
+    html += menuRow('noti', '🔔', '시간 알림 켜기');
+    html += menuRow('reset', ICON.reset, '진도 초기화');
     html += '</div>';
   }
 
@@ -2202,6 +2398,7 @@ function renderHome() {
 
   el('app').innerHTML = html;
   bindHome();
+  if (STATE_RECOVERY_NOTICE) { toast(STATE_RECOVERY_NOTICE); STATE_RECOVERY_NOTICE = ''; }
 }
 
 /* 설정(난이도·목표·순서·퀴즈)을 바꿔 다시 그릴 때는 보던 자리를 그대로 두어요.
@@ -2307,11 +2504,11 @@ function bindHome() {
       else if (act === 'prefixes') renderPrefixHome(prefixUi.tab || 'map');
       else if (act === 'flashcard') renderFlashcardHome();
       else if (act === 'clusters') renderClusterList();
-      else if (act === 'abquiz') startABQuiz();
+      else if (act === 'cluster-quiz' || act === 'abquiz') startABQuiz();
       else if (act === 'tipquiz') renderTipQuiz();
-      else if (act === 'listen') startListen();
+      else if (act === 'autoplay' || act === 'listen') startListen();
       else if (act === 'grammar') renderGrammar();
-      else if (act === 'flag-list') openFlagSheet();
+      else if (act === 'marked-words' || act === 'flag-list') openFlagSheet();
       else if (act === 'home-ai') openAiTutor(null);
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
@@ -4307,6 +4504,23 @@ function quizExplain(q, picked, typed) {
   return body;
 }
 
+/* 빠른 퀴즈 정답의 SRS 반영 (오답만 벌점인 비대칭 완화).
+ * 설계: 직접 쓰기(회상) 정답은 본세션 카드와 같은 증거라 recordSuccess로 온전히 반영해요.
+ * 4지선다 정답은 찍기 가능성이 있어 단계·성공일 수는 올리지 않고, 이미 잡힌 복습 due만
+ * 내일 아침 이후로 가볍게 연장해요(진도가 없는 새 단어는 새 단어 풀에 그대로 둬요).
+ * ✅ 아는 단어·완벽 단어는 건드리지 않습니다. */
+function recordQuizSuccess(key, now, strong) {
+  key = String(key || '').toLowerCase();
+  if (!BY_WORD[key] || isKnown(key) || isPerfect(key)) return;
+  if (strong) { recordSuccess(key, now); saveState(state); return; }
+  var p = state.prog[key];
+  if (!p) return;
+  p.lastDay = todayStr();
+  p.updatedAt = now.toISOString();
+  var floor = successDue(now, Math.min(p.step || 0, 1));
+  if (!p.due || p.due < floor) p.due = floor;
+  saveState(state);
+}
 function quizAnswer(i) {
   if (!quiz || UI.answered) return;
   var q = quizItem(quiz.idx);
@@ -4316,7 +4530,7 @@ function quizAnswer(i) {
   UI.answered = true;
   var ok = !!picked.correct;
   var now = new Date();
-  if (ok) quiz.correct++;
+  if (ok) { quiz.correct++; recordQuizSuccess(q.key, now, false); }
   else { quiz.wrong.push({ kind: q.kind, key: q.key }); recordFail(q.key, now); saveState(state); }
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
@@ -4329,9 +4543,9 @@ function quizAnswer(i) {
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml,
     quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : '')
-    + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;position:relative;z-index:5;">` 완벽으로 빼기</button>' : ''));
+    + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;position:relative;z-index:5;">✨ 완벽으로 빼기 <kbd>`</kbd></button>' : ''));
   var pb = el('quiz-perfect');
-  if (pb) pb.addEventListener('pointerup', function () { markPerfect(q.key); toast('` 완벽으로 뺐어요'); quizNext(); });
+  if (pb) pb.addEventListener('pointerup', function () { markPerfect(q.key); toast('✨ 완벽으로 뺐어요'); quizNext(); });
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -4424,7 +4638,7 @@ function quizSubmitTyped(dontKnow) {
   var ok = !dontKnow && gradeTyped(q, typed);
   var now = new Date();
   UI.answered = true;
-  if (ok) quiz.correct++;
+  if (ok) { quiz.correct++; recordQuizSuccess(q.key, now, true); }
   else {
     if (!quiz.wrong.some(function (x) { return x.key === q.key; })) quiz.wrong.push({ kind: q.kind, key: q.key });
     recordFail(q.key, now); saveState(state);
@@ -5770,14 +5984,14 @@ function renderKnownList() {
   var html = '<section class="card">';
   html += '<p class="card-k">✅ 아는 단어 <span class="cnt">' + keys.length + '개</span></p>';
   html += '<p class="h2">' + keys.length + '개는 다시 내지 않아요</p>';
-  html += '<p class="muted"><b>안다</b>(먼저 외우기 <kbd>2</kbd>)나 <b>완전 외움 · 제외</b>(<kbd>9</kbd>)를 누른 단어예요. 실력 확인·오늘 공부·복습·빠른 퀴즈·먼저 외우기 어디에도 나오지 않아요. 실수로 뺐다면 <b>다시 넣기</b>로 다시 출제에 넣어요.</p>';
+  html += '<p class="muted"><b>안다</b>(<kbd>9</kbd>)를 누른 단어예요. 실력 확인·오늘 공부·복습·빠른 퀴즈·먼저 외우기 어디에도 나오지 않아요. 실수로 뺐다면 <b>다시 넣기</b>로 다시 출제에 넣어요.</p>';
   html += '<p class="note">📕 모르는 단어·★ 안 외워지는 단어와는 따로 모여요.</p>';
   html += '<div class="btn-row2">';
   html += '<button class="btn-secondary" type="button" data-act="to-unknown">📕 모르는 단어 (' + fmt(unknownBoxCount()) + ')</button>';
   html += '<button class="btn-secondary" type="button" data-act="to-star">★ 안 외워짐 (' + fmt(starCount()) + ')</button>';
   html += '</div>';
   var perf = perfectList();
-  if (perf.length) html += '<p class="note" style="margin-top:12px;position:relative;z-index:5;">` 완벽으로 뺀 단어 ' + perf.length + '개: ' + perf.map(function (k) { return esc(BY_WORD[k].w); }).join(', ') + '</p>';
+  if (perf.length) html += '<p class="note" style="margin-top:12px;position:relative;z-index:5;">✨ 완벽으로 뺀 단어 ' + perf.length + '개: ' + perf.map(function (k) { return esc(BY_WORD[k].w); }).join(', ') + '</p>';
   if (keys.length) html += '<button class="cta" type="button" data-act="known-quiz" style="margin-top:12px;position:relative;z-index:5;">✅ 아는 단어 4지선다 (' + keys.length + '개)</button>';
   html += '</section>';
   if (keys.length) {
@@ -5810,7 +6024,7 @@ function renderKnownList() {
   });
 }
 
-/* ---------- 📕 모르는 단어 — 먼저 외우기 '모른다'(1)로 따로 담은 단어만 공부 ----------
+/* ---------- 📕 모르는 단어 — 먼저 외우기 '모른다'(0)로 따로 담은 단어만 공부 ----------
  * ★ 안 외워지는 단어(state.star)와 ✅ 아는 단어(state.known)와는 별개예요.
  * 여기 단어는 일반 복습·새 단어·먼저 외우기·빠른 퀴즈에 나오지 않고 이 화면에서만 나와요.
  * 공부하다 '안다'를 누르면 ✅ 아는 단어로 옮겨지고 이 칸에서 빠져요. */
@@ -5827,7 +6041,7 @@ function renderUnknownBox() {
   var html = '<section class="card">';
   html += '<p class="card-k">📕 모르는 단어 <span class="cnt">' + keys.length + '개</span></p>';
   html += '<p class="h2">' + (keys.length ? keys.length + '개만 따로 모았어요' : '아직 담아둔 단어가 없어요') + '</p>';
-  html += '<p class="muted">먼저 외우기에서 <b>모른다(1)</b>를 누른 단어예요. 일반 복습·새 단어·빠른 퀴즈에는 나오지 않고 <b>여기서만</b> 공부해요. 공부하며 <b>안다</b>를 누르면 ✅ 아는 단어로 옮겨져요.</p>';
+  html += '<p class="muted">먼저 외우기에서 <b>모른다(<kbd>0</kbd>)</b>를 누른 단어예요. 일반 복습·새 단어·빠른 퀴즈에는 나오지 않고 <b>여기서만</b> 공부해요. 공부하며 <b>안다</b>를 누르면 ✅ 아는 단어로 옮겨져요.</p>';
   if (keys.length) {
     html += '<p class="note">추천 순서 — <b>① 암기카드</b>로 연상 익히기 → <b>② 뜻 쓰기</b>로 맞출 때까지 떠올리기 → <b>③ 4지선다</b>로 가볍게 확인하기</p>';
     html += '<button class="cta" type="button" data-act="unk-cards">① 📕 암기카드로 외우기 (' + fmt(keys.length) + '개)</button>';
@@ -5846,7 +6060,7 @@ function renderUnknownBox() {
     html += '</div>';
     html += '<p class="note">공부 화면에서 <kbd>/</kbd>를 누르면 정답 없이 <b>암기팁(연상)만</b> 볼 수 있어요.</p>';
   } else {
-    html += '<p class="note">먼저 외우기에서 카드를 뒤집은 뒤 <b>1 모른다</b>를 누르면 그 단어가 이 칸에 담겨요.</p>';
+    html += '<p class="note">먼저 외우기에서 <b><kbd>0</kbd> 모른다</b>를 누르면 그 단어가 이 칸에 담겨요.</p>';
   }
   html += '<button class="btn-quiet" type="button" data-act="home">홈으로</button>';
   html += '</section>';
@@ -6111,7 +6325,7 @@ function onKeyDown(e) {
     return;
   }
 
-  /* 🃏 심플 암기카드: Space/Enter/→ 뒤집기 · 1 모른다 · 2 안다 · 0 보관함 · 9 제외 */
+  /* 🃏 심플 암기카드: Space/Enter/→ 뒤집기 · 9 안다 · 0 모른다 */
   if (UI.screen === 'flashcard' && FC && FC.cur) {
     if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('known'); return; }
     if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) fcRate('unknown'); return; }
@@ -6139,12 +6353,12 @@ function onKeyDown(e) {
         tqDeferUntilImeEnd(function () {
           if (TIPQ.phase === 'ask') tqSubmit(); else tqNext(true);
         }, 'Enter');
-      } else if (!e.repeat && isExcludeKey(e)) {
+      } else if (!e.repeat && isExcludeKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) {
         TQ_IME_STALE = true;
-        tqDeferUntilImeEnd(function () { tqDontKnow(); }, '9');
-      } else if (!e.repeat && isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) {
+        tqDeferUntilImeEnd(function () { tqKnow(); }, '9');
+      } else if (!e.repeat && isStarKey(e)) {
         TQ_IME_STALE = true;
-        tqDeferUntilImeEnd(function () { tqKnow(); }, '0');
+        tqDeferUntilImeEnd(function () { tqDontKnow(); }, '0');
       } else if (!e.repeat && space && TIPQ.phase !== 'ask') {
         TQ_IME_STALE = true;
         tqDeferUntilImeEnd(function () { tqNext(true); }, ' ');
@@ -6153,8 +6367,9 @@ function onKeyDown(e) {
     }
     /* 조합 확정 뒤 늦게 도착한 같은 키가 한 번 더 동작하지 않게 걸러요 */
     if (tqConsumeSuppressedKey(k)) { e.preventDefault(); return; }
-    if (isExcludeKey(e)) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
-    if (isStarKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
+    /* 9 = 안다 · ✅ 아는 단어로, 0 = 모른다 · 📕 모르는 단어로 — 다른 화면과 통일 */
+    if (isExcludeKey(e) && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqKnow(); return; }
+    if (isStarKey(e)) { e.preventDefault(); if (!e.repeat) tqDontKnow(); return; }
     if (isAssocSlashKey(e)) { e.preventDefault(); if (!e.repeat) tqToggleTip(); return; }
     if (k === '1' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqUndo(); return; }
     if (k === '5' && (TIPQ.phase !== 'ask' || !typing || tqInputEmpty())) { e.preventDefault(); if (!e.repeat) tqAgain(); return; }
@@ -6199,7 +6414,7 @@ function onKeyDown(e) {
     return;
   }
 
-  /* 먼저 외우기: 암기카드와 똑같이 Space/Enter/→ 뒤집기, 뜻을 본 뒤 1 모른다 · 2 안다 */
+  /* 먼저 외우기: Space/Enter/→ 뒤집기, 9 안다 · 0 모른다 */
   if (UI.screen === 'pre' && pre) {
     var pc = pre.cards[pre.idx];
     if (!pc) return;
@@ -6390,7 +6605,7 @@ function onKeyDown(e) {
         if (k === 'Enter') { e.preventDefault(); quizSubmitTyped(false); return; }
         return;
       }
-      if ((k === '`' || k === '~') && quiz && quiz.preLabel === '✅ 아는 단어 4지선다') { e.preventDefault(); markPerfect(qq.key); toast('` 완벽으로 뺐어요'); quizNext(); return; }
+      if ((k === '`' || k === '~') && quiz && quiz.preLabel === '✅ 아는 단어 4지선다') { e.preventDefault(); markPerfect(qq.key); toast('✨ 완벽으로 뺐어요'); quizNext(); return; }
       if (k === 'K' || k === 'k') { e.preventDefault(); quizSkipKnown(); return; }
       if (k === '.') { e.preventDefault(); quizUnknown(); return; }
       if (k.length === 1 && k >= '1' && k <= String(qq.opts.length)) {
@@ -6398,7 +6613,7 @@ function onKeyDown(e) {
         quizAnswer(parseInt(k, 10) - 1);
       }
     } else if ((k === '`' || k === '~') && quiz && quiz.preLabel === '✅ 아는 단어 4지선다') {
-      e.preventDefault(); markPerfect(qq.key); toast('` 완벽으로 뺐어요'); quizNext();
+      e.preventDefault(); markPerfect(qq.key); toast('✨ 완벽으로 뺐어요'); quizNext();
     } else if (isAdvanceKey(e)) {
       advanceAnswered(e);
     }
@@ -6593,9 +6808,9 @@ function markPreSeen(key) {
 }
 function wordExamPriorityScore(w) {
   if (!w) return [0, 999999];
-  var srcLen = (w.src && w.src.length) ? w.src.length : 0;
-  var rk = (typeof w.rank === 'number') ? w.rank : (typeof w.num === 'number' ? w.num : 999999);
-  return [srcLen, rk];
+  /* src.length는 별칭 중복·비교재 태그까지 세서 부풀려져요 — 정규화된 기출 학교 수로 세요 */
+  var rk = (typeof w.rank === 'number' && w.rank > 0) ? w.rank : (typeof w.num === 'number' ? w.num : 999999);
+  return [examCount(w), rk];
 }
 
 function preFilteredBase() {
@@ -6772,8 +6987,8 @@ function importantEntries() {
     var k = String(e.w).toLowerCase();
     return !isKnown(k) && !isStarred(k) && !isUnknownBoxed(k) && preGet(k) !== 2;
   }).sort(function (a, b) {
-    var sa = examCount(a) * 2 + wordZipf(a);   /* 중요도: 기출 학교 수 + 자주 쓰이는 정도 */
-    var sb = examCount(b) * 2 + wordZipf(b);
+    var sa = examCount(a) * 2 + sortZipf(a);   /* 중요도: 기출 학교 수 + 자주 쓰이는 정도 (z 결측은 중앙값) */
+    var sb = examCount(b) * 2 + sortZipf(b);
     return sb - sa;
   }).slice(0, preCountWanted());
 }
@@ -6936,6 +7151,7 @@ function renderPreCard() {
   var isFlagged = !!(state.flagTips && state.flagTips[e.w]);
   html += '<div class="word-row"><span class="word' + (idio || String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
     + esc(e.w) + '</span>' + speakBtn(e.w) + (isFlagged ? '<span id="pre-flag" style="margin-left:6px;font-size:13px;" title="오류 표시됨">⚠️</span>' : '')
+    + '<button class="mini" type="button" id="pre-ai-ask" style="margin-left:6px">🤖 AI 질문</button>'
     + '</div>';
   html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
   if (!c.flip) {
@@ -8193,7 +8409,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=91) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=92) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -8372,16 +8588,16 @@ function tqSave() {
 }
 function tqSaveNow() {
   if (!TIPQ) return;
-  try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {} if (typeof pushCloudSync === 'function') pushCloudSync(false);
+  try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {}
 }
 
 /* ---- 구간 ---- */
 function tqBuildDefs(total) {
   var d = [
-    { k: 'all', label: '전체', short: '전체', range: [1, total] },
+    { k: 'all', label: '전체', short: '전체', range: [0, total] },
     { k: 'h1868', label: '고빈출 1~1868', short: '1~1868', range: [1, Math.min(1868, total)] },
     { k: 'h2500', label: '고빈출 1~2500', short: '1~2500', range: [1, Math.min(2500, total)] },
-    { k: 't2501', label: '2501~6808', short: '2501~6808', range: [2501, total] }
+    { k: 't2501', label: '2501~' + total, short: '2501~' + total, range: [2501, total] }
   ];
   for (var s = 1; s <= total; s += 500) {
     d.push({ k: 'b' + s, label: s + '~' + Math.min(s + 499, total), short: s + '~' + Math.min(s + 499, total), range: [s, Math.min(s + 499, total)], bucket: true });
@@ -8440,9 +8656,8 @@ function tqExamPriorityScore(id) {
   var it = TIPQ.byId[id];
   if (!it) return [0, 999999, id];
   var e = BY_WORD[it.w.toLowerCase()];
-  var srcLen = (e && e.src && e.src.length) ? e.src.length : 0;
-  var rk = (e && typeof e.rank === 'number') ? e.rank : (typeof it.rk === 'number' ? it.rk : 999999);
-  return [srcLen, rk, id];
+  var rk = (e && typeof e.rank === 'number' && e.rank > 0) ? e.rank : (typeof it.rk === 'number' ? it.rk : 999999);
+  return [e ? examCount(e) : 0, rk, id];
 }
 function tqActiveIds() {
   var def = tqDefOf(TIPQ.state.deck);
@@ -8524,11 +8739,11 @@ function renderTipQuiz() {
       return;
     }
     el('app').innerHTML = '<section class="card"><p class="card-k">암기팁 빈칸</p>'
-      + '<p class="h2">11,508개 암기팁을 불러오는 중…</p>'
+      + '<p class="h2">' + fmt(WORDS.length) + '개 암기팁을 불러오는 중…</p>'
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=91').then(function (r) {
+      fetch('tips.json?v=92').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -8536,8 +8751,11 @@ function renderTipQuiz() {
         if (!items.length) throw new Error('빈 파일이에요');
         TIPQ.items = items;
         TIPQ.byId = {};
-        items.forEach(function (it) { TIPQ.byId[it.i] = it; });
-        TIPQ.defs = tqBuildDefs(items.length);
+        var maxId = 0;
+        items.forEach(function (it) { TIPQ.byId[it.i] = it; if (it.i > maxId) maxId = it.i; });
+        /* 구간은 개수가 아니라 실제 최대 id 기준이에요 — id에 결번이 있어
+         * 개수(items.length)로 잡으면 뒤쪽 단어 800여 개가 덱에서 빠졌어요. */
+        TIPQ.defs = tqBuildDefs(maxId);
         TIPQ.loading = false;
         if (UI.screen === 'tipQuiz') renderTipQuiz();
       }).catch(function (err) {
@@ -8751,6 +8969,7 @@ function tqPaint(focusNow) {
     + '<button class="mini" type="button" id="tq-tiptoggle">💡 어원 <kbd>/</kbd></button>'
     + '<button class="mini" type="button" id="tq-ai-ask">🤖 AI 질문 <kbd>A+2</kbd></button>'
     + '<button class="mini" type="button" id="tq-undo"' + (TIPQ_UNDO ? '' : ' disabled') + '>↩ 되돌리기 <kbd>1</kbd></button>'
+    + '<button class="mini" type="button" id="tq-touch-toggle" aria-pressed="' + (touchOn ? 'true' : 'false') + '">' + (touchOn ? '👆 보기 4개' : '⌨️ 직접 입력') + '</button>'
     + '<button class="mini" type="button" id="tq-flag">⚠️ 오류 표시 <kbd>[</kbd> <kbd>]</kbd></button>'
     + '<button class="mini" type="button" id="tq-flagcopy">📋 표시한 단어 <b id="tq-flagcount">0</b></button>'
     + '</div>'
@@ -9037,10 +9256,10 @@ function tqBar() {
   bar.className = 'actionbar';
   bar.id = 'actionbar';
   bar.innerHTML = '<div class="inner"><div class="rate">'
-    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 📕 모르는 단어에</span><span class="rk">9</span></button>'
+    + '<button class="r-no" type="button" id="tq-dont"><span>모른다 · 📕 모르는 단어에</span><span class="rk">0</span></button>'
     + '<button class="r-again" type="button" id="tq-again" style="flex:0 0 auto;min-width:82px;padding:0 8px;font-size:12.5px;font-weight:700;background:#dff0ff;color:#0a73c9;border:1px solid #b9ddff"><span>🔁 한 번 더</span><span class="rk">5</span></button>'
-    + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">0</span></button>'
-    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 모른다 · <kbd>0</kbd> 안다 · <kbd>/</kbd> 어원</p></div>';
+    + '<button class="r-yes" type="button" id="tq-know"><span>안다 · ✅ 아는 단어로</span><span class="rk">9</span></button>'
+    + '</div><p class="kbd-hint bar-hint"><kbd>Enter</kbd> 확인/다음 · <kbd>5</kbd> 한 번 더 · <kbd>9</kbd> 안다 · <kbd>0</kbd> 모른다 · <kbd>/</kbd> 어원</p></div>';
   document.body.appendChild(bar);
   document.body.classList.add('has-bar');
   el('tq-dont').addEventListener('click', tqDontKnow);
@@ -9146,12 +9365,6 @@ function tqFillBlank(kind, text) {
     inp.setAttribute('aria-label', String(text == null ? '' : text));
     var w = Math.max(4, Math.min(13, inp.value.length + 1));
     inp.style.width = w + 'em';
-  } else {
-    var bsp = el('tq-blank-span');
-    if (bsp) {
-      bsp.textContent = String(text == null ? '' : text);
-      bsp.classList.add('tq-blank-fill', kind);
-    }
   }
 
   /* 정답을 맞히면 문장 속 빈칸(스포 자리)도 같이 채워요. */
@@ -9160,8 +9373,6 @@ function tqFillBlank(kind, text) {
     spy.textContent = String(text == null ? '' : text);
     spy.classList.add('tq-blank-fill', kind);
   }
-  var tailEl = el('tq-tail');
-  if (tailEl) tailEl.style.display = '';
 }
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
@@ -9240,8 +9451,9 @@ function tqRight(typed) { TIPQ.streak = (TIPQ.streak || 0) + 1;
   tqFreezeIfIme(tqInput());
   TIPQ.phase = 'right';
   TIPQ.state.hist[it.i] = 1;
-  /* 맞힌 것도 오늘의 진도로 남겨요 — 10분 뒤·하루 뒤·사흘 뒤 복습이 잡히게 */
-  try { recordSuccess(it.w.toLowerCase(), new Date()); } catch (e) {}
+  /* 맞힌 것도 오늘의 진도로 남겨요 — 10분 뒤·하루 뒤·사흘 뒤 복습이 잡히게.
+   * 본체 진도(state.prog)도 반드시 저장해요 (예전에는 메모리만 바뀌어 새로고침하면 사라졌어요). */
+  try { recordSuccess(it.w.toLowerCase(), new Date()); saveState(state); } catch (e) {}
   tqSave();
   tqFillBlank('ok', tqPrimaryMean(it) || typed);
   tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry)));
@@ -9707,14 +9919,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json', 3), fetchRetry('words2.json', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=279', 3), fetchRetry('words2.json?v=279', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=279').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=279').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=279').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=225').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=226').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
@@ -9732,6 +9944,7 @@ function boot() {
     CLUSTERS.forEach(function (c) {
       (c.members || []).forEach(function (w) { CL_BY_WORD[String(w).toLowerCase()] = c.id; });
     });
+    pruneDeletedWordProgress();   /* 삭제된 단어의 옛 진도 정리 (데이터 로드 후에만) */
     renderHome();
   }).catch(function (e) {
     var msg = (e && (e.message || e.name)) ? String(e.message || e.name) : String(e);
@@ -9781,6 +9994,8 @@ if (typeof module !== 'undefined' && module.exports) {
     mergeProgress: mergeProgress,
     meaningTokens: meaningTokens, meaningClash: meaningClash,
     examCount: examCount, examOnly: examOnly, hasExamTag: hasExamTag, examWordCount: examWordCount,
+    examDayDiff: examDayDiff, sortZipf: sortZipf, markedCount: markedCount,
+    pruneDeletedWordProgress: pruneDeletedWordProgress, recordQuizSuccess: recordQuizSuccess,
     wordZipf: wordZipf, tierOf: tierOf, tierMatch: tierMatch,
     diffLabel: diffLabel, poolStats: poolStats, orderWords: orderWords,
     isKnown: isKnown, markKnown: markKnown, unmarkKnown: unmarkKnown, knownList: knownList,
@@ -9862,17 +10077,21 @@ function closeAiTutor() {
 function renderAiKeySetup(wObj) {
   var box = document.getElementById('ai-content');
   if (!box) return;
+  var hasKey = !!getAiKey();
+  /* 저장된 키를 입력창 value에 다시 넣지 않아요 (DOM에 평문으로 남지 않게).
+   * 바꿀 때만 새 키를 입력하고, 비워 두면 기존 키를 그대로 써요. */
   box.innerHTML =
     '<div class="ai-key-box">'
     + '<div><b>Google Gemini 무료 API 키</b>를 한 번만 입력해 두시면, 이 기기에서 돈 들지 않고 바로 질문할 수 있어요!</div>'
-    + '<div style="font-size:12px;color:var(--mute)">1. aistudio.google.com 왼쪽 아래 열쇠(🔑) 클릭<br>2. Create API key 눌러서 나온 키(AQ... 또는 AIza...) 복사</div>'
-    + '<input type="password" id="ai-key-inp" class="ai-inp" placeholder="AQ... 또는 AIza... 키 붙여넣기" value="' + esc(getAiKey()) + '">'
-    + '<button type="button" class="ai-send" id="ai-key-save" style="width:100%">저장하고 바로 질문하기</button>'
+    + '<div style="font-size:12px;color:var(--mute)">1. aistudio.google.com 왼쪽 아래 열쇠(🔑) 클릭<br>2. Create API key 눌러서 나온 키를 복사<br>키는 이 기기(localStorage)에만 저장돼요.</div>'
+    + (hasKey ? '<div style="font-size:12px;color:var(--mute)">저장된 키: •••••••• (바꾸려면 새 키를 입력하세요)</div>' : '')
+    + '<input type="password" id="ai-key-inp" class="ai-inp" autocomplete="off" placeholder="' + (hasKey ? '새 키를 입력하면 교체돼요 (비우면 기존 키 유지)' : 'API 키 붙여넣기') + '" value="">'
+    + '<button type="button" class="ai-send" id="ai-key-save" style="width:100%">' + (hasKey ? '저장하고 바로 질문하기' : '저장하고 바로 질문하기') + '</button>'
     + '</div>';
   document.getElementById('ai-key-save').addEventListener('click', function () {
     var val = (document.getElementById('ai-key-inp').value || '').trim();
-    if (!val) return;
-    setAiKey(val);
+    if (!val && !getAiKey()) { toast('API 키를 입력해 주세요'); return; }
+    if (val) setAiKey(val);
     renderAiChat(wObj);
   });
 }
@@ -9935,6 +10154,17 @@ function paintAiMsgs() {
 function sendAiQuestion(q, wObj) {
   var key = getAiKey();
   if (!key) { renderAiKeySetup(wObj); return; }
+  /* 후속 질문 맥락 유지: 이전 대화(최근 10턴)를 함께 보내요.
+   * '생각하는 중...'·오류 메시지는 히스토리에 넣지 않습니다. */
+  var contents = [];
+  AI_HIST.forEach(function (m) {
+    if (!m || !m.text || m.text === '생각하는 중...') return;
+    if (m.role === 'bot' && /^(오류가 났어요|네트워크 오류|답변을 가져오지|응답이 너무)/.test(m.text)) return;
+    contents.push({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] });
+  });
+  contents = contents.slice(-20);
+  while (contents.length && contents[0].role !== 'user') contents.shift();
+  contents.push({ role: 'user', parts: [{ text: q }] });
   AI_HIST.push({ role: 'user', text: q });
   AI_HIST.push({ role: 'bot', text: '생각하는 중...' });
   paintAiMsgs();
@@ -9947,16 +10177,21 @@ function sendAiQuestion(q, wObj) {
     : '';
   var sys = '너는 한국 인서울 편입 영어를 돕는 친절하고 똑똑한 AI 튜터야. 불필요한 서론 없이 핵심만 짧고 이해하기 쉽게 한국어로 설명해 줘.\n' + ctx;
 
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+  /* 키는 URL 쿼리(?key=)가 아니라 헤더로 보내요 (로그·히스토리에 남지 않게) */
+  var url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 30000) : null;
   fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    signal: ctrl ? ctrl.signal : undefined,
     body: JSON.stringify({
       system_instruction: { parts: [{ text: sys }] },
-      contents: [{ role: 'user', parts: [{ text: q }] }]
+      contents: contents
     })
   }).then(function (r) { return r.json(); })
     .then(function (d) {
+      if (timer) clearTimeout(timer);
       if (sendBtn) sendBtn.disabled = false;
       var ans = '';
       if (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) {
@@ -9970,8 +10205,12 @@ function sendAiQuestion(q, wObj) {
       paintAiMsgs();
     })
     .catch(function (err) {
+      if (timer) clearTimeout(timer);
       if (sendBtn) sendBtn.disabled = false;
-      AI_HIST[AI_HIST.length - 1] = { role: 'bot', text: '네트워크 오류: ' + String(err) };
+      var timedOut = err && (err.name === 'AbortError' || err.code === 20);
+      AI_HIST[AI_HIST.length - 1] = { role: 'bot', text: timedOut
+        ? '응답이 너무 오래 걸려 중단했어요. 다시 시도해 주세요.'
+        : '네트워크 오류: ' + String(err) };
       paintAiMsgs();
     });
 }
@@ -9979,6 +10218,10 @@ function sendAiQuestion(q, wObj) {
 /* ================= 2 + 3 동시/연속 키로 AI 튜터 즉시 열기 ================= */
 var _ka2 = { a: 0, n2: 0 };
 document.addEventListener('keydown', function (ev) {
+  /* 답을 적는 중(입력창)에는 단축키가 발동하지 않게 해요 */
+  var _tag = ((ev.target && ev.target.tagName) || '').toLowerCase();
+  if (_tag === 'input' || _tag === 'textarea' || (ev.target && ev.target.isContentEditable)) return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
   var kk = String(ev.key || '').toLowerCase();
   if (kk === 'a' || kk === 'ㅁ' || kk === '2') {
     var now = Date.now();
@@ -9999,23 +10242,15 @@ document.addEventListener('keydown', function (ev) {
   }
 }, true);
 
-/* 앱 시작 시 클라우드에서 최신 진도 자동 불러오기 */
-setTimeout(function () {
-  if (typeof pullCloudSync === 'function') {
-    pullCloudSync(function (updated) {
-      if (updated && UI.screen === 'home') renderHome();
-    });
-  }
-}, 800);
 
 
 /* ===== 편입 문법 마스터 (단어장 내부 SPA 통합) ===== */
-var GR_THEMES = [{"id":"t1","title":"1. 주어-동사 수일치","badge":"출제 0순위","summary":"긴 수식어구(전치사구·관계사절·분사구)를 괄호로 묶어 진짜 주어를 찾으면 90%가 풀린다. of 뒤 명사, 상관접속사, 유도부사 세 가지가 반복 출제된다.","rules":[{"h":"of 뒤 명사가 진짜 주어 (부분·수량 표현)","b":"most / half / some / all / none / 분수·퍼센트 + of + 명사 → of 뒤 명사에 수일치. equipment, furniture, information, luggage, advice, evidence 같은 불가산명사는 무조건 단수.","ex":"Most of the equipment in the new laboratory is imported from Germany.","tr":"해석: 새 실험실 장비의 대부분은 독일에서 수입된다. 함정: Most에 끌려 are를 고르면 오답 — of 뒤 equipment가 불가산이라 is."},{"h":"the number of(단수) vs a number of(복수)","b":"the number of + 복수명사 = ~의 수 → 단수동사. a number of + 복수명사 = 많은 ~ → 복수동사. 뒤에 관계사절이 끼어들어도 주어는 바뀌지 않는다.","ex":"The number of applicants who failed the interview was surprisingly small.","tr":"해석: 면접에서 떨어진 지원자의 수는 놀랄 만큼 적었다. 함정: 바로 앞이 applicants라 were로 쓰기 쉽다 — 주어는 The number."},{"h":"each·every·either·neither + of 복수명사 = 단수","b":"each / every / either / neither / one of + 복수명사, 그리고 -one·-body·-thing, 동명사(V-ing), to부정사, that절이 주어면 전부 단수 취급. 'many a + 단수명사'도 단수.","ex":"Each of the three proposals has its own merits and drawbacks.","tr":"해석: 세 제안은 각각 나름의 장단점이 있다. 함정: three proposals에 끌리지 말 것 — 주어는 Each."},{"h":"상관접속사는 뒤(B)에, as well as는 앞(A)에 일치","b":"not A but B / either A or B / neither A nor B / not only A but also B → 동사는 B에 일치. 반대로 A as well as B, A together with B, A along with B는 동반 표현이라 동사는 A에 일치.","ex":"Not only the professor but also the students were asked to submit their essays online.","tr":"해석: 교수뿐 아니라 학생들도 에세이를 온라인으로 내라는 요청을 받았다. 함정: as well as가 나오면 규칙이 반대 — The professor, as well as the students, was ..."},{"h":"There / Here 도치 — 동사 뒤 주어에 일치","b":"There / Here + 동사 + 주어 어순이므로 동사 뒤의 진짜 주어를 찾아 수일치. There is + 단수·불가산. There is a pen and two notebooks처럼 가까운 첫 주어에 끌리는 형태도 시험에 나온다.","ex":"There exist several theories that explain the sudden collapse of the civilization.","tr":"해석: 그 문명의 갑작스러운 붕괴를 설명하는 이론이 여러 개 있다. 함정: 주어는 theories(복수) — exists가 아니다."},{"h":"수식어구를 걷어 내고 주어 찾기","b":"주어와 동사 사이에 전치사구·관계사절·분사구가 길게 끼어들면 괄호로 묶어 없앤 뒤 주어와 동사를 붙여 읽는다. 주절 동사와 종속절 동사를 구별하는 것이 핵심.","ex":"The list of items that were damaged during shipping was sent to the insurer.","tr":"해석: 배송 중 파손된 품목 목록이 보험사로 보내졌다. 함정: that절 동사 were는 items, 주절 동사는 The list → was."}]},{"id":"t2","title":"2. 능동·수동태 & 자동사/타동사","badge":"단골 함정","summary":"수동태(be+p.p.)가 불가능한 자동사와, 전치사를 붙이면 틀리는 타동사(혼동 타동사)가 편입 어법 최빈출. 감정 분사 -ing/-ed와 사역동사 수동태의 to 부활도 함께 나온다.","rules":[{"h":"수동태가 안 되는 완전자동사","b":"occur, happen, take place, appear, emerge, rise, remain, consist of, belong to, result from/in, break out, disappear → be + p.p. 절대 불가. 수동 의미가 필요하면 능동형을 그대로 쓴다.","ex":"The accident occurred shortly after midnight on a quiet road.","tr":"해석: 그 사고는 한적한 도로에서 자정 직후에 일어났다. 함정: was occurred / was happened는 대표 오답. take place도 같은 계열."},{"h":"전치사를 붙이면 틀리는 타동사","b":"discuss, mention, resemble, marry, enter, approach, reach, attend, inhabit, lack, contact, comprise + 목적어 (전치사 X). discuss about, resemble with, mention about은 편입 단골 오답.","ex":"The panel discussed the impact of automation on employment for two hours.","tr":"해석: 패널은 자동화가 고용에 미치는 영향을 두 시간 동안 논의했다. 함정: discuss about / mention about / marry with / attend at은 모두 비문."},{"h":"감정 분사 — 사물은 -ing, 사람은 -ed","b":"interest, surprise, disappoint, satisfy, bore, fascinate, embarrass, confuse, tire, alarm: 감정을 일으키는 대상(사물·상황)이 주어면 현재분사, 감정을 느끼는 사람이 주어면 과거분사.","ex":"The audience was bored by the long, repetitive introduction.","tr":"해석: 관객은 길고 반복적인 도입부에 지루해했다. 함정: 주어가 The audience(사람)라 bored. The introduction was boring이면 반대."},{"h":"사역·지각동사 수동태에서는 to가 살아난다","b":"make / let / have / see / hear / watch + 목적어 + 동사원형 → 수동태에서는 be made to V, be seen to V(또는 V-ing), be heard to V. help는 능동·수동 모두 to를 쓸 수 있다.","ex":"The interns were made to work overtime without any prior notice.","tr":"해석: 인턴들은 사전 통지도 없이 야근을 하도록 강요받았다. 함정: be made work는 오답 — 수동태에서 to가 반드시 부활."},{"h":"수동태 뒤 전치사 — by / with / at / in","b":"행위자는 by, 도구·재료는 with, 감정의 원인은 at(be surprised at, be alarmed at), 상태의 지속은 with(be covered with, be filled with). be interested in, be engaged in, be involved in도 세트로 외운다.","ex":"The old stone bridge is now covered with thick layers of ivy.","tr":"해석: 그 오래된 돌다리는 지금 두꺼운 담쟁이로 뒤덮여 있다. 함정: by를 쓰면 '담쟁이에 의해 덮인다'는 행위자 해석이 되어 어색 — 상태는 with."},{"h":"능동형 수동 의미 (중간태)","b":"sell / wash / read / cut / open / translate + well·easily·smoothly 같은 부사 → '잘 팔리다·잘 씻기다'처럼 수동 의미를 능동형으로 표현. 이때 주어는 사물.","ex":"This fabric washes well in cold water and never shrinks.","tr":"해석: 이 천은 찬물에서 잘 씻기고 절대 줄지 않는다. 함정: is washed well로 쓰면 '누군가 씻어 준다'는 뜻이 되어 부자연스럽다."}]},{"id":"t3","title":"3. 시제 & 가정법","badge":"건국·중앙 빈출","summary":"시간·조건 부사절의 현재시제 대용, 과거완료의 선후 관계, 가정법 세 가지(과거·과거완료·혼합), If 생략 도치가 한 묶음으로 출제된다.","rules":[{"h":"시간·조건 부사절은 현재시제로 미래를 대신","b":"when, before, after, until, till, as soon as, once, if, unless, in case, by the time 뒤에서는 will 대신 현재(완료)시제. 단, 명사절·형용사절의 when/if에는 will 가능.","ex":"I will call you as soon as the results are announced.","tr":"해석: 결과가 발표되는 대로 전화할게. 함정: will be announced는 오답. 'I don't know when he will come'은 명사절이라 will 가능."},{"h":"과거 시점이 있으면 현재완료 대신 과거","b":"yesterday, last year, in 1990, when she was a student처럼 과거의 특정 시점을 가리키는 표현과 함께는 현재완료를 쓰지 않고 과거시제를 쓴다.","ex":"She visited Rome three times when she was a college student.","tr":"해석: 그녀는 대학생 때 로마를 세 번 방문했다. 함정: has visited는 '지금까지'라는 뜻이라 when절(과거)과 충돌."},{"h":"대과거 — By the time / before + 과거","b":"By the time + 과거동사, 주절은 had p.p. Before + 과거, 주절도 had p.p. 두 사건의 선후를 드러내는 장치이므로 시제를 바꾸면 의미가 뒤집힌다.","ex":"By the time the guests arrived, the ceremony had already begun.","tr":"해석: 손님이 도착했을 때 이미 예식은 시작되어 있었다. 함정: already began은 선후 관계가 흐려져 오답."},{"h":"가정법 과거 / 과거완료 / 혼합","b":"현재 사실 반대: If S 과거동사, S would V. 과거 사실 반대: If S had p.p., S would have p.p. 혼합: 과거 원인 + 현재 결과면 주절에 would V(now).","ex":"If I had taken your advice then, I would be much happier now.","tr":"해석: 그때 네 조언을 들었더라면 지금 훨씬 행복할 텐데. 함정: 뒤에 now가 있으면 would have been이 아니라 would be."},{"h":"If 생략 도치 (Were / Had / Should)","b":"If가 생략되면 Were S ~, Had S p.p. ~, Should S V ~로 도치. Did S ~는 불가. Were it not for = But for(현재), Had it not been for = But for(과거).","ex":"Had it not been for your timely help, we would have lost the contract.","tr":"해석: 네 때맞춘 도움이 없었더라면 우리는 계약을 놓쳤을 것이다. 함정: 'If had it been for'는 이중 오류 — If를 살리려면 If it had not been for."},{"h":"I wish / as if / It is (high) time","b":"I wish + 과거(현재 반대) / had p.p.(과거 반대). as if + 과거·had p.p. It is (high) time (that) S + 과거동사. would rather + 과거도 같은 계열.","ex":"I wish I had listened to your advice back then.","tr":"해석: 그때 네 조언을 들었더라면 좋았을 텐데. 함정: listened는 현재 반대, had listened는 과거 반대 — back then이 있으니 과거완료."}]},{"id":"t4","title":"4. 조동사 & 당위성","badge":"빈출 정밀","summary":"조동사 + have p.p.의 추측·후회, must not과 need not의 구별, 제안·요구 동사 뒤 that절의 (should) 동사원형이 세트로 나온다.","rules":[{"h":"조동사 + have p.p. (과거 추측·후회)","b":"must have p.p.(~였음에 틀림없다) / may·might have p.p.(~였을지도) / can't have p.p.(~였을 리 없다) / should have p.p.(~했어야 했는데) / needn't have p.p.(할 필요 없었는데 했다).","ex":"He must have missed the train; he is never this late.","tr":"해석: 그는 기차를 놓쳤음에 틀림없다. 이렇게 늦는 법이 없으니까. 함정: can't have missed는 '놓쳤을 리 없다'라 뒤 문장과 모순."},{"h":"must not(금지) vs need not(불필요)","b":"must not = ~하면 안 된다(금지), need not = don't have to = ~할 필요 없다(불필요). 보기에서 이 둘을 바꿔 놓는 것이 단골이므로 문맥의 '금지'인지 '불필요'인지 먼저 판정한다.","ex":"You needn't bring a calculator; the exam room provides one.","tr":"해석: 계산기는 가져올 필요 없어요. 시험장에서 제공하니까. 함정: mustn't는 '가져오면 안 된다'는 금지라 문맥과 어긋난다."},{"h":"당위성 that절 — (should) 동사원형","b":"suggest, propose, recommend, insist, demand, require, request, order, urge, ask + that + S + (should) 동사원형. 명령·제안·요구의 뜻이면 주절 시제와 상관없이 원형.","ex":"The board recommended that the policy be revised before the next quarter.","tr":"해석: 이사회는 다음 분기 전에 정책을 개정하라고 권고했다. 함정: is revised는 오답. 단, insist가 '사실을 주장하다'면 시제 일치 — He insisted that he had seen it."},{"h":"추측의 강도 — must / may / can't","b":"확신: must(긍정) · can't(부정). 가능성: may / might / could. must의 부정 추측은 must not이 아니라 can't를 쓴다.","ex":"The lights are off, so she can't be at home right now.","tr":"해석: 불이 꺼져 있으니 그녀가 지금 집에 있을 리 없다. 함정: must not be at home은 '집에 있으면 안 된다'는 금지로 읽힌다."},{"h":"used to / would / be used to","b":"used to V = 과거의 상태·습관(지금은 아님). would V = 과거의 반복 습관만(상태동사 불가). be used to V-ing = ~에 익숙하다. be used to V = ~에 사용되다.","ex":"My grandfather would tell us the same war stories every winter night.","tr":"해석: 할아버지는 겨울밤마다 같은 전쟁 이야기를 들려주시곤 했다. 함정: was used to telling은 '익숙했다'는 뜻이라 어긋난다."}]},{"id":"t5","title":"5. to부정사 & 동명사","badge":"핵심 문법","summary":"동사의 목적어가 동명사인지 to부정사인지가 1차 관문. 전치사 to + V-ing, 지각·사역동사의 원형 보어, 수동·완료 부정사까지 이어진다.","rules":[{"h":"동명사만 취하는 동사","b":"enjoy, finish, mind, avoid, deny, admit, consider, postpone, suggest, quit, give up, put off, look forward to, be worth + V-ing. 전치사 뒤는 언제나 동명사.","ex":"The company postponed launching the new product until spring.","tr":"해석: 회사는 신제품 출시를 봄까지 미뤘다. 함정: postpone to launch는 오답 — postpone은 동명사만 취한다."},{"h":"to부정사만 취하는 동사","b":"decide, hope, plan, promise, refuse, fail, manage, afford, agree, tend, seem, appear, pretend, expect + to V. 이들은 동명사를 목적어로 쓰지 않는다.","ex":"She managed to finish the report ten minutes before the deadline.","tr":"해석: 그녀는 마감 십 분 전에 간신히 보고서를 끝냈다. 함정: managed finishing은 오답 — manage는 to부정사만."},{"h":"의미가 갈리는 동사 (stop / remember / try / regret)","b":"stop to V(하러 멈추다) vs stop V-ing(그만두다) / remember to V(할 일을 기억) vs remember V-ing(한 일을 기억) / try to V(애쓰다) vs try V-ing(시험 삼아 해 보다) / regret to V(유감스럽게 알리다) vs regret V-ing(후회).","ex":"He stopped smoking last year, and his cough disappeared.","tr":"해석: 그는 작년에 담배를 끊었고 기침이 사라졌다. 함정: stopped to smoke는 '담배 피우러 멈췄다'라 뒤 문장과 이어지지 않는다."},{"h":"전치사 to + V-ing","b":"look forward to, object to, be used(accustomed) to, be opposed to, devote / dedicate / commit oneself to, contribute to, when it comes to, in addition to, admit to, prefer A to B + 명사·V-ing.","ex":"We are looking forward to receiving your final confirmation.","tr":"해석: 최종 확인을 기다리고 있겠습니다. 함정: to receive는 오답 — 이 to는 전치사라 뒤에 동명사."},{"h":"목적격보어 — 원형 / to V / V-ing","b":"지각·사역동사(see, hear, watch, feel, make, let, have) + 목적어 + 동사원형. help + (to) V. 지각동사의 수동태에서는 to V 또는 V-ing. find / keep / leave + 목적어 + V-ing.","ex":"I saw him enter the building through the side door.","tr":"해석: 나는 그가 옆문으로 건물에 들어가는 것을 보았다. 함정: to enter는 오답 — 능동 지각동사는 원형. 수동이면 was seen to enter."},{"h":"수동·완료 부정사 (to have p.p. / to be p.p.)","b":"seem / appear / be said·believed·reported·known + to have p.p.(앞선 시점) · to be p.p.(수동) · to have been p.p.(앞선 시점 + 수동). be to V는 예정·의무.","ex":"The manuscript is believed to have been written in the twelfth century.","tr":"해석: 그 사본은 12세기에 쓰인 것으로 여겨진다. 함정: to have written은 능동이라 필사본이 주어일 때 어긋난다 — to have been written."}]},{"id":"t6","title":"6. 분사 & 분사구문","badge":"오답률 1위","summary":"능동이면 V-ing, 수동이면 p.p. 단 하나의 기준으로 정리된다. 다만 분사의 의미상 주어가 주절 주어와 같은지부터 확인해야 한다.","rules":[{"h":"명사를 꾸미는 분사 (능동 V-ing / 수동 p.p.)","b":"현재분사 V-ing = 능동·진행, 과거분사 p.p. = 수동·완료. 명사 뒤에서 수식할 때는 절로 풀어 의미 관계를 확인한다. a developing country / a developed country.","ex":"The window broken in the storm has finally been repaired.","tr":"해석: 폭풍에 깨진 창문이 마침내 수리되었다. 함정: breaking은 '창문이 깨는' 능동이라 불가 — broken."},{"h":"분사구문의 의미상 주어 = 주절 주어","b":"분사구문 맨 앞 V-ing의 행위자는 반드시 주절의 주어. 주절 주어와 수동 관계면 p.p.(Being p.p.)로 시작한다. 주어가 다르면 독립분사구문으로 쓴다.","ex":"Walking along the beach, I found a wallet half buried in the sand.","tr":"해석: 해변을 걷다가 나는 모래에 반쯤 묻힌 지갑을 발견했다. 함정: Walked는 '내가 걸려졌다'가 되어 불가."},{"h":"수동 분사구문 (Being) p.p.","b":"주절 주어가 분사의 행위를 당하는 입장이면 (Being) p.p. Being은 보통 생략한다. 접속사를 남길 때는 While / When / Though + p.p. 형태.","ex":"Written in plain English, the guide is easy for beginners to follow.","tr":"해석: 쉬운 영어로 쓰여 있어서 그 안내서는 초보자가 따라 하기 쉽다. 함정: Writing은 '안내서가 쓴다'가 되어 의미상 주어 불일치."},{"h":"with 분사구문 (동시 상황·상태)","b":"with + 목적어 + V-ing(목적어가 능동으로 하는 중) / p.p.(목적어가 당한 상태) / to V(앞으로 할 일). 형용사·전치사구도 올 수 있다.","ex":"She fell asleep with the television turned on.","tr":"해석: 그녀는 TV를 켜 둔 채 잠들었다. 함정: turning on은 'TV가 켜는' 능동이라 불가."},{"h":"독립분사구문 — 주어가 다를 때","b":"분사의 의미상 주어를 따로 남긴다: Weather permitting, All things considered, Generally speaking, Judging from, Considering, Granting that. 굳어진 관용 표현이 많다.","ex":"Weather permitting, the ceremony will be held in the garden.","tr":"해석: 날씨가 허락한다면 예식은 정원에서 열릴 것이다. 함정: permitted는 '날씨가 허락받는다'가 되어 불가."}]},{"id":"t7","title":"7. 관계사 & 접속사","badge":"출제 0순위","summary":"뒤 절이 완전하면 접속사·관계부사, 불완전하면 관계대명사. what과 that, 콤마 뒤 which, 전치사+관계대명사가 매년 나온다.","rules":[{"h":"what vs that","b":"what = 선행사를 포함한 관계대명사(앞에 명사 없음, 뒤 불완전). that = 접속사(뒤 완전) 또는 관계대명사(앞 선행사 있음, 뒤 불완전).","ex":"What surprised the committee most was his calm explanation.","tr":"해석: 위원회를 가장 놀라게 한 것은 그의 침착한 설명이었다. 함정: That surprised ~는 지시대명사 주어가 되어 '그것이 놀라게 했다'로 의미가 달라진다."},{"h":"계속적 용법 — 콤마 뒤에는 which","b":"콤마 + which는 앞 명사 또는 앞 절 전체를 받는다. 콤마 뒤 that·what은 절대 불가. 앞 절 전체를 받을 때 which는 단수 취급.","ex":"He was late again, which annoyed his manager a great deal.","tr":"해석: 그는 또 지각했고, 그것이 매니저를 몹시 짜증 나게 했다. 함정: ', that'은 비문 — 계속적 용법에는 that을 쓸 수 없다."},{"h":"전치사 + 관계대명사","b":"전치사 + which / whom 뒤에는 완전한 절. 전치사 + that은 불가. in which = where, for which = why로 바꿔 쓸 수 있다.","ex":"The theory about which they argued for years has finally been disproved.","tr":"해석: 그들이 수년간 논쟁한 이론이 마침내 반박되었다. 함정: argue about the theory(목적어 없음) → about which. about that은 불가."},{"h":"관계부사 vs 관계대명사","b":"뒤가 완전하면 관계부사(where, when, why), 불완전하면 관계대명사(which, who, that). the reason why(뒤 완전) / the reason which·that(뒤 불완전).","ex":"The city where he was born has changed beyond recognition.","tr":"해석: 그가 태어난 도시는 알아볼 수 없을 만큼 변했다. 함정: he was born은 완전한 절이라 which가 아니라 where."},{"h":"복합관계사 — whoever / whatever / however","b":"whoever, whatever, whichever = 명사절·양보부사절. however, whenever, wherever = 부사절(뒤 완전). however + 형용사·부사 + S + V 어순을 지킨다.","ex":"However hard he tried, he could not persuade the board.","tr":"해석: 아무리 애써도 그는 이사회를 설득하지 못했다. 함정: Whatever hard는 품사·어순 모두 어긋난다."},{"h":"that만 쓰는 경우 · 관계대명사 생략","b":"선행사가 최상급·서수·all / every / any / no / only / the same일 때 that. 목적격 관계대명사는 생략 가능하지만 주격은 불가. 동격 that(the fact that, the idea that)도 함께 구별한다.","ex":"This is the best solution that we have come up with so far.","tr":"해석: 이것이 지금까지 우리가 내놓은 최선의 해결책이다. 함정: 최상급 뒤에는 that을 정답으로 두는 문제가 많다. what은 선행사가 있어 불가."}]},{"id":"t8","title":"8. 병렬구조 & 비교구문","badge":"실전 빈출","summary":"and·or·than·as 양쪽의 형태를 맞추고, 비교 대상이 실제로 같은 종류인지 확인한다. 라틴어 비교급의 to와 the 비교급 어순이 단골.","rules":[{"h":"and / or / not only의 양쪽은 같은 형태","b":"명사-명사, V-ing-V-ing, to V-to V, 절-절로 형태를 맞춘다. 앞이 명사면 뒤도 명사 — to부정사나 동명사를 섞으면 병렬이 깨진다.","ex":"The job requires patience, creativity, and flexibility.","tr":"해석: 그 일에는 인내심, 창의성, 유연성이 필요하다. 함정: to be flexible이나 being flexible을 섞으면 병렬 오류."},{"h":"비교 대상 일치 — that / those","b":"단수 명사는 that, 복수 명사는 those로 받는다. 소유격은 that of / those of. 비교 대상이 같은 종류인지 반드시 확인한다.","ex":"The wages of factory workers are lower than those of office clerks.","tr":"해석: 공장 노동자의 임금은 사무직의 임금보다 낮다. 함정: that은 단수라 wages(복수)와 맞지 않는다."},{"h":"the 비교급, the 비교급","b":"The + 비교급 + S + V, the + 비교급 + S + V. 비교급이 the 바로 뒤에 와야 한다. more를 붙이는 경우도 the more ~ 어순.","ex":"The more carefully you read the passage, the more likely you are to spot the trap.","tr":"해석: 지문을 꼼꼼히 읽을수록 함정을 찾아낼 가능성이 높아진다. 함정: 'the likely you are'는 비교급이 빠진 형태."},{"h":"라틴어 비교급은 than 대신 to","b":"superior, inferior, senior, junior, prior, preferable, anterior + to. than을 쓰면 오답. senior / junior는 사람 비교에 자주 나온다.","ex":"Her second novel is clearly superior to her first in both plot and style.","tr":"해석: 그녀의 두 번째 소설은 구성과 문체 모두 첫 번째보다 분명히 낫다. 함정: superior than은 편입 최다 오답 중 하나."},{"h":"원급·배수 비교","b":"as + 원급 + as, not so(as) + 원급 + as, 배수 + as + 원급 + as(twice as large as). 배수 + 비교급 + than(three times larger than)도 가능하지만 as와 larger를 섞으면 오류.","ex":"This lecture hall is twice as large as the one on the second floor.","tr":"해석: 이 강당은 2층 강당보다 두 배 크다. 함정: twice larger as는 배수·비교급·as를 섞은 오류."},{"h":"부정 비교·양보 관용 (not so much A as B)","b":"not so much A as B(A라기보다 B), no more than(~에 불과), not more than(~이하), no less than(~만큼이나 많음), cannot ~ too ...(아무리 ~해도 지나치지 않다).","ex":"He is not so much a scholar as a politician.","tr":"해석: 그는 학자라기보다 정치인이다. 함정: as를 than으로 바꾸면 비교 구조가 깨져 의미가 통하지 않는다."}]},{"id":"t9","title":"9. 도치 · 강조 · 특수구문","badge":"고득점 포인트","summary":"부정어·Only 부사구가 문두에 오면 의문문 어순. No sooner ~ than, It is ~ that 강조, 장소부사구 도치까지 묶어서 나온다.","rules":[{"h":"부정어·준부정어 문두 도치","b":"Never, Rarely, Seldom, Hardly, Scarcely, Little, Nowhere, Not only + 조동사/be동사 + 주어. 일반동사면 do / does / did를 앞세운다.","ex":"Seldom have I seen such dedication in a junior employee.","tr":"해석: 신입 직원에게서 이런 헌신을 본 적이 거의 없다. 함정: I have seen은 도치 누락."},{"h":"Only + 부사(구·절) 문두 도치","b":"Only after / before / when / if / once + 부사절이 문두에 오면 주절에서 도치. 단, Only + 주어는 도치하지 않는다(Only he knew the answer.).","ex":"Only after the meeting did she learn the truth.","tr":"해석: 회의가 끝난 뒤에야 그녀는 진실을 알았다. 함정: she learned는 주절 도치 누락. Only he knew는 도치 없는 형태가 맞다."},{"h":"No sooner ~ than / Hardly ~ when","b":"No sooner had S p.p. than S 과거동사. Hardly(Scarcely) had S p.p. when(before) S 과거동사. than과 when의 짝을 바꿔 놓는 것이 단골 함정.","ex":"No sooner had the bell rung than the students rushed out.","tr":"해석: 종이 울리자마자 학생들이 뛰어나갔다. 함정: when은 No sooner와 짝이 아니다 — Hardly와 짝."},{"h":"It is ~ that 강조 / 가주어 it","b":"강조구문은 It is와 that을 빼도 나머지 문장이 성립. not until ~ that(그때서야)도 같은 틀. 가주어 it은 뒤의 to부정사·that절이 진주어.","ex":"It was not until midnight that he finally finished the report.","tr":"해석: 자정이 되어서야 그는 마침내 보고서를 끝냈다. 함정: when을 쓰면 강조구문이 아니라 시간 부사절이 되어 어색하다."},{"h":"장소부사구·보어 도치","b":"장소 부사구가 문두에 오면 주어-동사가 도치(At the top of the hill stands ~). 보어 강조도 도치(Such was his fame that ~). There / Here 유도부사도 같은 계열.","ex":"At the foot of the mountain lies a small fishing village.","tr":"해석: 산기슭에 작은 어촌이 있다. 함정: 주어는 a small fishing village(단수)라 lie가 아니라 lies."}]},{"id":"t10","title":"10. 전치사 & 접속부사","badge":"전치사 1순위","summary":"뒤에 명사가 오면 전치사, 절이 오면 접속사. however·therefore 같은 접속부사는 두 절을 스스로 잇지 못한다는 점이 핵심.","rules":[{"h":"전치사 vs 접속사 — 뒤에 명사냐 절이냐","b":"because of / due to / owing to / on account of / despite / in spite of / during + 명사. because / although / though / while / whereas / since + 절. despite of는 비문.","ex":"Because of the heavy snow, all morning flights were canceled.","tr":"해석: 폭설 때문에 오전 항공편이 모두 결항되었다. 함정: Because 뒤에 명사만 오면 비문 — Because the snow was heavy라야 한다."},{"h":"접속부사는 접속사가 아니다","b":"however, therefore, thus, moreover, furthermore, nevertheless, otherwise, meanwhile은 부사라서 두 절을 스스로 잇지 못한다. 세미콜론·마침표 뒤에서 접속부사로 쓰고, 접속사 자리에는 although / but / so를 쓴다.","ex":"The plan seemed risky; nevertheless, the board approved it.","tr":"해석: 그 계획은 위험해 보였다. 그럼에도 이사회는 승인했다. 함정: comma + however만으로 두 절을 잇는 형태는 편입 어법에서 오답."},{"h":"시간·장소 전치사의 기본값","b":"at + 시점·좁은 장소, on + 요일·날짜·표면, in + 월·연도·넓은 공간. for + 기간(숫자), during + 특정 시기, since + 시작점, within + 기간 내.","ex":"He has worked at this firm for five years.","tr":"해석: 그는 이 회사에서 5년째 일하고 있다. 함정: during five years는 부자연스럽다 — 기간의 길이는 for."},{"h":"전치사 관용구 — 통째로 외우기","b":"on behalf of(~을 대신하여), in terms of(~의 관점에서), by means of(~을 통해), in light of(~을 고려하여), regardless of(~과 관계없이), at the expense of(~을 희생하여), in favor of(~에 찬성하여), on the verge of(~하기 직전).","ex":"She accepted the award on behalf of the entire research team.","tr":"해석: 그녀는 연구팀 전체를 대신해 상을 받았다. 함정: in behalf of는 잘못된 변형, on place of도 오답."},{"h":"동사·형용사에 딸린 전치사는 짝으로 외운다","b":"comply with, conform to, refrain from, deprive A of B, attribute A to B, accuse A of B, compensate for, stem from, be prone to, be immune to, be indifferent to, be compatible with — 뜻이 아니라 짝으로 기억해야 보기에서 흔들리지 않는다.","ex":"All staff members must comply with the new safety guidelines.","tr":"해석: 모든 직원은 새 안전 지침을 준수해야 한다. 함정: comply to는 오답 — conform·adhere가 to, comply는 with."}]},{"id":"t11","title":"11. 대명사 & 한정사","badge":"헷갈림 주의","summary":"재귀대명사, that/those로 받는 비교, another/other/others, few/little의 가산성, 인칭대명사의 격 — 다섯 가지가 반복된다.","rules":[{"h":"재귀대명사 — 주어와 목적어가 같을 때","b":"pride oneself on, devote oneself to, avail oneself of, absent oneself from, by oneself(혼자), in itself(그 자체로). 주어와 목적어가 다르면 목적격을 쓴다.","ex":"The manager prides himself on the loyalty of his team.","tr":"해석: 그 매니저는 자기 팀의 충성심을 자랑스러워한다. 함정: prides him은 주어와 목적어가 같아 비문."},{"h":"that / those로 받는 지시대명사","b":"앞에 나온 명사를 반복하지 않고 that(단수)·those(복수)로 받는다. it / they는 같은 대상, that / those는 같은 종류(다른 대상)를 가리킨다.","ex":"The climate of this region is milder than that of the neighboring province.","tr":"해석: 이 지역의 기후는 이웃 지역의 기후보다 온화하다. 함정: it은 같은 기후를 가리켜 비교가 성립하지 않는다."},{"h":"another / other / the other / others","b":"another = 하나 더(불특정), other + 복수명사 = 다른 ~들, the other = 둘 중 나머지, the others = 나머지 전부, others = 다른 것들(불특정).","ex":"Some students prefer online lectures; others favor face-to-face classes.","tr":"해석: 어떤 학생들은 온라인 강의를, 다른 학생들은 대면 수업을 선호한다. 함정: other는 형용사라 단독으로 주어가 될 수 없다 — others."},{"h":"수량 한정사 — few / a few / little / a little","b":"few·a few + 셀 수 있는 복수명사, little·a little + 불가산명사. a가 붙으면 '조금 있다'(긍정), 없으면 '거의 없다'(부정). only a few, quite a little도 세트.","ex":"There is little hope that the missing climbers will be found alive.","tr":"해석: 실종된 등반가들이 생존해 발견될 희망은 거의 없다. 함정: few는 복수명사용 — hope는 불가산이라 little."},{"h":"인칭대명사의 격 — 전치사·동사 뒤는 목적격","b":"전치사 뒤, 타동사 뒤는 목적격(me, him, them). Both of them, between you and me, Let us. 주격은 동사의 주어 자리에만 온다.","ex":"Both of them were invited, but neither of them showed up.","tr":"해석: 둘 다 초대받았지만 둘 다 나타나지 않았다. 함정: Both of they는 격 오류."}]},{"id":"t12","title":"12. 형용사 · 부사 · 어순","badge":"어순 감각","summary":"2형식 동사 뒤는 형용사, -ly가 붙으면 뜻이 달라지는 부사, so/such와 enough의 자리, 형용사 나열 순서까지 한 테마로 정리한다.","rules":[{"h":"2형식·감각동사 뒤는 형용사","b":"look, sound, smell, taste, feel, seem, appear, remain, become, stay, grow + 형용사 보어. 부사를 쓰면 동작을 꾸미는 뜻이 되어 어색해진다.","ex":"The soup tastes delicious even without any salt.","tr":"해석: 그 수프는 소금 없이도 맛있다. 함정: tastes deliciously는 '맛보는 방식이 훌륭하다'가 되어 어색."},{"h":"-ly가 붙으면 뜻이 달라지는 부사","b":"hard(열심히) / hardly(거의 ~않다), late(늦게) / lately(최근에), near(가까이) / nearly(거의), high(높이) / highly(매우), close(가까이) / closely(면밀히).","ex":"She works hard every day but hardly ever complains.","tr":"해석: 그녀는 매일 열심히 일하지만 좀처럼 불평하지 않는다. 함정: hardly를 '열심히'로 읽으면 의미가 정반대가 된다."},{"h":"so vs such 어순","b":"so + 형용사·부사 + a(n) + 명사 / such + a(n) + 형용사 + 명사. so many·so much + 명사, such + 복수·불가산명사(such careful plans).","ex":"It was such a moving speech that half the audience wept.","tr":"해석: 너무나 감동적인 연설이라 관객 절반이 울었다. 함정: so a moving speech는 어순 오류 — so moving a speech라야 한다."},{"h":"enough / too / very의 자리","b":"enough는 형용사·부사 뒤(strong enough), 명사 앞(enough money). too + 형용사 + to V, too ~ for A to V. very는 형용사·부사만 수식한다.","ex":"The evidence was not strong enough to convict the defendant.","tr":"해석: 그 증거는 피고에게 유죄를 선고하기에 충분히 강하지 않았다. 함정: enough strong은 어순 오류."},{"h":"형용사 어순 — 의견 → 크기 → 나이 → 색 → 재료","b":"의견(nice) → 크기(big) → 모양 → 나이(old) → 색(red) → 출처 → 재료(wooden) → 명사 순. 편입에서는 두세 개만 섞어 어순을 묻는다.","ex":"They live in a lovely little old brick house near the river.","tr":"해석: 그들은 강 근처의 사랑스럽고 작고 오래된 벽돌집에 산다. 함정: old lovely little brick 순서는 어순 오류."}]}];
-var GR_QUIZ = [{"q":"The number of students enrolling in online courses (has / have) increased dramatically.","opts":["has","have"],"ans":0,"tag":"수일치","exp":"the number of + 복수명사(~의 수)는 단수 취급하므로 단수동사 has가 정답! (a number of는 복수)"},{"q":"Not only the manager but also his assistants (was / were) surprised by the announcement.","opts":["was","were"],"ans":1,"tag":"수일치","exp":"not only A but also B 구문에서는 동사를 B(his assistants, 복수)에 일치시킵니다."},{"q":"The professor, as well as her graduate students, (is / are) attending the conference.","opts":["is","are"],"ans":0,"tag":"수일치","exp":"A as well as B 구문에서는 동사를 앞의 주어 A(The professor, 단수)에 일치시킵니다."},{"q":"Three-fourths of the earth's surface (is / are) covered with water.","opts":["is","are"],"ans":0,"tag":"수일치","exp":"부분/분수 + of + 명사 구문은 of 뒤 명사(surface, 단수)에 수일치합니다."},{"q":"Each of the applicants (was / were) required to submit two letters of recommendation.","opts":["was","were"],"ans":0,"tag":"수일치","exp":"Each of + 복수명사라도 주어는 단수인 Each이므로 단수동사 was가 옵니다."},{"q":"A serious traffic accident (was occurred / occurred) at the intersection last night.","opts":["was occurred","occurred"],"ans":1,"tag":"자동사 수동불가","exp":"occur, happen, take place, appear 등은 대표적인 완전자동사로 수동태(be+p.p.)가 절대 불가능합니다."},{"q":"The committee will discuss (about the budget / the budget) at tomorrow's meeting.","opts":["about the budget","the budget"],"ans":1,"tag":"혼동 타동사","exp":"discuss는 전치사 없이 바로 목적어를 취하는 타동사입니다 (discuss about X)."},{"q":"Her daughter closely resembles (with her / her) in both appearance and temperament.","opts":["with her","her"],"ans":1,"tag":"혼동 타동사","exp":"resemble은 '~을 닮다'라는 타동사이므로 전치사 with 없이 바로 목적어를 씁니다."},{"q":"The new policy consists (of / is consisted of) three major guidelines.","opts":["of","is consisted of"],"ans":0,"tag":"자동사 수동불가","exp":"consist of(~로 구성되다)는 자동사구이므로 수동태로 쓸 수 없습니다."},{"q":"I am looking forward to (hear / hearing) from you as soon as possible.","opts":["hear","hearing"],"ans":1,"tag":"전치사 to + V-ing","exp":"look forward to의 to는 전치사이므로 뒤에 동명사(hearing)나 명사가 와야 합니다."},{"q":"She devoted her entire career to (improve / improving) public healthcare.","opts":["improve","improving"],"ans":1,"tag":"전치사 to + V-ing","exp":"devote A to B의 to는 전치사이므로 뒤에 동명사 improving이 옵니다."},{"q":"We must object to (change / changing) the schedule without prior notice.","opts":["change","changing"],"ans":1,"tag":"전치사 to + V-ing","exp":"object to(~에 반대하다)의 to 역시 전치사이므로 동명사 changing이 옵니다."},{"q":"The doctor insisted that the patient (take / takes) the medicine immediately.","opts":["take","takes"],"ans":0,"tag":"당위성 should 생략","exp":"insist(주장하다) + that + S + (should) 동사원형: '~해야 한다'는 당위성이므로 원형 take가 정답!"},{"q":"The witness insisted that he (had seen / see) the suspect near the bank.","opts":["had seen","see"],"ans":0,"tag":"단순 사실 주장","exp":"'목격했다'는 과거 사실의 진술(당위성 X)이므로 시제 일치에 따라 had seen이 맞습니다."},{"q":"If I had taken your advice back then, I (would be / would have been) much happier now.","opts":["would be","would have been"],"ans":0,"tag":"혼합 가정법","exp":"과거 사실 반대(had p.p.)이지만 뒤에 현재 시점 'now'가 있으므로 혼합 가정법 주절(would + 동사원형)이 정답!"},{"q":"(Were / If were) I in your position, I would accept the job offer immediately.","opts":["Were","If were"],"ans":0,"tag":"If 생략 도치","exp":"가정법에서 If가 생략되면 Were I ~ 처럼 주어와 동사가 도치됩니다."},{"q":"(Had / Did) he known the truth earlier, he would never have trusted them.","opts":["Had","Did"],"ans":0,"tag":"If 생략 도치","exp":"If he had known에서 If가 생략되면 Had he known으로 도치됩니다."},{"q":"(Written / Writing) in simple language, the manual is easy for beginners to read.","opts":["Written","Writing"],"ans":0,"tag":"분사구문 능동/수동","exp":"주절 주어 'the manual'이 쓰여진(수동) 대상이므로 과거분사 Written이 정답!"},{"q":"He sat on the sofa with his arms (folded / folding) tightly across his chest.","opts":["folded","folding"],"ans":0,"tag":"with 분사구문","exp":"팔(his arms)은 접혀진(수동) 상태이므로 과거분사 folded가 맞습니다."},{"q":"The results of the experiment were far more (disappointed / disappointing) than expected.","opts":["disappointed","disappointing"],"ans":1,"tag":"감정 분사","exp":"주어(The results)가 실망감을 유발하는 사물이므로 현재분사 disappointing이 정답!"},{"q":"This is the exact museum (which / where) the stolen painting was recovered.","opts":["which","where"],"ans":1,"tag":"관계부사 vs 대명사","exp":"뒷문장(the stolen painting was recovered)이 수동태로 완전하므로 관계부사 where가 정답!"},{"q":"She gave me a gift, (which / that) made me feel deeply appreciated.","opts":["which","that"],"ans":0,"tag":"계속적 용법","exp":"콤마(,) 뒤 계속적 용법의 관계대명사로 that은 절대 쓸 수 없고 which만 가능합니다."},{"q":"He couldn't understand (that / what) the speaker was trying to imply.","opts":["that","what"],"ans":1,"tag":"what vs that","exp":"앞에 선행사가 없고 뒤 목적어(imply의 목적어)가 빠져 불완전하므로 선행사 포함 관계사 what이 정답!"},{"q":"The reason why he resigned was (because / that) he wanted to start his own business.","opts":["because","that"],"ans":1,"tag":"보어절 that","exp":"The reason ~ is 다음에는 이유를 나타내는 보어절 접속사 that을 씁니다 (is because X)."},{"q":"The population of Tokyo is much larger than (Seoul / that of Seoul).","opts":["Seoul","that of Seoul"],"ans":1,"tag":"비교 대상 일치","exp":"도쿄의 '인구(population, 단수)'와 비교해야 하므로 that of Seoul로 받아야 합니다."},{"q":"The more you practice speaking, (the fluently / the more fluently) you will communicate.","opts":["the fluently","the more fluently"],"ans":1,"tag":"the 비교급","exp":"the + 비교급 구문이므로 부사 fluently의 비교급 more fluently가 the 바로 뒤에 와야 합니다."},{"q":"This updated software is far superior (than / to) the previous version.","opts":["than","to"],"ans":1,"tag":"라틴어 비교급","exp":"superior, inferior, senior, junior, prior 뒤에는 than이 아닌 전치사 to를 씁니다."},{"q":"Never (I have seen / have I seen) such a breathtaking performance in my life.","opts":["I have seen","have I seen"],"ans":1,"tag":"부정어 문두 도치","exp":"부정어 Never가 문장 맨 앞에 오면 조동사(have)가 주어(I) 앞으로 도치됩니다."},{"q":"No sooner had she arrived at the station (when / than) the train departed.","opts":["when","than"],"ans":1,"tag":"No sooner ~ than","exp":"No sooner ~ than (~하자마자 ...했다) 세트입니다. (Hardly/Scarcely는 when/before와 짝)"},{"q":"Only after reading the report twice (he realized / did he realize) the severity of the issue.","opts":["he realized","did he realize"],"ans":1,"tag":"Only 부사구 도치","exp":"Only + 부사구/부사절이 문두에 오면 주절의 주어-동사가 의문문 어순(did he realize)으로 도치됩니다."},{"q":"(Despite / Although) the heavy rain, the outdoor concert proceeded as scheduled.","opts":["Despite","Although"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤에 명사구(the heavy rain)만 왔으므로 전치사 Despite가 정답! (Although 뒤에는 주어+동사)"},{"q":"The soup tasted so (delicious / deliciously) that everyone asked for a second bowl.","opts":["delicious","deliciously"],"ans":0,"tag":"감각동사 보어","exp":"taste, look, sound, smell, feel 뒤에는 주격 보어로 형용사(delicious)만 올 수 있습니다."},{"q":"There has been (hard / hardly) any progress in the negotiations since last month.","opts":["hard","hardly"],"ans":1,"tag":"혼동 부사","exp":"any와 함께 쓰여 '거의 ~않다'라는 부정의 뜻을 만드는 부사 hardly가 정답입니다."},{"q":"She is (so / such) a talented pianist that audiences worldwide admire her.","opts":["so","such"],"ans":1,"tag":"so vs such 어순","exp":"such + a(n) + 형용사 + 명사 어순입니다! (so를 쓰려면 so talented a pianist 순서)"},{"q":"He didn't have (money enough / enough money) to afford the tuition fee.","opts":["money enough","enough money"],"ans":1,"tag":"enough 어순","exp":"enough가 명사를 수식할 때는 명사 앞(enough money), 형용사·부사를 수식할 때는 뒤(rich enough)에 옵니다."},{"q":"The building (in which / which) they work was constructed in 1920.","opts":["in which","which"],"ans":0,"tag":"전치사+관계대명사","exp":"work는 자동사이므로 뒷문장(they work)이 완전합니다. 따라서 전치사+관계대명사 in which가 정답!"},{"q":"Avoid (to make / making) the same grammatical errors on the actual exam.","opts":["to make","making"],"ans":1,"tag":"동명사 목적어","exp":"avoid, enjoy, finish, mind, deny, admit 등은 목적어로 동명사(V-ing)만 취합니다."},{"q":"The manager asked the staff to refrain (from using / to use) personal phones during work.","opts":["from using","to use"],"ans":0,"tag":"동사+전치사 짝","exp":"refrain from V-ing (~하는 것을 삼가다/자제하다)는 필수 암기 동사구입니다."},{"q":"It is high time that the government (takes / took) decisive action against pollution.","opts":["takes","took"],"ans":1,"tag":"It is time 가정법","exp":"It is (high) time (that) S + 과거동사: '마땅히 ~해야 할 때이다'라는 가정법 과거 구문!"},{"q":"Neither the students nor the teacher (was / were) aware of the sudden schedule change.","opts":["was","were"],"ans":0,"tag":"상관접속사 수일치","exp":"Neither A nor B에서는 동사를 가까운 B(the teacher, 단수)에 일치시킵니다."},{"q":"I will let you know as soon as the final decision (is / will be) made.","opts":["is","will be"],"ans":0,"tag":"시간 부사절 시제","exp":"as soon as(~하자마자) 시간 부사절에서는 미래 대신 현재시제(is)를 씁니다."},{"q":"The company prides (it / itself) on providing exceptional customer service.","opts":["it","itself"],"ans":1,"tag":"재귀대명사","exp":"주어(The company)와 목적어가 동일하므로 재귀대명사 itself를 써야 합니다 (pride oneself on)."},{"q":"This medicine is known to be effective not only in relieving pain (but also / and) reducing fever.","opts":["but also","and"],"ans":0,"tag":"상관접속사 짝","exp":"not only A but (also) B 짝을 맞춰야 합니다!"},{"q":"The movie was (so / too) boring for me to watch until the very end.","opts":["so","too"],"ans":1,"tag":"too ~ to 구문","exp":"too + 형용사 + for 의미상주어 + to V (~하기에는 너무 ...하다) 구문입니다."},{"q":"Please remind me (calling / to call) the admissions office before 5 p.m.","opts":["calling","to call"],"ans":1,"tag":"remind A to V","exp":"remind A to V (~에게 앞으로 V할 것을 상기시키다) 구문입니다."},{"q":"The problem (discussing / being discussed) at the seminar requires immediate attention.","opts":["discussing","being discussed"],"ans":1,"tag":"명사 수식 분사","exp":"문제(The problem)가 논의되는(진행·수동) 대상이므로 being discussed가 정답!"},{"q":"Little (she knew / did she know) that her research would win the Nobel Prize.","opts":["she knew","did she know"],"ans":1,"tag":"부정어 도치","exp":"준부정어 Little이 문두에 오면 의문문 어순(did she know)으로 도치됩니다."},{"q":"The climate of coastal cities is milder than (those / that) of inland areas.","opts":["those","that"],"ans":1,"tag":"비교 대명사","exp":"단수 명사(The climate)를 대신하므로 단수 지시대명사 that이 정답!"},{"q":"When (asking / asked) about his future plans, he remained silent.","opts":["asking","asked"],"ans":1,"tag":"접속사+분사구문","exp":"주어(he)가 질문을 '받은' 수동 관계이므로 When (he was) asked가 정답!"},{"q":"Whatever happens, we must remain (calm / calmly) and stick to our strategy.","opts":["calm","calmly"],"ans":0,"tag":"2형식 동사 보어","exp":"remain(~한 상태로 남아있다) 뒤에는 형용사 보어(calm)가 옵니다."},{"q":"The number of people who ____ part in the survey was surprisingly high.","opts":["took","takes","taking","has taken"],"ans":0,"tag":"수일치 · the number of","exp":"주어는 The number(단수)라 주절 동사는 was. 관계사 who의 선행사는 people(복수)라 who절 동사는 took. ② takes는 people에 수일치 오류, ③ taking은 동사 자리에 준동사, ④ has taken은 who절에 현재완료가 와 과거 시점 설문과 어긋난다."},{"q":"Neither the CEO nor the employees ____ aware of the merger until last week.","opts":["were","was","is","has been"],"ans":0,"tag":"수일치 · neither A nor B","exp":"neither A nor B는 동사를 가까운 B(the employees, 복수)에 일치 → were. ② was는 A에 끌린 오류, ③ is는 시제·수일치 모두 오류, ④ has been은 단수이면서 until last week(과거)와 충돌."},{"q":"Each of the three candidates ____ required to give a five-minute presentation.","opts":["is","are","were","have been"],"ans":0,"tag":"수일치 · each of","exp":"Each of + 복수명사의 주어는 단수 Each → is. ② are·③ were·④ have been은 모두 three candidates에 끌린 복수 오류."},{"q":"Here ____ the documents you asked me to prepare last week.","opts":["are","is","was","has been"],"ans":0,"tag":"수일치 · Here 도치","exp":"Here + 동사 + 주어 어순이라 동사 뒤 the documents(복수)에 일치 → are. ② is·③ was·④ has been은 모두 복수 주어에 맞지 않는 단수 형태."},{"q":"The quality of the goods ____ significantly since the new manager arrived.","opts":["has improved","have improved","have been improved","improve"],"ans":0,"tag":"수일치 · of 수식","exp":"주어는 The quality(단수)이고 since절이 있어 현재완료 → has improved. ② have improved는 goods에 끌린 수일치 오류, ③은 수일치와 태(수동) 모두 오류, ④ improve는 시제 오류."},{"q":"Half of the students ____ the exam last semester.","opts":["failed","was failed","has failed","failing"],"ans":0,"tag":"수일치 · 분수 of","exp":"half of + 복수명사 → 복수 취급, last semester가 있어 과거시제 failed. ② fail은 자동사라 수동 불가, ③ has failed는 단수·현재완료 오류, ④ failing은 동사 자리에 올 수 없다."},{"q":"What she wants most ____ a chance to start over.","opts":["is","are","were","have been"],"ans":0,"tag":"수일치 · what절 주어","exp":"what절이 주어일 때는 단수 취급이 원칙이고 보어도 a chance(단수) → is. ② are·③ were·④ have been은 모두 복수 취급 오류."},{"q":"Bread and butter ____ all he asked for after the long trip.","opts":["was","were","have been","are"],"ans":0,"tag":"수일치 · 하나의 개념","exp":"bread and butter(생계 수단)처럼 두 명사가 한 덩어리의 개념이면 단수 → was. ② were·③ have been·④ are는 복수 취급 오류."},{"q":"The annual meeting will ____ place in the main auditorium tomorrow morning.","opts":["take","be taken","taken","taking"],"ans":0,"tag":"자동사 수동불가","exp":"take place(~열리다)는 자동사구라 수동태 불가 → will take place. ② be taken은 수동 오류, ③ taken은 조동사 뒤 원형이 아님, ④ taking도 조동사 뒤에 올 수 없다."},{"q":"The new regulations ____ all employees regardless of rank or seniority.","opts":["apply to","apply for","are applied to","applies to"],"ans":0,"tag":"동사+전치사","exp":"apply to(~에 적용되다)이고 주어가 복수 regulations라 apply to. ② apply for는 '지원하다'라 의미 오류, ③ are applied to는 수동이 되어 부자연스럽고, ④ applies to는 수일치 오류."},{"q":"The suspect was ____ entering the building at around nine o'clock.","opts":["seen","saw","seeing","see"],"ans":0,"tag":"지각동사 수동태","exp":"be seen V-ing(~하는 것이 목격되다) → was seen entering. ② saw는 be동사 뒤 과거동사, ③ seeing은 진행형이 되어 '목격되고 있는 중'이라는 어색한 뜻, ④ see는 원형이라 be동사와 결합 불가."},{"q":"The junior staff were ____ to work through the holiday season.","opts":["made","make","making","makes"],"ans":0,"tag":"사역동사 수동태","exp":"make의 수동태는 be made to V → were made to work. ② make·③ making·④ makes는 be동사 뒤에 올 수 없는 형태이고, 무엇보다 수동태에서 to가 살아난 점이 핵심."},{"q":"The twin brothers closely ____ each other in appearance and temperament.","opts":["resemble","resemble with","are resembled","resemble to"],"ans":0,"tag":"혼동 타동사","exp":"resemble은 타동사라 전치사 없이 목적어를 취한다 → resemble each other. ② with·④ to는 전치사 오류, ③ are resembled는 resemble이 수동태로 쓰이지 않아 오류."},{"q":"The committee members ____ the budget proposal for more than three hours.","opts":["discussed","discussed about","were discussed","discussing"],"ans":0,"tag":"혼동 타동사","exp":"discuss는 타동사라 about 없이 목적어를 바로 받는다 → discussed the proposal. ② about은 대표 오답, ③은 위원들이 논의'당한' 것이 되어 의미 오류, ④ discussing은 동사 자리에 준동사."},{"q":"The audience was deeply ____ by the closing scene of the documentary.","opts":["moved","moving","move","moves"],"ans":0,"tag":"감정 분사","exp":"감정을 느끼는 주어(The audience, 사람)에는 과거분사 moved. ② moving은 '감동을 주는' 쪽이 주어일 때, ③·④는 be동사 뒤에 올 수 없는 형태."},{"q":"This type of cotton cloth ____ easily and never loses its shape.","opts":["washes","is washed","washing","wash"],"ans":0,"tag":"중간태","exp":"wash + well/easily는 '잘 씻기다'라는 수동 의미의 능동형(중간태) → washes. ② is washed는 '누군가 씻어 준다'는 뜻이 되어 어색, ③ washing은 동사 자리 오류, ④ wash는 단수 주어에 수일치 오류."},{"q":"By the time we finally arrived at the theater, the movie ____.","opts":["had already started","has already started","will already start","is already starting"],"ans":0,"tag":"대과거","exp":"By the time + 과거(arrived) → 주절은 과거완료 had already started. ② 현재완료는 과거 기준 시점과 충돌, ③ 미래는 문맥 오류, ④ 현재진행도 시제 오류."},{"q":"I will lend you the book as soon as I ____ reading it.","opts":["have finished","will finish","finished","am finishing"],"ans":0,"tag":"시간 부사절 현재시제","exp":"as soon as 시간 부사절에서는 미래 대신 현재(완료)시제 → have finished. ② will finish는 부사절 미래 오류, ③ finished는 미래 시점과 어긋나고, ④ 진행형은 '읽는 중'이라는 뜻이라 어색."},{"q":"If it ____ tomorrow, the outdoor ceremony will be moved indoors.","opts":["rains","will rain","rained","has rained"],"ans":0,"tag":"조건 부사절 현재시제","exp":"조건 부사절 if 뒤에서는 미래를 현재시제로 → rains. ② will rain은 대표 오답, ③ rained는 가정법 과거가 되어 주절 will과 충돌, ④ 현재완료는 문맥상 불필요."},{"q":"If she ____ the truth, she would never have lied to us.","opts":["had known","knew","knows","has known"],"ans":0,"tag":"가정법 과거완료","exp":"주절이 would never have lied이므로 과거 사실 반대 → If she had known. ② knew는 가정법 과거라 주절 would have p.p.와 시제 불일치, ③·④는 직설법이라 가정법 주절과 어울리지 않는다."},{"q":"____ I your teacher, I would insist on much stricter rules.","opts":["Were","Was","If","Had"],"ans":0,"tag":"If 생략 도치","exp":"If I were ~에서 If가 생략되면 Were I ~로 도치. ② Was I는 도치 형태가 아니고, ③ If만 남기면 동사가 없어 비문, ④ Had는 뒤에 p.p.가 와야 한다."},{"q":"I wish I ____ more attention to the lecture yesterday.","opts":["had paid","paid","pay","have paid"],"ans":0,"tag":"I wish 가정법","exp":"yesterday가 있어 과거 사실 반대 → I wish I had paid. ② paid는 현재 사실 반대, ③ pay·④ have paid는 가정법 형태가 아니다."},{"q":"It is high time you ____ this habit of putting things off.","opts":["gave up","give up","will give up","have given up"],"ans":0,"tag":"It is time 가정법","exp":"It is (high) time (that) S + 과거동사 → gave up. ② give up은 should가 생략된 형태로만 가능해 이 틀에서는 오답, ③·④는 시제 오류."},{"q":"She ____ in Seoul for ten years when she finally moved to Busan.","opts":["had lived","has lived","lives","was living"],"ans":0,"tag":"대과거","exp":"moved(과거)보다 앞선 10년간의 거주라 과거완료 had lived. ② has lived는 현재까지 이어지는 뜻이라 moved와 충돌, ③ 현재형은 시제 오류, ④ was living은 '살고 있는 중'이라 기간 for ten years와 어울리지 않는다."},{"q":"You ____ have told me about the deadline earlier; I could have helped you.","opts":["should","would","must","need"],"ans":0,"tag":"should have p.p.","exp":"과거에 하지 않은 일에 대한 후회·유감 → should have told. ② would have told는 가정법 주절이라 홀로 쓰일 수 없고, ③ must have told는 '틀림없이 말했다'라 뒤 문장과 모순, ④ need have told는 형태 오류(needn't have told)."},{"q":"The doctor insisted that the patient ____ in bed for at least a week.","opts":["stay","stays","stayed","is staying"],"ans":0,"tag":"당위성 should 생략","exp":"insist가 '요구하다'라 that절에 (should) 동사원형 → stay. ② stays·③ stayed·④ is staying은 모두 당위성 구문에서 원형을 쓰지 않은 오류."},{"q":"The audit committee recommended that the report ____ by Friday.","opts":["be submitted","is submitted","will be submitted","submits"],"ans":0,"tag":"당위성 수동","exp":"recommend + that + S + (should) be p.p. → be submitted. ② is submitted는 원형이 아니고, ③ will be는 당위성 구문에 오는 시제 오류, ④ submits는 태·수일치 모두 오류."},{"q":"You ____ bring your own pencil; the test center provides one for every candidate.","opts":["needn't","mustn't","shouldn't","can't"],"ans":0,"tag":"need not vs must not","exp":"뒤 문장이 '제공하니 가져올 필요 없다'는 뜻이라 needn't. ② mustn't는 금지('가져오면 안 된다'), ③ shouldn't는 '가져오지 않는 게 좋다'로 어긋나고, ④ can't는 능력 부정이라 문맥과 맞지 않는다."},{"q":"He ____ the meeting yesterday; nobody even mentioned it to him.","opts":["can't have attended","must have attended","should have attended","needn't have attended"],"ans":0,"tag":"부정 추측","exp":"아무도 언급하지 않았다 → '참석했을 리 없다'는 강한 부정 추측 can't have attended. ② must have attended는 '틀림없이 참석했다'라 모순, ③ should have attended는 '참석했어야 했다'는 후회, ④ needn't have attended는 '참석할 필요 없었는데 했다'라 사실과 다르다."},{"q":"My father ____ fishing every Sunday when I was a child.","opts":["would go","was used to go","used to going","is used to go"],"ans":0,"tag":"would vs used to","exp":"과거의 반복 습관은 would V → would go. ② was used to go는 형태 오류(be used to V-ing), ③ used to going도 형태 오류, ④ is used to go는 현재형이라 when I was a child와 충돌."},{"q":"You ____ to submit the form in person; an email attachment is perfectly acceptable.","opts":["don't have","haven't","needn't","mustn't"],"ans":0,"tag":"don't have to","exp":"뒤에 to가 있으므로 have to의 부정 → don't have to(~할 필요 없다). ② haven't는 to와 결합해 '가지고 있지 않다'가 되어 의미 오류, ③ needn't는 뒤에 to를 쓰지 않는다, ④ mustn't to도 형태 오류."},{"q":"She avoided ____ eye contact with the interviewer throughout the meeting.","opts":["making","to make","make","made"],"ans":0,"tag":"동명사 목적어","exp":"avoid는 동명사만 목적어로 취한다 → making. ② to make는 대표 오답, ③ make는 동사원형이라 목적어 자리 불가, ④ made도 마찬가지."},{"q":"The company has decided ____ its headquarters to Busan next year.","opts":["to relocate","relocating","relocate","relocated"],"ans":0,"tag":"to부정사 목적어","exp":"decide는 to부정사만 취한다 → to relocate. ② relocating은 오답, ③ relocate는 목적어 자리에 올 수 없고, ④ relocated는 과거분사라 의미가 통하지 않는다."},{"q":"He stopped ____ cigarettes three years ago, and his health has improved since.","opts":["smoking","to smoke","smoke","smoked"],"ans":0,"tag":"stop V-ing","exp":"stop V-ing는 '그만두다' → stopped smoking. ② stopped to smoke는 '담배 피우려고 멈췄다'라 뒤 문장(건강이 좋아졌다)과 이어지지 않는다. ③·④는 목적어 자리 형태 오류."},{"q":"I am looking forward to ____ from you at your earliest convenience.","opts":["hearing","hear","heard","be heard"],"ans":0,"tag":"전치사 to + V-ing","exp":"look forward to의 to는 전치사라 동명사 → hearing. ② hear는 전치사 뒤에 올 수 없고, ③ heard·④ be heard는 형태 오류."},{"q":"The teacher had the students ____ the passage twice before the discussion.","opts":["read","to read","reading","reads"],"ans":0,"tag":"사역동사 원형","exp":"have + 목적어 + 동사원형 → read. ② to read는 사역동사 have에서 오답, ③ reading은 '읽고 있는 상태'라는 뜻이라 어색, ④ reads는 목적격보어 자리에 올 수 없다."},{"q":"The ancient manuscript is believed ____ in the twelfth century.","opts":["to have been written","to write","to be writing","writing"],"ans":0,"tag":"수동 완료 부정사","exp":"필사본이 '쓰인' 대상이고 시점이 앞서므로 to have been written. ② to write는 능동이라 필사본이 주어일 때 불가, ③ to be writing은 진행 능동, ④ writing은 be believed 뒤에 올 수 없다."},{"q":"____ by the sudden noise, the baby burst into tears.","opts":["Disturbed","Disturbing","Disturb","To disturb"],"ans":0,"tag":"분사구문 수동","exp":"주어 the baby가 소음에 '방해받은' 쪽이라 과거분사 Disturbed. ② Disturbing은 '아기가 방해하는' 능동, ③ Disturb는 분사가 아니고, ④ To disturb는 의미가 어긋난다."},{"q":"The marketing manager is responsible for ____ new staff members.","opts":["training","train","to train","trained"],"ans":0,"tag":"전치사 + V-ing","exp":"responsible for의 for는 전치사라 동명사 training. ② train·④ trained는 전치사 뒤에 올 수 없고, ③ to train도 전치사 for 뒤에는 불가."},{"q":"The ____ bridge was closed for repairs for nearly a month.","opts":["damaged","damaging","damage","damages"],"ans":0,"tag":"명사 수식 분사","exp":"다리가 '손상된' 대상이라 과거분사 damaged. ② damaging은 '손상을 입히는' 능동, ③ damage는 동사원형, ④ damages는 명사·동사라 명사 수식 불가."},{"q":"____ the instructions carefully, he assembled the furniture without help.","opts":["Following","Followed","To following","Follow"],"ans":0,"tag":"분사구문 능동","exp":"주어 he가 지시서를 '따르는' 능동이라 Following. ② Followed는 수동, ③ To following은 형태 오류, ④ Follow는 분사가 아니어서 접속사 없이 쓸 수 없다."},{"q":"____ in a hurry, the report contained several careless errors.","opts":["Written","Writing","To write","Write"],"ans":0,"tag":"수동 분사구문","exp":"보고서가 '쓰인' 대상이라 Written. ② Writing은 보고서가 쓰는 주체가 되어 의미상 주어 불일치, ③·④는 분사구문 형태가 아니다."},{"q":"She waited in the lobby with her arms ____ tightly across her chest.","opts":["folded","folding","fold","to fold"],"ans":0,"tag":"with 분사구문","exp":"팔이 '접혀진' 상태라 과거분사 folded. ② folding은 팔이 스스로 접는다는 능동, ③ fold·④ to fold는 상태를 나타내지 못한다."},{"q":"Weather ____, the ceremony will be held in the garden behind the chapel.","opts":["permitting","permitted","permits","to permit"],"ans":0,"tag":"독립분사구문","exp":"날씨가 '허락하는' 능동이라 Weather permitting. ② permitted는 날씨가 허락받는다는 뜻이 되어 불가, ③ permits는 접속사 없이 쓸 수 없고, ④ to permit은 관용 표현이 아니다."},{"q":"The students sat ____ their notes one last time before the exam began.","opts":["reviewing","reviewed","review","to review"],"ans":0,"tag":"V-ing 동시 동작","exp":"sit + V-ing는 '~하면서 앉아 있다'는 동시 동작 → sat reviewing. ② reviewed는 수동, ③ review는 분사가 아니고, ④ sat to review는 '검토하려고 앉았다'는 뜻이라 one last time과 어색하게 결합한다."},{"q":"____ impressed me most during the interview was her quiet confidence.","opts":["What","That","Which","It"],"ans":0,"tag":"what vs that","exp":"선행사가 없고 was 앞 주어절이 필요하며 impressed의 목적어가 빠져 있으므로 What. ② That은 지시대명사라 '그것이 감명을 줬다'로 의미가 달라지고, ③ Which는 선행사가 필요, ④ It을 쓰면 뒤 was와 충돌."},{"q":"He was late for the third time this week, ____ annoyed everyone in the office.","opts":["which","that","what","it"],"ans":0,"tag":"계속적 용법","exp":"콤마 뒤에서 앞 절 전체를 받는 which → , which. ② 콤마 뒤 that은 비문, ③ what은 선행사를 포함해 불가, ④ it은 접속사 없이 두 절을 이을 수 없다."},{"q":"The theory ____ they argued for years has finally been disproved.","opts":["about which","about that","which about","that about"],"ans":0,"tag":"전치사+관계대명사","exp":"argue about the theory → 전치사가 관계사 앞으로 → about which. ② about that은 전치사 뒤에 that이 올 수 없어 불가, ③·④는 어순 오류."},{"q":"This is the small town ____ the famous novelist spent his childhood.","opts":["where","which","that","what"],"ans":0,"tag":"관계부사","exp":"뒤 절(the famous novelist spent his childhood)이 완전하므로 관계부사 where. ② which·③ that은 목적어가 빠져 있어야 쓸 수 있고, ④ what은 선행사가 있어 불가."},{"q":"The company ____ products are sold in over forty countries is based in Seoul.","opts":["whose","which","that","what"],"ans":0,"tag":"소유격 관계대명사","exp":"products 앞에 '그 회사의'라는 소유격이 필요 → whose. ② which·③ that은 products와의 소유 관계를 표현하지 못하고, ④ what은 선행사가 있어 불가."},{"q":"____ hard he tried, he could not persuade the board to change its decision.","opts":["However","Whatever","Whoever","Wherever"],"ans":0,"tag":"복합관계부사","exp":"however + 형용사·부사(hard) + S + V(~아무리 해도) → However. ② Whatever는 명사절·양보절에서 형용사 hard를 받지 못하고, ③ Whoever는 사람 주어, ④ Wherever는 장소라 의미 오류."},{"q":"This is the most convincing explanation ____ we have heard so far.","opts":["that","what","whose","where"],"ans":0,"tag":"최상급 + that","exp":"선행사가 최상급(the most convincing explanation)일 때 관계대명사는 that을 쓴다. ② what은 선행사가 있어 불가, ③ whose는 소유격이라 explanation 뒤에 명사가 와야 하고, ④ where는 장소 선행사에만."},{"q":"The position requires patience, creativity, and ____.","opts":["flexibility","to be flexible","being flexible","flexible"],"ans":0,"tag":"병렬구조","exp":"patience, creativity가 명사이므로 셋째도 명사 flexibility. ② to be flexible·③ being flexible는 형태 불일치, ④ flexible은 형용사라 명사 목록에 섞일 수 없다."},{"q":"Airfare to Jeju is considerably cheaper than ____ to Seoul during the holidays.","opts":["that","those","it","this"],"ans":0,"tag":"비교 대상 일치","exp":"비교 대상은 Airfare(단수)라 that으로 받는다 → than that to Seoul. ② those는 복수라 불가, ③ it은 같은 항공료를 가리켜 비교가 성립하지 않고, ④ this는 지시대명사라 비교 구조에 맞지 않는다."},{"q":"The more you read in English, ____ you will write.","opts":["the better","the best","better","the good"],"ans":0,"tag":"the 비교급","exp":"the + 비교급, the + 비교급 구문 → the better. ② the best는 최상급, ③ better는 the가 빠졌고, ④ the good은 비교급이 아니다."},{"q":"Her latest novel is generally regarded as inferior ____ her first one.","opts":["to","than","of","with"],"ans":0,"tag":"라틴어 비교급","exp":"inferior는 라틴어 비교급이라 than 대신 to → inferior to. ② than은 최다 오답, ③ of·④ with는 비교 표현과 결합하지 않는다."},{"q":"This lecture hall is twice as ____ as the one on the second floor.","opts":["large","larger","largest","more large"],"ans":0,"tag":"배수 비교","exp":"배수 + as + 원급 + as → twice as large as. ② larger는 as ~ as 사이에 비교급이 와서 오류, ③ largest는 최상급, ④ more large는 형태 오류."},{"q":"He is not so much a critic ____ a supporter of the new policy.","opts":["as","than","that","like"],"ans":0,"tag":"not so much A as B","exp":"not so much A as B(A라기보다 B)의 짝 → as. ② than은 비교급과만, ③ that은 이 관용구에 오지 않으며, ④ like는 전치사라 so much와 결합하지 않는다."},{"q":"The new screening process proved more effective ____ the previous one.","opts":["than","to","as","from"],"ans":0,"tag":"비교급 + than","exp":"effective의 비교급 more effective 뒤에는 than. ② to는 superior·inferior 같은 라틴어 비교급에만, ③ as는 원급과 짝이고, ④ from은 비교 표현이 아니다."},{"q":"Seldom ____ such dedication in a junior employee.","opts":["have I seen","I have seen","I saw","did I saw"],"ans":0,"tag":"부정어 도치","exp":"Seldom이 문두에 오면 조동사가 주어 앞으로 → have I seen. ②는 도치 누락, ③은 도치도 시제도 오류, ④ did와 saw가 중복돼 비문."},{"q":"Only after the board meeting ____ the full extent of the losses.","opts":["did she learn","she learned","she did learn","learned she"],"ans":0,"tag":"Only 도치","exp":"Only + 부사절이 문두에 오면 주절이 의문문 어순 → did she learn. ②는 도치 누락, ③은 강조 어순으로 도치가 아니고, ④는 조동사 없이 도치한 형태라 비문."},{"q":"No sooner ____ the door than the telephone rang.","opts":["had I opened","I had opened","did I open","I opened"],"ans":0,"tag":"No sooner ~ than","exp":"No sooner + had S p.p. ~ than → had I opened. ②는 도치 누락, ③ did I open은 p.p.가 아니라 오답, ④도 도치·시제 모두 오류."},{"q":"Hardly ____ down when the lights went out.","opts":["had we sat","we had sat","did we sit","we sat"],"ans":0,"tag":"Hardly ~ when","exp":"Hardly + had S p.p. + when → had we sat. ②는 도치 누락, ③ did we sit은 p.p.가 아니고, ④는 도치가 없다."},{"q":"It was not until noon ____ the store finally opened its doors.","opts":["that","when","which","then"],"ans":0,"tag":"It ~ that 강조","exp":"not until ~ that 강조구문 → that. ② when을 쓰면 강조구문이 깨져 어색하고, ③ which는 강조구문에 오지 않으며, ④ then은 접속사가 아니다."},{"q":"At the foot of the mountain ____ a small fishing village.","opts":["lies","lie","does lie","is lying"],"ans":0,"tag":"장소부사구 도치","exp":"장소부사구 도치에서 주어는 a small fishing village(단수) → lies. ② lie는 수일치 오류, ③ does lie는 도치 어순이 아니고, ④ is lying은 '누워 있는 중'이라 마을에 어울리지 않는다."},{"q":"____ heavy traffic on the expressway, we managed to arrive on time.","opts":["Despite","Although","However","Because"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤에 명사구(heavy traffic)만 왔으므로 전치사 Despite. ② Although·③ However는 절이 필요하고, ④ Because는 뒤 명사구와 결합할 수 없다(Because of라야)."},{"q":"The plan looked risky; ____, the board decided to go ahead with it.","opts":["nevertheless","although","despite","whereas"],"ans":0,"tag":"접속부사","exp":"세미콜론 뒤에서 양보의 접속부사 → nevertheless. ② although·④ whereas는 접속사라 세미콜론 뒤에 단독으로 쓰면 비문, ③ despite는 전치사다."},{"q":"He has been working at the same laboratory ____ five years.","opts":["for","during","since","within"],"ans":0,"tag":"기간 for","exp":"숫자로 된 기간 앞에는 for → for five years. ② during은 특정 시기(행사·계절)와, ③ since는 시작점과, ④ within은 '기간 안에'라 현재완료 진행과 어긋난다."},{"q":"The award was accepted ____ behalf of the entire research team.","opts":["on","in","by","at"],"ans":0,"tag":"전치사 관용구","exp":"on behalf of(~을 대신하여) → on. ② in behalf of는 잘못된 변형, ③ by behalf of·④ at behalf of는 관용구가 아니다."},{"q":"____ the bad weather, the final match was canceled at the last minute.","opts":["Because of","Because","Although","Despite"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤가 명사구(the bad weather)이고 원인이므로 Because of. ② Because는 절이 필요, ③ Although는 양보라 의미 반대, ④ Despite도 양보."},{"q":"The company attributed the sharp drop in sales ____ poor inventory management.","opts":["to","for","with","of"],"ans":0,"tag":"attribute A to B","exp":"attribute A to B(A를 B의 탓으로 돌리다) → to. ② for는 blame·compensate 계열, ③ with는 comply·tamper 계열, ④ of는 deprive·accuse 계열."},{"q":"The manager prides ____ on the loyalty of his team.","opts":["himself","him","his","he"],"ans":0,"tag":"재귀대명사","exp":"주어 The manager와 목적어가 같은 대상이라 재귀대명사 himself. ② him은 다른 사람을 가리키게 되어 오류, ③ his는 소유격, ④ he는 주격이라 목적어 자리 불가."},{"q":"Some people enjoy horror films; ____ prefer light comedies.","opts":["others","other","another","the other"],"ans":0,"tag":"another/other/others","exp":"불특정한 '다른 사람들'이 주어 → others. ② other는 형용사라 단독 주어 불가, ③ another는 단수, ④ the other는 둘 중 나머지 하나라 문맥과 어긋난다."},{"q":"There is ____ hope that the missing climbers will be found alive.","opts":["little","few","a few","many"],"ans":0,"tag":"little vs few","exp":"hope는 불가산명사라 little(거의 없다). ② few·③ a few·④ many는 모두 셀 수 있는 복수명사용이라 불가."},{"q":"The soup tastes ____ even though it contains almost no salt.","opts":["delicious","deliciously","deliciousness","more deliciously"],"ans":0,"tag":"감각동사 보어","exp":"taste는 2형식 감각동사라 형용사 보어 → tastes delicious. ② deliciously·④ more deliciously는 부사라 보어 불가, ③ deliciousness는 명사다."},{"q":"He works ____ than anyone else in the office.","opts":["harder","more hard","hardly","hardest"],"ans":0,"tag":"부사 비교급","exp":"hard의 비교급은 harder이고 than과 짝 → works harder than. ② more hard는 형태 오류, ③ hardly는 '거의 ~않다'라 의미 반대, ④ hardest는 최상급이라 than과 결합 불가."},{"q":"It was ____ a touching film that half the audience was in tears.","opts":["such","so","too","very"],"ans":0,"tag":"so vs such","exp":"such + a(n) + 형용사 + 명사 어순 → such a touching film. ② so는 so touching a film 어순이라야 하고, ③ too는 that절 결과 구문과 결합하지 않으며, ④ very는 that절을 이끌지 못한다."}];
+var GR_THEMES = [{"id":"t1","title":"1. 주어-동사 수일치","badge":"출제 0순위","summary":"긴 수식어구(전치사구·관계사절·분사구)를 괄호로 묶어 진짜 주어를 찾으면 90%가 풀린다. of 뒤 명사, 상관접속사, 유도부사 세 가지가 반복 출제된다.","rules":[{"h":"of 뒤 명사가 진짜 주어 (부분·수량 표현)","b":"most / half / some / all / none / 분수·퍼센트 + of + 명사 → of 뒤 명사에 수일치. equipment, furniture, information, luggage, advice, evidence 같은 불가산명사는 무조건 단수.","ex":"Most of the equipment in the new laboratory is imported from Germany.","tr":"해석: 새 실험실 장비의 대부분은 독일에서 수입된다. 함정: Most에 끌려 are를 고르면 오답 — of 뒤 equipment가 불가산이라 is."},{"h":"the number of(단수) vs a number of(복수)","b":"the number of + 복수명사 = ~의 수 → 단수동사. a number of + 복수명사 = 많은 ~ → 복수동사. 뒤에 관계사절이 끼어들어도 주어는 바뀌지 않는다.","ex":"The number of applicants who failed the interview was surprisingly small.","tr":"해석: 면접에서 떨어진 지원자의 수는 놀랄 만큼 적었다. 함정: 바로 앞이 applicants라 were로 쓰기 쉽다 — 주어는 The number."},{"h":"each·every·either·neither + of 복수명사 = 단수","b":"each / every / either / neither / one of + 복수명사, 그리고 -one·-body·-thing, 동명사(V-ing), to부정사, that절이 주어면 전부 단수 취급. 'many a + 단수명사'도 단수.","ex":"Each of the three proposals has its own merits and drawbacks.","tr":"해석: 세 제안은 각각 나름의 장단점이 있다. 함정: three proposals에 끌리지 말 것 — 주어는 Each."},{"h":"상관접속사는 뒤(B)에, as well as는 앞(A)에 일치","b":"not A but B / either A or B / neither A nor B / not only A but also B → 동사는 B에 일치. 반대로 A as well as B, A together with B, A along with B는 동반 표현이라 동사는 A에 일치.","ex":"Not only the professor but also the students were asked to submit their essays online.","tr":"해석: 교수뿐 아니라 학생들도 에세이를 온라인으로 내라는 요청을 받았다. 함정: as well as가 나오면 규칙이 반대 — The professor, as well as the students, was ..."},{"h":"There / Here 도치 — 동사 뒤 주어에 일치","b":"There / Here + 동사 + 주어 어순이므로 동사 뒤의 진짜 주어를 찾아 수일치. There is + 단수·불가산. There is a pen and two notebooks처럼 가까운 첫 주어에 끌리는 형태도 시험에 나온다.","ex":"There exist several theories that explain the sudden collapse of the civilization.","tr":"해석: 그 문명의 갑작스러운 붕괴를 설명하는 이론이 여러 개 있다. 함정: 주어는 theories(복수) — exists가 아니다."},{"h":"수식어구를 걷어 내고 주어 찾기","b":"주어와 동사 사이에 전치사구·관계사절·분사구가 길게 끼어들면 괄호로 묶어 없앤 뒤 주어와 동사를 붙여 읽는다. 주절 동사와 종속절 동사를 구별하는 것이 핵심.","ex":"The list of items that were damaged during shipping was sent to the insurer.","tr":"해석: 배송 중 파손된 품목 목록이 보험사로 보내졌다. 함정: that절 동사 were는 items, 주절 동사는 The list → was."}]},{"id":"t2","title":"2. 능동·수동태 & 자동사/타동사","badge":"단골 함정","summary":"수동태(be+p.p.)가 불가능한 자동사와, 전치사를 붙이면 틀리는 타동사(혼동 타동사)가 편입 어법 최빈출. 감정 분사 -ing/-ed와 사역동사 수동태의 to 부활도 함께 나온다.","rules":[{"h":"수동태가 안 되는 완전자동사","b":"occur, happen, take place, appear, emerge, rise, remain, consist of, belong to, result from/in, break out, disappear → be + p.p. 절대 불가. 수동 의미가 필요하면 능동형을 그대로 쓴다.","ex":"The accident occurred shortly after midnight on a quiet road.","tr":"해석: 그 사고는 한적한 도로에서 자정 직후에 일어났다. 함정: was occurred / was happened는 대표 오답. take place도 같은 계열."},{"h":"전치사를 붙이면 틀리는 타동사","b":"discuss, mention, resemble, marry, enter, approach, reach, attend, inhabit, lack, contact, comprise + 목적어 (전치사 X). discuss about, resemble with, mention about은 편입 단골 오답.","ex":"The panel discussed the impact of automation on employment for two hours.","tr":"해석: 패널은 자동화가 고용에 미치는 영향을 두 시간 동안 논의했다. 함정: discuss about / mention about / marry with / attend at은 모두 비문."},{"h":"감정 분사 — 사물은 -ing, 사람은 -ed","b":"interest, surprise, disappoint, satisfy, bore, fascinate, embarrass, confuse, tire, alarm: 감정을 일으키는 대상(사물·상황)이 주어면 현재분사, 감정을 느끼는 사람이 주어면 과거분사.","ex":"The audience was bored by the long, repetitive introduction.","tr":"해석: 관객은 길고 반복적인 도입부에 지루해했다. 함정: 주어가 The audience(사람)라 bored. The introduction was boring이면 반대."},{"h":"사역·지각동사 수동태에서는 to가 살아난다","b":"make / see / hear / watch + 목적어 + 동사원형 → 수동태에서는 be made to V, be seen to V(또는 V-ing), be heard to V처럼 to가 살아난다. 단 let·have는 이 수동태가 되지 않는다(be let to V·be had to V 불가) — let은 be allowed to V로 바꿔 쓴다. help는 능동·수동 모두 to를 쓸 수 있다.","ex":"The interns were made to work overtime without any prior notice.","tr":"해석: 인턴들은 사전 통지도 없이 야근을 하도록 강요받았다. 함정: be made work는 오답 — 수동태에서 to가 반드시 부활."},{"h":"수동태 뒤 전치사 — by / with / at / in","b":"행위자는 by, 도구·재료는 with, 감정의 원인은 at(be surprised at, be alarmed at), 상태의 지속은 with(be covered with, be filled with). be interested in, be engaged in, be involved in도 세트로 외운다.","ex":"The old stone bridge is now covered with thick layers of ivy.","tr":"해석: 그 오래된 돌다리는 지금 두꺼운 담쟁이로 뒤덮여 있다. 함정: by를 쓰면 '담쟁이에 의해 덮인다'는 행위자 해석이 되어 어색 — 상태는 with."},{"h":"능동형 수동 의미 (중간태)","b":"sell / wash / read / cut / open / translate + well·easily·smoothly 같은 부사 → '잘 팔리다·잘 씻기다'처럼 수동 의미를 능동형으로 표현. 이때 주어는 사물.","ex":"This fabric washes well in cold water and never shrinks.","tr":"해석: 이 천은 찬물에서 잘 씻기고 절대 줄지 않는다. 함정: is washed well로 쓰면 '누군가 씻어 준다'는 뜻이 되어 부자연스럽다."}]},{"id":"t3","title":"3. 시제 & 가정법","badge":"건국·중앙 빈출","summary":"시간·조건 부사절의 현재시제 대용, 과거완료의 선후 관계, 가정법 세 가지(과거·과거완료·혼합), If 생략 도치가 한 묶음으로 출제된다.","rules":[{"h":"시간·조건 부사절은 현재시제로 미래를 대신","b":"when, before, after, until, till, as soon as, once, if, unless, in case, by the time 뒤에서는 will 대신 현재(완료)시제. 단, 명사절·형용사절의 when/if에는 will 가능.","ex":"I will call you as soon as the results are announced.","tr":"해석: 결과가 발표되는 대로 전화할게. 함정: will be announced는 오답. 'I don't know when he will come'은 명사절이라 will 가능."},{"h":"과거 시점이 있으면 현재완료 대신 과거","b":"yesterday, last year, in 1990, when she was a student처럼 과거의 특정 시점을 가리키는 표현과 함께는 현재완료를 쓰지 않고 과거시제를 쓴다.","ex":"She visited Rome three times when she was a college student.","tr":"해석: 그녀는 대학생 때 로마를 세 번 방문했다. 함정: has visited는 '지금까지'라는 뜻이라 when절(과거)과 충돌."},{"h":"대과거 — By the time / before + 과거","b":"By the time + 과거동사, 주절은 had p.p. Before + 과거, 주절도 had p.p. 두 사건의 선후를 드러내는 장치이므로 시제를 바꾸면 의미가 뒤집힌다.","ex":"By the time the guests arrived, the ceremony had already begun.","tr":"해석: 손님이 도착했을 때 이미 예식은 시작되어 있었다. 함정: already began은 선후 관계가 흐려져 오답."},{"h":"가정법 과거 / 과거완료 / 혼합","b":"현재 사실 반대: If S 과거동사, S would V. 과거 사실 반대: If S had p.p., S would have p.p. 혼합: 과거 원인 + 현재 결과면 주절에 would V(now).","ex":"If I had taken your advice then, I would be much happier now.","tr":"해석: 그때 네 조언을 들었더라면 지금 훨씬 행복할 텐데. 함정: 뒤에 now가 있으면 would have been이 아니라 would be."},{"h":"If 생략 도치 (Were / Had / Should)","b":"If가 생략되면 Were S ~, Had S p.p. ~, Should S V ~로 도치. Did S ~는 불가. Were it not for = But for(현재), Had it not been for = But for(과거).","ex":"Had it not been for your timely help, we would have lost the contract.","tr":"해석: 네 때맞춘 도움이 없었더라면 우리는 계약을 놓쳤을 것이다. 함정: 'If had it been for'는 이중 오류 — If를 살리려면 If it had not been for."},{"h":"I wish / as if / It is (high) time","b":"I wish + 과거(현재 반대) / had p.p.(과거 반대). as if + 과거·had p.p. It is (high) time (that) S + 과거동사. would rather + 과거도 같은 계열.","ex":"I wish I had listened to your advice back then.","tr":"해석: 그때 네 조언을 들었더라면 좋았을 텐데. 함정: listened는 현재 반대, had listened는 과거 반대 — back then이 있으니 과거완료."}]},{"id":"t4","title":"4. 조동사 & 당위성","badge":"빈출 정밀","summary":"조동사 + have p.p.의 추측·후회, must not과 need not의 구별, 제안·요구 동사 뒤 that절의 (should) 동사원형이 세트로 나온다.","rules":[{"h":"조동사 + have p.p. (과거 추측·후회)","b":"must have p.p.(~였음에 틀림없다) / may·might have p.p.(~였을지도) / can't have p.p.(~였을 리 없다) / should have p.p.(~했어야 했는데) / needn't have p.p.(할 필요 없었는데 했다).","ex":"He must have missed the train; he is never this late.","tr":"해석: 그는 기차를 놓쳤음에 틀림없다. 이렇게 늦는 법이 없으니까. 함정: can't have missed는 '놓쳤을 리 없다'라 뒤 문장과 모순."},{"h":"must not(금지) vs need not(불필요)","b":"must not = ~하면 안 된다(금지), need not = don't have to = ~할 필요 없다(불필요). 보기에서 이 둘을 바꿔 놓는 것이 단골이므로 문맥의 '금지'인지 '불필요'인지 먼저 판정한다.","ex":"You needn't bring a calculator; the exam room provides one.","tr":"해석: 계산기는 가져올 필요 없어요. 시험장에서 제공하니까. 함정: mustn't는 '가져오면 안 된다'는 금지라 문맥과 어긋난다."},{"h":"당위성 that절 — (should) 동사원형","b":"suggest, propose, recommend, insist, demand, require, request, order, urge, ask + that + S + (should) 동사원형. 명령·제안·요구의 뜻이면 주절 시제와 상관없이 원형.","ex":"The board recommended that the policy be revised before the next quarter.","tr":"해석: 이사회는 다음 분기 전에 정책을 개정하라고 권고했다. 함정: is revised는 오답. 단, insist가 '사실을 주장하다'면 시제 일치 — He insisted that he had seen it."},{"h":"추측의 강도 — must / may / can't","b":"확신: must(긍정) · can't(부정). 가능성: may / might / could. must의 부정 추측은 must not이 아니라 can't를 쓴다.","ex":"The lights are off, so she can't be at home right now.","tr":"해석: 불이 꺼져 있으니 그녀가 지금 집에 있을 리 없다. 함정: must not be at home은 '집에 있으면 안 된다'는 금지로 읽힌다."},{"h":"used to / would / be used to","b":"used to V = 과거의 상태·습관(지금은 아님). would V = 과거의 반복 습관만(상태동사 불가). be used to V-ing = ~에 익숙하다. be used to V = ~에 사용되다.","ex":"My grandfather would tell us the same war stories every winter night.","tr":"해석: 할아버지는 겨울밤마다 같은 전쟁 이야기를 들려주시곤 했다. 함정: was used to telling은 '익숙했다'는 뜻이라 어긋난다."}]},{"id":"t5","title":"5. to부정사 & 동명사","badge":"핵심 문법","summary":"동사의 목적어가 동명사인지 to부정사인지가 1차 관문. 전치사 to + V-ing, 지각·사역동사의 원형 보어, 수동·완료 부정사까지 이어진다.","rules":[{"h":"동명사만 취하는 동사","b":"enjoy, finish, mind, avoid, deny, admit, consider, postpone, suggest, quit, give up, put off, look forward to, be worth + V-ing. 전치사 뒤는 언제나 동명사.","ex":"The company postponed launching the new product until spring.","tr":"해석: 회사는 신제품 출시를 봄까지 미뤘다. 함정: postpone to launch는 오답 — postpone은 동명사만 취한다."},{"h":"to부정사만 취하는 동사","b":"decide, hope, plan, promise, refuse, fail, manage, afford, agree, tend, seem, appear, pretend, expect + to V. 이들은 동명사를 목적어로 쓰지 않는다.","ex":"She managed to finish the report ten minutes before the deadline.","tr":"해석: 그녀는 마감 십 분 전에 간신히 보고서를 끝냈다. 함정: managed finishing은 오답 — manage는 to부정사만."},{"h":"의미가 갈리는 동사 (stop / remember / try / regret)","b":"stop to V(하러 멈추다) vs stop V-ing(그만두다) / remember to V(할 일을 기억) vs remember V-ing(한 일을 기억) / try to V(애쓰다) vs try V-ing(시험 삼아 해 보다) / regret to V(유감스럽게 알리다) vs regret V-ing(후회).","ex":"He stopped smoking last year, and his cough disappeared.","tr":"해석: 그는 작년에 담배를 끊었고 기침이 사라졌다. 함정: stopped to smoke는 '담배 피우러 멈췄다'라 뒤 문장과 이어지지 않는다."},{"h":"전치사 to + V-ing","b":"look forward to, object to, be used(accustomed) to, be opposed to, devote / dedicate / commit oneself to, contribute to, when it comes to, in addition to, admit to, prefer A to B + 명사·V-ing.","ex":"We are looking forward to receiving your final confirmation.","tr":"해석: 최종 확인을 기다리고 있겠습니다. 함정: to receive는 오답 — 이 to는 전치사라 뒤에 동명사."},{"h":"목적격보어 — 원형 / to V / V-ing","b":"지각·사역동사(see, hear, watch, feel, make, let, have) + 목적어 + 동사원형. help + (to) V. 지각동사의 수동태에서는 to V 또는 V-ing. find / keep / leave + 목적어 + V-ing.","ex":"I saw him enter the building through the side door.","tr":"해석: 나는 그가 옆문으로 건물에 들어가는 것을 보았다. 함정: to enter는 오답 — 능동 지각동사는 원형. 수동이면 was seen to enter."},{"h":"수동·완료 부정사 (to have p.p. / to be p.p.)","b":"seem / appear / be said·believed·reported·known + to have p.p.(앞선 시점) · to be p.p.(수동) · to have been p.p.(앞선 시점 + 수동). be to V는 예정·의무.","ex":"The manuscript is believed to have been written in the twelfth century.","tr":"해석: 그 사본은 12세기에 쓰인 것으로 여겨진다. 함정: to have written은 능동이라 필사본이 주어일 때 어긋난다 — to have been written."}]},{"id":"t6","title":"6. 분사 & 분사구문","badge":"오답률 1위","summary":"능동이면 V-ing, 수동이면 p.p. 단 하나의 기준으로 정리된다. 다만 분사의 의미상 주어가 주절 주어와 같은지부터 확인해야 한다.","rules":[{"h":"명사를 꾸미는 분사 (능동 V-ing / 수동 p.p.)","b":"현재분사 V-ing = 능동·진행, 과거분사 p.p. = 수동·완료. 명사 뒤에서 수식할 때는 절로 풀어 의미 관계를 확인한다. a developing country / a developed country.","ex":"The window broken in the storm has finally been repaired.","tr":"해석: 폭풍에 깨진 창문이 마침내 수리되었다. 함정: breaking은 '창문이 깨는' 능동이라 불가 — broken."},{"h":"분사구문의 의미상 주어 = 주절 주어","b":"분사구문 맨 앞 V-ing의 행위자는 반드시 주절의 주어. 주절 주어와 수동 관계면 p.p.(Being p.p.)로 시작한다. 주어가 다르면 독립분사구문으로 쓴다.","ex":"Walking along the beach, I found a wallet half buried in the sand.","tr":"해석: 해변을 걷다가 나는 모래에 반쯤 묻힌 지갑을 발견했다. 함정: Walked는 '내가 걸려졌다'가 되어 불가."},{"h":"수동 분사구문 (Being) p.p.","b":"주절 주어가 분사의 행위를 당하는 입장이면 (Being) p.p. Being은 보통 생략한다. 접속사를 남길 때는 While / When / Though + p.p. 형태.","ex":"Written in plain English, the guide is easy for beginners to follow.","tr":"해석: 쉬운 영어로 쓰여 있어서 그 안내서는 초보자가 따라 하기 쉽다. 함정: Writing은 '안내서가 쓴다'가 되어 의미상 주어 불일치."},{"h":"with 분사구문 (동시 상황·상태)","b":"with + 목적어 + V-ing(목적어가 능동으로 하는 중) / p.p.(목적어가 당한 상태) / to V(앞으로 할 일). 형용사·전치사구도 올 수 있다.","ex":"She fell asleep with the television turned on.","tr":"해석: 그녀는 TV를 켜 둔 채 잠들었다. 함정: turning on은 'TV가 켜는' 능동이라 불가."},{"h":"독립분사구문 — 주어가 다를 때","b":"분사의 의미상 주어를 따로 남긴다: Weather permitting, All things considered. Generally speaking·Judging from·Considering·Granting that은 자체 주어가 없는 관용적 분사구/접속 표현이라 독립분사구문과 구분한다.","ex":"Weather permitting, the ceremony will be held in the garden.","tr":"해석: 날씨가 허락한다면 예식은 정원에서 열릴 것이다. 함정: permitted는 '날씨가 허락받는다'가 되어 불가."}]},{"id":"t7","title":"7. 관계사 & 접속사","badge":"출제 0순위","summary":"뒤 절이 완전하면 접속사·관계부사, 불완전하면 관계대명사. what과 that, 콤마 뒤 which, 전치사+관계대명사가 매년 나온다.","rules":[{"h":"what vs that","b":"what = 선행사를 포함한 관계대명사(앞에 명사 없음, 뒤 불완전). that = 접속사(뒤 완전) 또는 관계대명사(앞 선행사 있음, 뒤 불완전).","ex":"What surprised the committee most was his calm explanation.","tr":"해석: 위원회를 가장 놀라게 한 것은 그의 침착한 설명이었다. 함정: That surprised ~는 지시대명사 주어가 되어 '그것이 놀라게 했다'로 의미가 달라진다."},{"h":"계속적 용법 — 콤마 뒤에는 which","b":"콤마 + which는 앞 명사 또는 앞 절 전체를 받는다. 콤마 뒤 that·what은 절대 불가. 앞 절 전체를 받을 때 which는 단수 취급.","ex":"He was late again, which annoyed his manager a great deal.","tr":"해석: 그는 또 지각했고, 그것이 매니저를 몹시 짜증 나게 했다. 함정: ', that'은 비문 — 계속적 용법에는 that을 쓸 수 없다."},{"h":"전치사 + 관계대명사","b":"전치사 + which / whom 뒤에는 완전한 절. 전치사 + that은 불가. in which = where, for which = why로 바꿔 쓸 수 있다.","ex":"The theory about which they argued for years has finally been disproved.","tr":"해석: 그들이 수년간 논쟁한 이론이 마침내 반박되었다. 함정: argue about the theory(목적어 없음) → about which. about that은 불가."},{"h":"관계부사 vs 관계대명사","b":"뒤가 완전하면 관계부사(where, when, why), 불완전하면 관계대명사(which, who, that). the reason why(뒤 완전) / the reason which·that(뒤 불완전).","ex":"The city where he was born has changed beyond recognition.","tr":"해석: 그가 태어난 도시는 알아볼 수 없을 만큼 변했다. 함정: he was born은 완전한 절이라 which가 아니라 where."},{"h":"복합관계사 — whoever / whatever / however","b":"whoever, whatever, whichever = 명사절·양보부사절. however, whenever, wherever = 부사절(뒤 완전). however + 형용사·부사 + S + V 어순을 지킨다.","ex":"However hard he tried, he could not persuade the board.","tr":"해석: 아무리 애써도 그는 이사회를 설득하지 못했다. 함정: Whatever hard는 품사·어순 모두 어긋난다."},{"h":"that만 쓰는 경우 · 관계대명사 생략","b":"선행사가 최상급·서수·all / every / any / no / only / the same일 때 that. 목적격 관계대명사는 생략 가능하지만 주격은 불가. 동격 that(the fact that, the idea that)도 함께 구별한다.","ex":"This is the best solution that we have come up with so far.","tr":"해석: 이것이 지금까지 우리가 내놓은 최선의 해결책이다. 함정: 최상급 뒤에는 that을 정답으로 두는 문제가 많다. what은 선행사가 있어 불가."}]},{"id":"t8","title":"8. 병렬구조 & 비교구문","badge":"실전 빈출","summary":"and·or·than·as 양쪽의 형태를 맞추고, 비교 대상이 실제로 같은 종류인지 확인한다. 라틴어 비교급의 to와 the 비교급 어순이 단골.","rules":[{"h":"and / or / not only의 양쪽은 같은 형태","b":"명사-명사, V-ing-V-ing, to V-to V, 절-절로 형태를 맞춘다. 앞이 명사면 뒤도 명사 — to부정사나 동명사를 섞으면 병렬이 깨진다.","ex":"The job requires patience, creativity, and flexibility.","tr":"해석: 그 일에는 인내심, 창의성, 유연성이 필요하다. 함정: to be flexible이나 being flexible을 섞으면 병렬 오류."},{"h":"비교 대상 일치 — that / those","b":"단수 명사는 that, 복수 명사는 those로 받는다. 소유격은 that of / those of. 비교 대상이 같은 종류인지 반드시 확인한다.","ex":"The wages of factory workers are lower than those of office clerks.","tr":"해석: 공장 노동자의 임금은 사무직의 임금보다 낮다. 함정: that은 단수라 wages(복수)와 맞지 않는다."},{"h":"the 비교급, the 비교급","b":"The + 비교급 + S + V, the + 비교급 + S + V. 비교급이 the 바로 뒤에 와야 한다. more를 붙이는 경우도 the more ~ 어순.","ex":"The more carefully you read the passage, the more likely you are to spot the trap.","tr":"해석: 지문을 꼼꼼히 읽을수록 함정을 찾아낼 가능성이 높아진다. 함정: 'the likely you are'는 비교급이 빠진 형태."},{"h":"라틴어 비교급은 than 대신 to","b":"superior, inferior, senior, junior, prior, preferable, anterior + to. than을 쓰면 오답. senior / junior는 사람 비교에 자주 나온다.","ex":"Her second novel is clearly superior to her first in both plot and style.","tr":"해석: 그녀의 두 번째 소설은 구성과 문체 모두 첫 번째보다 분명히 낫다. 함정: superior than은 편입 최다 오답 중 하나."},{"h":"원급·배수 비교","b":"as + 원급 + as, not so(as) + 원급 + as, 배수 + as + 원급 + as(twice as large as). 배수 + 비교급 + than(three times larger than)도 가능하지만 as와 larger를 섞으면 오류.","ex":"This lecture hall is twice as large as the one on the second floor.","tr":"해석: 이 강당은 2층 강당보다 두 배 크다. 함정: twice larger as는 배수·비교급·as를 섞은 오류."},{"h":"부정 비교·양보 관용 (not so much A as B)","b":"not so much A as B(A라기보다 B), no more than(~에 불과), not more than(~이하), no less than(~만큼이나 많음), cannot ~ too ...(아무리 ~해도 지나치지 않다).","ex":"He is not so much a scholar as a politician.","tr":"해석: 그는 학자라기보다 정치인이다. 함정: as를 than으로 바꾸면 비교 구조가 깨져 의미가 통하지 않는다."}]},{"id":"t9","title":"9. 도치 · 강조 · 특수구문","badge":"고득점 포인트","summary":"부정어·Only 부사구가 문두에 오면 의문문 어순. No sooner ~ than, It is ~ that 강조, 장소부사구 도치까지 묶어서 나온다.","rules":[{"h":"부정어·준부정어 문두 도치","b":"Never, Rarely, Seldom, Hardly, Scarcely, Little, Nowhere, Not only + 조동사/be동사 + 주어. 일반동사면 do / does / did를 앞세운다.","ex":"Seldom have I seen such dedication in a junior employee.","tr":"해석: 신입 직원에게서 이런 헌신을 본 적이 거의 없다. 함정: I have seen은 도치 누락."},{"h":"Only + 부사(구·절) 문두 도치","b":"Only after / before / when / if / once + 부사절이 문두에 오면 주절에서 도치. 단, Only + 주어는 도치하지 않는다(Only he knew the answer.).","ex":"Only after the meeting did she learn the truth.","tr":"해석: 회의가 끝난 뒤에야 그녀는 진실을 알았다. 함정: she learned는 주절 도치 누락. Only he knew는 도치 없는 형태가 맞다."},{"h":"No sooner ~ than / Hardly ~ when","b":"No sooner had S p.p. than S 과거동사. Hardly(Scarcely) had S p.p. when(before) S 과거동사. than과 when의 짝을 바꿔 놓는 것이 단골 함정.","ex":"No sooner had the bell rung than the students rushed out.","tr":"해석: 종이 울리자마자 학생들이 뛰어나갔다. 함정: when은 No sooner와 짝이 아니다 — Hardly와 짝."},{"h":"It is ~ that 강조 / 가주어 it","b":"강조구문은 It is와 that을 빼도 나머지 문장이 성립. not until ~ that(그때서야)도 같은 틀. 가주어 it은 뒤의 to부정사·that절이 진주어.","ex":"It was not until midnight that he finally finished the report.","tr":"해석: 자정이 되어서야 그는 마침내 보고서를 끝냈다. 함정: when을 쓰면 강조구문이 아니라 시간 부사절이 되어 어색하다."},{"h":"장소부사구·보어 도치","b":"장소 부사구가 문두에 오면 주어-동사가 도치(At the top of the hill stands ~). 보어 강조도 도치(Such was his fame that ~). There / Here 유도부사도 같은 계열.","ex":"At the foot of the mountain lies a small fishing village.","tr":"해석: 산기슭에 작은 어촌이 있다. 함정: 주어는 a small fishing village(단수)라 lie가 아니라 lies."}]},{"id":"t10","title":"10. 전치사 & 접속부사","badge":"전치사 1순위","summary":"뒤에 명사가 오면 전치사, 절이 오면 접속사. however·therefore 같은 접속부사는 두 절을 스스로 잇지 못한다는 점이 핵심.","rules":[{"h":"전치사 vs 접속사 — 뒤에 명사냐 절이냐","b":"because of / due to / owing to / on account of / despite / in spite of / during + 명사. because / although / though / while / whereas / since + 절. despite of는 비문.","ex":"Because of the heavy snow, all morning flights were canceled.","tr":"해석: 폭설 때문에 오전 항공편이 모두 결항되었다. 함정: Because 뒤에 명사만 오면 비문 — Because the snow was heavy라야 한다."},{"h":"접속부사는 접속사가 아니다","b":"however, therefore, thus, moreover, furthermore, nevertheless, otherwise, meanwhile은 부사라서 두 절을 스스로 잇지 못한다. 세미콜론·마침표 뒤에서 접속부사로 쓰고, 접속사 자리에는 although / but / so를 쓴다.","ex":"The plan seemed risky; nevertheless, the board approved it.","tr":"해석: 그 계획은 위험해 보였다. 그럼에도 이사회는 승인했다. 함정: comma + however만으로 두 절을 잇는 형태는 편입 어법에서 오답."},{"h":"시간·장소 전치사의 기본값","b":"at + 시점·좁은 장소, on + 요일·날짜·표면, in + 월·연도·넓은 공간. for + 기간(숫자), during + 특정 시기, since + 시작점, within + 기간 내.","ex":"He has worked at this firm for five years.","tr":"해석: 그는 이 회사에서 5년째 일하고 있다. 함정: during five years는 부자연스럽다 — 기간의 길이는 for."},{"h":"전치사 관용구 — 통째로 외우기","b":"on behalf of(~을 대신하여), in terms of(~의 관점에서), by means of(~을 통해), in light of(~을 고려하여), regardless of(~과 관계없이), at the expense of(~을 희생하여), in favor of(~에 찬성하여), on the verge of(~하기 직전).","ex":"She accepted the award on behalf of the entire research team.","tr":"해석: 그녀는 연구팀 전체를 대신해 상을 받았다. 함정: in behalf of는 '~의 이익을 위해'라는 별개 표현이라 '대신하여' 뜻에는 on behalf of가 맞다. on place of는 오답."},{"h":"동사·형용사에 딸린 전치사는 짝으로 외운다","b":"comply with, conform to, refrain from, deprive A of B, attribute A to B, accuse A of B, compensate for, stem from, be prone to, be immune to, be indifferent to, be compatible with — 뜻이 아니라 짝으로 기억해야 보기에서 흔들리지 않는다.","ex":"All staff members must comply with the new safety guidelines.","tr":"해석: 모든 직원은 새 안전 지침을 준수해야 한다. 함정: comply to는 오답 — conform·adhere가 to, comply는 with."}]},{"id":"t11","title":"11. 대명사 & 한정사","badge":"헷갈림 주의","summary":"재귀대명사, that/those로 받는 비교, another/other/others, few/little의 가산성, 인칭대명사의 격 — 다섯 가지가 반복된다.","rules":[{"h":"재귀대명사 — 주어와 목적어가 같을 때","b":"pride oneself on, devote oneself to, avail oneself of, absent oneself from, by oneself(혼자), in itself(그 자체로). 주어와 목적어가 다르면 목적격을 쓴다.","ex":"The manager prides himself on the loyalty of his team.","tr":"해석: 그 매니저는 자기 팀의 충성심을 자랑스러워한다. 함정: prides him은 주어와 목적어가 같아 비문."},{"h":"that / those로 받는 지시대명사","b":"앞에 나온 명사를 반복하지 않고 that(단수)·those(복수)로 받는다. it / they는 같은 대상, that / those는 같은 종류(다른 대상)를 가리킨다.","ex":"The climate of this region is milder than that of the neighboring province.","tr":"해석: 이 지역의 기후는 이웃 지역의 기후보다 온화하다. 함정: it은 같은 기후를 가리켜 비교가 성립하지 않는다."},{"h":"another / other / the other / others","b":"another = 하나 더(불특정), other + 복수명사 = 다른 ~들, the other = 둘 중 나머지, the others = 나머지 전부, others = 다른 것들(불특정).","ex":"Some students prefer online lectures; others favor face-to-face classes.","tr":"해석: 어떤 학생들은 온라인 강의를, 다른 학생들은 대면 수업을 선호한다. 함정: other는 형용사라 단독으로 주어가 될 수 없다 — others."},{"h":"수량 한정사 — few / a few / little / a little","b":"few·a few + 셀 수 있는 복수명사, little·a little + 불가산명사. a가 붙으면 '조금 있다'(긍정), 없으면 '거의 없다'(부정). only a few, quite a little도 세트.","ex":"There is little hope that the missing climbers will be found alive.","tr":"해석: 실종된 등반가들이 생존해 발견될 희망은 거의 없다. 함정: few는 복수명사용 — hope는 불가산이라 little."},{"h":"인칭대명사의 격 — 전치사·동사 뒤는 목적격","b":"전치사 뒤, 타동사 뒤는 목적격(me, him, them). Both of them, between you and me, Let us. 주격은 동사의 주어 자리에만 온다.","ex":"Both of them were invited, but neither of them showed up.","tr":"해석: 둘 다 초대받았지만 둘 다 나타나지 않았다. 함정: Both of they는 격 오류."}]},{"id":"t12","title":"12. 형용사 · 부사 · 어순","badge":"어순 감각","summary":"2형식 동사 뒤는 형용사, -ly가 붙으면 뜻이 달라지는 부사, so/such와 enough의 자리, 형용사 나열 순서까지 한 테마로 정리한다.","rules":[{"h":"2형식·감각동사 뒤는 형용사","b":"look, sound, smell, taste, feel, seem, appear, remain, become, stay, grow + 형용사 보어. 부사를 쓰면 동작을 꾸미는 뜻이 되어 어색해진다.","ex":"The soup tastes delicious even without any salt.","tr":"해석: 그 수프는 소금 없이도 맛있다. 함정: tastes deliciously는 '맛보는 방식이 훌륭하다'가 되어 어색."},{"h":"-ly가 붙으면 뜻이 달라지는 부사","b":"hard(열심히) / hardly(거의 ~않다), late(늦게) / lately(최근에), near(가까이) / nearly(거의), high(높이) / highly(매우), close(가까이) / closely(면밀히).","ex":"She works hard every day but hardly ever complains.","tr":"해석: 그녀는 매일 열심히 일하지만 좀처럼 불평하지 않는다. 함정: hardly를 '열심히'로 읽으면 의미가 정반대가 된다."},{"h":"so vs such 어순","b":"so + 형용사·부사 + a(n) + 명사 / such + a(n) + 형용사 + 명사. so many·so much + 명사, such + 복수·불가산명사(such careful plans).","ex":"It was such a moving speech that half the audience wept.","tr":"해석: 너무나 감동적인 연설이라 관객 절반이 울었다. 함정: so a moving speech는 어순 오류 — so moving a speech라야 한다."},{"h":"enough / too / very의 자리","b":"enough는 형용사·부사 뒤(strong enough), 명사 앞(enough money). too + 형용사 + to V, too ~ for A to V. very는 형용사·부사만 수식한다.","ex":"The evidence was not strong enough to convict the defendant.","tr":"해석: 그 증거는 피고에게 유죄를 선고하기에 충분히 강하지 않았다. 함정: enough strong은 어순 오류."},{"h":"형용사 어순 — 의견 → 크기 → 나이 → 색 → 재료","b":"의견(nice) → 크기(big) → 모양 → 나이(old) → 색(red) → 출처 → 재료(wooden) → 명사 순. 편입에서는 두세 개만 섞어 어순을 묻는다.","ex":"They live in a lovely little old brick house near the river.","tr":"해석: 그들은 강 근처의 사랑스럽고 작고 오래된 벽돌집에 산다. 함정: old lovely little brick 순서는 어순 오류."}]}];
+var GR_QUIZ = [{"q":"The number of students enrolling in online courses (has / have) increased dramatically.","opts":["has","have"],"ans":0,"tag":"수일치","exp":"the number of + 복수명사(~의 수)는 단수 취급하므로 단수동사 has가 정답! (a number of는 복수)"},{"q":"Not only the manager but also his assistants (was / were) surprised by the announcement.","opts":["was","were"],"ans":1,"tag":"수일치","exp":"not only A but also B 구문에서는 동사를 B(his assistants, 복수)에 일치시킵니다."},{"q":"The professor, as well as her graduate students, (is / are) attending the conference.","opts":["is","are"],"ans":0,"tag":"수일치","exp":"A as well as B 구문에서는 동사를 앞의 주어 A(The professor, 단수)에 일치시킵니다."},{"q":"Three-fourths of the earth's surface (is / are) covered with water.","opts":["is","are"],"ans":0,"tag":"수일치","exp":"부분/분수 + of + 명사 구문은 of 뒤 명사(surface, 단수)에 수일치합니다."},{"q":"Each of the applicants (was / were) required to submit two letters of recommendation.","opts":["was","were"],"ans":0,"tag":"수일치","exp":"Each of + 복수명사라도 주어는 단수인 Each이므로 단수동사 was가 옵니다."},{"q":"A serious traffic accident (was occurred / occurred) at the intersection last night.","opts":["was occurred","occurred"],"ans":1,"tag":"자동사 수동불가","exp":"occur, happen, take place, appear 등은 대표적인 완전자동사로 수동태(be+p.p.)가 절대 불가능합니다."},{"q":"The committee will discuss (about the budget / the budget) at tomorrow's meeting.","opts":["about the budget","the budget"],"ans":1,"tag":"혼동 타동사","exp":"discuss는 전치사 없이 바로 목적어를 취하는 타동사입니다 (discuss about X)."},{"q":"Her daughter closely resembles (with her / her) in both appearance and temperament.","opts":["with her","her"],"ans":1,"tag":"혼동 타동사","exp":"resemble은 '~을 닮다'라는 타동사이므로 전치사 with 없이 바로 목적어를 씁니다."},{"q":"The new policy consists (of / is consisted of) three major guidelines.","opts":["of","is consisted of"],"ans":0,"tag":"자동사 수동불가","exp":"consist of(~로 구성되다)는 자동사구이므로 수동태로 쓸 수 없습니다."},{"q":"I am looking forward to (hear / hearing) from you as soon as possible.","opts":["hear","hearing"],"ans":1,"tag":"전치사 to + V-ing","exp":"look forward to의 to는 전치사이므로 뒤에 동명사(hearing)나 명사가 와야 합니다."},{"q":"She devoted her entire career to (improve / improving) public healthcare.","opts":["improve","improving"],"ans":1,"tag":"전치사 to + V-ing","exp":"devote A to B의 to는 전치사이므로 뒤에 동명사 improving이 옵니다."},{"q":"We must object to (change / changing) the schedule without prior notice.","opts":["change","changing"],"ans":1,"tag":"전치사 to + V-ing","exp":"object to(~에 반대하다)의 to 역시 전치사이므로 동명사 changing이 옵니다."},{"q":"The doctor insisted that the patient (take / takes) the medicine immediately.","opts":["take","takes"],"ans":0,"tag":"당위성 should 생략","exp":"insist(주장하다) + that + S + (should) 동사원형: '~해야 한다'는 당위성이므로 원형 take가 정답!"},{"q":"The witness insisted that he (had seen / see) the suspect near the bank.","opts":["had seen","see"],"ans":0,"tag":"단순 사실 주장","exp":"'목격했다'는 과거 사실의 진술(당위성 X)이므로 시제 일치에 따라 had seen이 맞습니다."},{"q":"If I had taken your advice back then, I (would be / would have been) much happier now.","opts":["would be","would have been"],"ans":0,"tag":"혼합 가정법","exp":"과거 사실 반대(had p.p.)이지만 뒤에 현재 시점 'now'가 있으므로 혼합 가정법 주절(would + 동사원형)이 정답!"},{"q":"(Were / If were) I in your position, I would accept the job offer immediately.","opts":["Were","If were"],"ans":0,"tag":"If 생략 도치","exp":"가정법에서 If가 생략되면 Were I ~ 처럼 주어와 동사가 도치됩니다."},{"q":"(Had / Did) he known the truth earlier, he would never have trusted them.","opts":["Had","Did"],"ans":0,"tag":"If 생략 도치","exp":"If he had known에서 If가 생략되면 Had he known으로 도치됩니다."},{"q":"(Written / Writing) in simple language, the manual is easy for beginners to read.","opts":["Written","Writing"],"ans":0,"tag":"분사구문 능동/수동","exp":"주절 주어 'the manual'이 쓰여진(수동) 대상이므로 과거분사 Written이 정답!"},{"q":"He sat on the sofa with his arms (folded / folding) tightly across his chest.","opts":["folded","folding"],"ans":0,"tag":"with 분사구문","exp":"팔(his arms)은 접혀진(수동) 상태이므로 과거분사 folded가 맞습니다."},{"q":"The results of the experiment were far more (disappointed / disappointing) than expected.","opts":["disappointed","disappointing"],"ans":1,"tag":"감정 분사","exp":"주어(The results)가 실망감을 유발하는 사물이므로 현재분사 disappointing이 정답!"},{"q":"This is the exact museum (which / where) the stolen painting was recovered.","opts":["which","where"],"ans":1,"tag":"관계부사 vs 대명사","exp":"뒷문장(the stolen painting was recovered)이 수동태로 완전하므로 관계부사 where가 정답!"},{"q":"She gave me a gift, (which / that) made me feel deeply appreciated.","opts":["which","that"],"ans":0,"tag":"계속적 용법","exp":"콤마(,) 뒤 계속적 용법의 관계대명사로 that은 절대 쓸 수 없고 which만 가능합니다."},{"q":"He couldn't understand (that / what) the speaker was trying to imply.","opts":["that","what"],"ans":1,"tag":"what vs that","exp":"앞에 선행사가 없고 뒤 목적어(imply의 목적어)가 빠져 불완전하므로 선행사 포함 관계사 what이 정답!"},{"q":"The reason why he resigned was (because / that) he wanted to start his own business.","opts":["because","that"],"ans":1,"tag":"보어절 that","exp":"The reason ~ is 다음에는 이유를 나타내는 보어절 접속사 that을 씁니다 (is because X)."},{"q":"The population of Tokyo is much larger than (Seoul / that of Seoul).","opts":["Seoul","that of Seoul"],"ans":1,"tag":"비교 대상 일치","exp":"도쿄의 '인구(population, 단수)'와 비교해야 하므로 that of Seoul로 받아야 합니다."},{"q":"The more you practice speaking, (the fluently / the more fluently) you will communicate.","opts":["the fluently","the more fluently"],"ans":1,"tag":"the 비교급","exp":"the + 비교급 구문이므로 부사 fluently의 비교급 more fluently가 the 바로 뒤에 와야 합니다."},{"q":"This updated software is far superior (than / to) the previous version.","opts":["than","to"],"ans":1,"tag":"라틴어 비교급","exp":"superior, inferior, senior, junior, prior 뒤에는 than이 아닌 전치사 to를 씁니다."},{"q":"Never (I have seen / have I seen) such a breathtaking performance in my life.","opts":["I have seen","have I seen"],"ans":1,"tag":"부정어 문두 도치","exp":"부정어 Never가 문장 맨 앞에 오면 조동사(have)가 주어(I) 앞으로 도치됩니다."},{"q":"No sooner had she arrived at the station (when / than) the train departed.","opts":["when","than"],"ans":1,"tag":"No sooner ~ than","exp":"No sooner ~ than (~하자마자 ...했다) 세트입니다. (Hardly/Scarcely는 when/before와 짝)"},{"q":"Only after reading the report twice (he realized / did he realize) the severity of the issue.","opts":["he realized","did he realize"],"ans":1,"tag":"Only 부사구 도치","exp":"Only + 부사구/부사절이 문두에 오면 주절의 주어-동사가 의문문 어순(did he realize)으로 도치됩니다."},{"q":"(Despite / Although) the heavy rain, the outdoor concert proceeded as scheduled.","opts":["Despite","Although"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤에 명사구(the heavy rain)만 왔으므로 전치사 Despite가 정답! (Although 뒤에는 주어+동사)"},{"q":"The soup tasted so (delicious / deliciously) that everyone asked for a second bowl.","opts":["delicious","deliciously"],"ans":0,"tag":"감각동사 보어","exp":"taste, look, sound, smell, feel 뒤에는 주격 보어로 형용사(delicious)만 올 수 있습니다."},{"q":"There has been (hard / hardly) any progress in the negotiations since last month.","opts":["hard","hardly"],"ans":1,"tag":"혼동 부사","exp":"any와 함께 쓰여 '거의 ~않다'라는 부정의 뜻을 만드는 부사 hardly가 정답입니다."},{"q":"She is (so / such) a talented pianist that audiences worldwide admire her.","opts":["so","such"],"ans":1,"tag":"so vs such 어순","exp":"such + a(n) + 형용사 + 명사 어순입니다! (so를 쓰려면 so talented a pianist 순서)"},{"q":"He didn't have (money enough / enough money) to afford the tuition fee.","opts":["money enough","enough money"],"ans":1,"tag":"enough 어순","exp":"enough가 명사를 수식할 때는 명사 앞(enough money), 형용사·부사를 수식할 때는 뒤(rich enough)에 옵니다."},{"q":"The building (in which / which) they work was constructed in 1920.","opts":["in which","which"],"ans":0,"tag":"전치사+관계대명사","exp":"work는 자동사이므로 뒷문장(they work)이 완전합니다. 따라서 전치사+관계대명사 in which가 정답!"},{"q":"Avoid (to make / making) the same grammatical errors on the actual exam.","opts":["to make","making"],"ans":1,"tag":"동명사 목적어","exp":"avoid, enjoy, finish, mind, deny, admit 등은 목적어로 동명사(V-ing)만 취합니다."},{"q":"The manager asked the staff to refrain (from using / to use) personal phones during work.","opts":["from using","to use"],"ans":0,"tag":"동사+전치사 짝","exp":"refrain from V-ing (~하는 것을 삼가다/자제하다)는 필수 암기 동사구입니다."},{"q":"It is high time that the government (takes / took) decisive action against pollution.","opts":["takes","took"],"ans":1,"tag":"It is time 가정법","exp":"It is (high) time (that) S + 과거동사: '마땅히 ~해야 할 때이다'라는 가정법 과거 구문!"},{"q":"Neither the students nor the teacher (was / were) aware of the sudden schedule change.","opts":["was","were"],"ans":0,"tag":"상관접속사 수일치","exp":"Neither A nor B에서는 동사를 가까운 B(the teacher, 단수)에 일치시킵니다."},{"q":"I will let you know as soon as the final decision (is / will be) made.","opts":["is","will be"],"ans":0,"tag":"시간 부사절 시제","exp":"as soon as(~하자마자) 시간 부사절에서는 미래 대신 현재시제(is)를 씁니다."},{"q":"The company prides (it / itself) on providing exceptional customer service.","opts":["it","itself"],"ans":1,"tag":"재귀대명사","exp":"주어(The company)와 목적어가 동일하므로 재귀대명사 itself를 써야 합니다 (pride oneself on)."},{"q":"This medicine is known to be effective not only in relieving pain (but also / and) reducing fever.","opts":["but also","and"],"ans":0,"tag":"상관접속사 짝","exp":"not only A but (also) B 짝을 맞춰야 합니다!"},{"q":"The movie was (so / too) boring for me to watch until the very end.","opts":["so","too"],"ans":1,"tag":"too ~ to 구문","exp":"too + 형용사 + for 의미상주어 + to V (~하기에는 너무 ...하다) 구문입니다."},{"q":"Please remind me (calling / to call) the admissions office before 5 p.m.","opts":["calling","to call"],"ans":1,"tag":"remind A to V","exp":"remind A to V (~에게 앞으로 V할 것을 상기시키다) 구문입니다."},{"q":"The problem (discussing / being discussed) at the seminar requires immediate attention.","opts":["discussing","being discussed"],"ans":1,"tag":"명사 수식 분사","exp":"문제(The problem)가 논의되는(진행·수동) 대상이므로 being discussed가 정답!"},{"q":"Little (she knew / did she know) that her research would win the Nobel Prize.","opts":["she knew","did she know"],"ans":1,"tag":"부정어 도치","exp":"준부정어 Little이 문두에 오면 의문문 어순(did she know)으로 도치됩니다."},{"q":"The climate of coastal cities is milder than (those / that) of inland areas.","opts":["those","that"],"ans":1,"tag":"비교 대명사","exp":"단수 명사(The climate)를 대신하므로 단수 지시대명사 that이 정답!"},{"q":"When (asking / asked) about his future plans, he remained silent.","opts":["asking","asked"],"ans":1,"tag":"접속사+분사구문","exp":"주어(he)가 질문을 '받은' 수동 관계이므로 When (he was) asked가 정답!"},{"q":"Whatever happens, we must remain (calm / calmly) and stick to our strategy.","opts":["calm","calmly"],"ans":0,"tag":"2형식 동사 보어","exp":"remain(~한 상태로 남아있다) 뒤에는 형용사 보어(calm)가 옵니다."},{"q":"The number of people who ____ part in the survey was surprisingly high.","opts":["took","takes","taking","has taken"],"ans":0,"tag":"수일치 · the number of","exp":"주어는 The number(단수)라 주절 동사는 was. 관계사 who의 선행사는 people(복수)라 who절 동사는 took. ② takes는 people에 수일치 오류, ③ taking은 동사 자리에 준동사, ④ has taken은 선행사 people(복수)과 수일치가 안 돼 have taken이어야 한다."},{"q":"Neither the CEO nor the employees ____ aware of the merger until last week.","opts":["were","was","is","has been"],"ans":0,"tag":"수일치 · neither A nor B","exp":"neither A nor B는 동사를 가까운 B(the employees, 복수)에 일치 → were. ② was는 A에 끌린 오류, ③ is는 시제·수일치 모두 오류, ④ has been은 단수이면서 until last week(과거)와 충돌."},{"q":"Each of the three candidates ____ required to give a five-minute presentation.","opts":["is","are","were","have been"],"ans":0,"tag":"수일치 · each of","exp":"Each of + 복수명사의 주어는 단수 Each → is. ② are·③ were·④ have been은 모두 three candidates에 끌린 복수 오류."},{"q":"Here ____ the documents you asked me to prepare last week.","opts":["are","is","was","has been"],"ans":0,"tag":"수일치 · Here 도치","exp":"Here + 동사 + 주어 어순이라 동사 뒤 the documents(복수)에 일치 → are. ② is·③ was·④ has been은 모두 복수 주어에 맞지 않는 단수 형태."},{"q":"The quality of the goods ____ significantly since the new manager arrived.","opts":["has improved","have improved","have been improved","improve"],"ans":0,"tag":"수일치 · of 수식","exp":"주어는 The quality(단수)이고 since절이 있어 현재완료 → has improved. ② have improved는 goods에 끌린 수일치 오류, ③은 수일치와 태(수동) 모두 오류, ④ improve는 시제 오류."},{"q":"Half of the students ____ the exam last semester.","opts":["failed","was failed","has failed","failing"],"ans":0,"tag":"수일치 · 분수 of","exp":"half of + 복수명사 → 복수 취급, last semester가 있어 과거시제 failed. ② was failed는 주어가 복수(students)라 수일치 오류이고 이 문맥은 학생이 스스로 낙제한 능동 의미라 failed가 맞다(fail은 타동사로도 쓰여 fail a student처럼 수동이 가능한 경우도 있다), ③ has failed는 단수·현재완료 오류, ④ failing은 동사 자리에 올 수 없다."},{"q":"What she wants most ____ a chance to start over.","opts":["is","are","were","have been"],"ans":0,"tag":"수일치 · what절 주어","exp":"what절이 주어일 때는 단수 취급이 원칙이고 보어도 a chance(단수) → is. ② are·③ were·④ have been은 모두 복수 취급 오류."},{"q":"Bread and butter ____ all he asked for after the long trip.","opts":["was","were","have been","are"],"ans":0,"tag":"수일치 · 하나의 개념","exp":"bread and butter(생계 수단)처럼 두 명사가 한 덩어리의 개념이면 단수 → was. ② were·③ have been·④ are는 복수 취급 오류."},{"q":"The annual meeting will ____ place in the main auditorium tomorrow morning.","opts":["take","be taken","taken","taking"],"ans":0,"tag":"자동사 수동불가","exp":"take place(~열리다)는 자동사구라 수동태 불가 → will take place. ② be taken은 수동 오류, ③ taken은 조동사 뒤 원형이 아님, ④ taking도 조동사 뒤에 올 수 없다."},{"q":"The new regulations ____ all employees regardless of rank or seniority.","opts":["apply to","apply for","are applied to","applies to"],"ans":0,"tag":"동사+전치사","exp":"apply to(~에 적용되다)이고 주어가 복수 regulations라 apply to. ② apply for는 '지원하다'라 의미 오류, ③ are applied to도 문장 자체는 가능하지만 규정의 일반적 적용을 말할 때는 능동형 apply to가 표준이라 정답으로 고르지 않고, ④ applies to는 수일치 오류."},{"q":"The suspect was ____ entering the building at around nine o'clock.","opts":["seen","saw","seeing","see"],"ans":0,"tag":"지각동사 수동태","exp":"be seen V-ing(~하는 것이 목격되다) → was seen entering. ② saw는 be동사 뒤 과거동사, ③ seeing은 진행형이 되어 '목격되고 있는 중'이라는 어색한 뜻, ④ see는 원형이라 be동사와 결합 불가."},{"q":"The junior staff were ____ to work through the holiday season.","opts":["made","make","making","makes"],"ans":0,"tag":"사역동사 수동태","exp":"make의 수동태는 be made to V → were made to work. ② make·③ making·④ makes는 be동사 뒤에 올 수 없는 형태이고, 무엇보다 수동태에서 to가 살아난 점이 핵심."},{"q":"The twin brothers closely ____ each other in appearance and temperament.","opts":["resemble","resemble with","are resembled","resemble to"],"ans":0,"tag":"혼동 타동사","exp":"resemble은 타동사라 전치사 없이 목적어를 취한다 → resemble each other. ② with·④ to는 전치사 오류, ③ are resembled는 resemble이 수동태로 쓰이지 않아 오류."},{"q":"The committee members ____ the budget proposal for more than three hours.","opts":["discussed","discussed about","were discussed","discussing"],"ans":0,"tag":"혼동 타동사","exp":"discuss는 타동사라 about 없이 목적어를 바로 받는다 → discussed the proposal. ② about은 대표 오답, ③은 위원들이 논의'당한' 것이 되어 의미 오류, ④ discussing은 동사 자리에 준동사."},{"q":"The audience was deeply ____ by the closing scene of the documentary.","opts":["moved","moving","move","moves"],"ans":0,"tag":"감정 분사","exp":"감정을 느끼는 주어(The audience, 사람)에는 과거분사 moved. ② moving은 '감동을 주는' 쪽이 주어일 때, ③·④는 be동사 뒤에 올 수 없는 형태."},{"q":"This type of cotton cloth ____ easily and never loses its shape.","opts":["washes","is washed","washing","wash"],"ans":0,"tag":"중간태","exp":"wash + well/easily는 '잘 씻기다'라는 수동 의미의 능동형(중간태) → washes. ② is washed도 가능은 하지만 천 자체의 성질을 나타내는 중간태 washes가 이 문맥의 표준 표현이고, ③ washing은 동사 자리 오류, ④ wash는 단수 주어에 수일치 오류."},{"q":"By the time we finally arrived at the theater, the movie ____.","opts":["had already started","has already started","will already start","is already starting"],"ans":0,"tag":"대과거","exp":"By the time + 과거(arrived) → 주절은 과거완료 had already started. ② 현재완료는 과거 기준 시점과 충돌, ③ 미래는 문맥 오류, ④ 현재진행도 시제 오류."},{"q":"I will lend you the book as soon as I ____ reading it.","opts":["have finished","will finish","finished","am finishing"],"ans":0,"tag":"시간 부사절 현재시제","exp":"as soon as 시간 부사절에서는 미래 대신 현재(완료)시제 → have finished. ② will finish는 부사절 미래 오류, ③ finished는 미래 시점과 어긋나고, ④ 진행형은 '읽는 중'이라는 뜻이라 어색."},{"q":"If it ____ tomorrow, the outdoor ceremony will be moved indoors.","opts":["rains","will rain","rained","has rained"],"ans":0,"tag":"조건 부사절 현재시제","exp":"조건 부사절 if 뒤에서는 미래를 현재시제로 → rains. ② will rain은 대표 오답, ③ rained는 가정법 과거가 되어 주절 will과 충돌, ④ 현재완료는 문맥상 불필요."},{"q":"If she ____ the truth, she would never have lied to us.","opts":["had known","knew","knows","has known"],"ans":0,"tag":"가정법 과거완료","exp":"주절이 would never have lied이므로 과거 사실 반대 → If she had known. ② knew는 가정법 과거라 주절 would have p.p.와 시제 불일치, ③·④는 직설법이라 가정법 주절과 어울리지 않는다."},{"q":"____ I your teacher, I would insist on much stricter rules.","opts":["Were","Was","If","Had"],"ans":0,"tag":"If 생략 도치","exp":"If I were ~에서 If가 생략되면 Were I ~로 도치. ② Was I는 도치 형태가 아니고, ③ If만 남기면 동사가 없어 비문, ④ Had는 뒤에 p.p.가 와야 한다."},{"q":"I wish I ____ more attention to the lecture yesterday.","opts":["had paid","paid","pay","have paid"],"ans":0,"tag":"I wish 가정법","exp":"yesterday가 있어 과거 사실 반대 → I wish I had paid. ② paid는 현재 사실 반대, ③ pay·④ have paid는 가정법 형태가 아니다."},{"q":"It is high time you ____ this habit of putting things off.","opts":["gave up","give up","will give up","have given up"],"ans":0,"tag":"It is time 가정법","exp":"It is (high) time (that) S + 과거동사 → gave up. ② give up은 should가 생략된 형태로만 가능해 이 틀에서는 오답, ③·④는 시제 오류."},{"q":"She ____ in Seoul for ten years when she finally moved to Busan.","opts":["had lived","has lived","lives","was living"],"ans":0,"tag":"대과거","exp":"moved(과거)보다 앞선 10년간의 거주라 과거완료 had lived. ② has lived는 현재까지 이어지는 뜻이라 moved와 충돌, ③ 현재형은 시제 오류, ④ was living도 문법적으로는 가능하지만, 10년 거주가 이동 시점에 끝난 완료된 기간임을 강조하는 이 문장에서는 과거완료 had lived가 최선이다."},{"q":"You ____ have told me about the deadline earlier; I could have helped you.","opts":["should","would","must","need"],"ans":0,"tag":"should have p.p.","exp":"과거에 하지 않은 일에 대한 후회·유감 → should have told. ② would have told는 가정법 주절이라 홀로 쓰일 수 없고, ③ must have told는 '틀림없이 말했다'라 뒤 문장과 모순, ④ need have told는 형태 오류(needn't have told)."},{"q":"The doctor insisted that the patient ____ in bed for at least a week.","opts":["stay","stays","stayed","is staying"],"ans":0,"tag":"당위성 should 생략","exp":"insist가 '요구하다'라 that절에 (should) 동사원형 → stay. ② stays·③ stayed·④ is staying은 모두 당위성 구문에서 원형을 쓰지 않은 오류."},{"q":"The audit committee recommended that the report ____ by Friday.","opts":["be submitted","is submitted","will be submitted","submits"],"ans":0,"tag":"당위성 수동","exp":"recommend + that + S + (should) be p.p. → be submitted. ② is submitted는 원형이 아니고, ③ will be는 당위성 구문에 오는 시제 오류, ④ submits는 태·수일치 모두 오류."},{"q":"You ____ bring your own pencil; the test center provides one for every candidate.","opts":["needn't","mustn't","shouldn't","can't"],"ans":0,"tag":"need not vs must not","exp":"뒤 문장이 '제공하니 가져올 필요 없다'는 뜻이라 needn't. ② mustn't는 금지('가져오면 안 된다'), ③ shouldn't는 '가져오지 않는 게 좋다'로 어긋나고, ④ can't는 능력 부정이라 문맥과 맞지 않는다."},{"q":"He ____ the meeting yesterday; nobody even mentioned it to him.","opts":["can't have attended","must have attended","should have attended","needn't have attended"],"ans":0,"tag":"부정 추측","exp":"아무도 언급하지 않았다 → '참석했을 리 없다'는 강한 부정 추측 can't have attended. ② must have attended는 '틀림없이 참석했다'라 모순, ③ should have attended는 '참석했어야 했다'는 후회, ④ needn't have attended는 '참석할 필요 없었는데 했다'라 사실과 다르다."},{"q":"My father ____ fishing every Sunday when I was a child.","opts":["would go","was used to go","used to going","is used to go"],"ans":0,"tag":"would vs used to","exp":"과거의 반복 습관은 would V → would go. ② was used to go는 형태 오류(be used to V-ing), ③ used to going도 형태 오류, ④ is used to go는 현재형이라 when I was a child와 충돌."},{"q":"You ____ to submit the form in person; an email attachment is perfectly acceptable.","opts":["don't have","haven't","needn't","mustn't"],"ans":0,"tag":"don't have to","exp":"뒤에 to가 있으므로 have to의 부정 → don't have to(~할 필요 없다). ② haven't는 to와 결합해 '가지고 있지 않다'가 되어 의미 오류, ③ needn't는 뒤에 to를 쓰지 않는다, ④ mustn't to도 형태 오류."},{"q":"She avoided ____ eye contact with the interviewer throughout the meeting.","opts":["making","to make","make","made"],"ans":0,"tag":"동명사 목적어","exp":"avoid는 동명사만 목적어로 취한다 → making. ② to make는 대표 오답, ③ make는 동사원형이라 목적어 자리 불가, ④ made도 마찬가지."},{"q":"The company has decided ____ its headquarters to Busan next year.","opts":["to relocate","relocating","relocate","relocated"],"ans":0,"tag":"to부정사 목적어","exp":"decide는 to부정사만 취한다 → to relocate. ② relocating은 오답, ③ relocate는 목적어 자리에 올 수 없고, ④ relocated는 과거분사라 의미가 통하지 않는다."},{"q":"He stopped ____ cigarettes three years ago, and his health has improved since.","opts":["smoking","to smoke","smoke","smoked"],"ans":0,"tag":"stop V-ing","exp":"stop V-ing는 '그만두다' → stopped smoking. ② stopped to smoke는 '담배 피우려고 멈췄다'라 뒤 문장(건강이 좋아졌다)과 이어지지 않는다. ③·④는 목적어 자리 형태 오류."},{"q":"I am looking forward to ____ from you at your earliest convenience.","opts":["hearing","hear","heard","be heard"],"ans":0,"tag":"전치사 to + V-ing","exp":"look forward to의 to는 전치사라 동명사 → hearing. ② hear는 전치사 뒤에 올 수 없고, ③ heard·④ be heard는 형태 오류."},{"q":"The teacher had the students ____ the passage twice before the discussion.","opts":["read","to read","reading","reads"],"ans":0,"tag":"사역동사 원형","exp":"have + 목적어 + 동사원형 → read. ② to read는 사역동사 have에서 오답, ③ reading은 '읽고 있는 상태'라는 뜻이라 어색, ④ reads는 목적격보어 자리에 올 수 없다."},{"q":"The ancient manuscript is believed ____ in the twelfth century.","opts":["to have been written","to write","to be writing","writing"],"ans":0,"tag":"수동 완료 부정사","exp":"필사본이 '쓰인' 대상이고 시점이 앞서므로 to have been written. ② to write는 능동이라 필사본이 주어일 때 불가, ③ to be writing은 진행 능동, ④ writing은 be believed 뒤에 올 수 없다."},{"q":"____ by the sudden noise, the baby burst into tears.","opts":["Disturbed","Disturbing","Disturb","To disturb"],"ans":0,"tag":"분사구문 수동","exp":"주어 the baby가 소음에 '방해받은' 쪽이라 과거분사 Disturbed. ② Disturbing은 '아기가 방해하는' 능동, ③ Disturb는 분사가 아니고, ④ To disturb는 의미가 어긋난다."},{"q":"The marketing manager is responsible for ____ new staff members.","opts":["training","train","to train","trained"],"ans":0,"tag":"전치사 + V-ing","exp":"responsible for의 for는 전치사라 동명사 training. ② train·④ trained는 전치사 뒤에 올 수 없고, ③ to train도 전치사 for 뒤에는 불가."},{"q":"The ____ bridge was closed for repairs for nearly a month.","opts":["damaged","damaging","damage","damages"],"ans":0,"tag":"명사 수식 분사","exp":"다리가 '손상된' 대상이라 과거분사 damaged. ② damaging은 '손상을 입히는' 능동, ③ damage는 동사원형, ④ damages는 명사·동사라 명사 수식 불가."},{"q":"____ the instructions carefully, he assembled the furniture without help.","opts":["Following","Followed","To following","Follow"],"ans":0,"tag":"분사구문 능동","exp":"주어 he가 지시서를 '따르는' 능동이라 Following. ② Followed는 수동, ③ To following은 형태 오류, ④ Follow는 분사가 아니어서 접속사 없이 쓸 수 없다."},{"q":"____ in a hurry, the report contained several careless errors.","opts":["Written","Writing","To write","Write"],"ans":0,"tag":"수동 분사구문","exp":"보고서가 '쓰인' 대상이라 Written. ② Writing은 보고서가 쓰는 주체가 되어 의미상 주어 불일치, ③·④는 분사구문 형태가 아니다."},{"q":"She waited in the lobby with her arms ____ tightly across her chest.","opts":["folded","folding","fold","to fold"],"ans":0,"tag":"with 분사구문","exp":"팔이 '접혀진' 상태라 과거분사 folded. ② folding은 팔이 스스로 접는다는 능동, ③ fold·④ to fold는 상태를 나타내지 못한다."},{"q":"Weather ____, the ceremony will be held in the garden behind the chapel.","opts":["permitting","permitted","permits","to permit"],"ans":0,"tag":"독립분사구문","exp":"날씨가 '허락하는' 능동이라 Weather permitting. ② permitted는 날씨가 허락받는다는 뜻이 되어 불가, ③ permits는 접속사 없이 쓸 수 없고, ④ to permit은 관용 표현이 아니다."},{"q":"The students sat ____ their notes one last time before the exam began.","opts":["reviewing","reviewed","review","to review"],"ans":0,"tag":"V-ing 동시 동작","exp":"sit + V-ing는 '~하면서 앉아 있다'는 동시 동작 → sat reviewing. ② reviewed는 수동, ③ review는 분사가 아니고, ④ sat to review는 '검토하려고 앉았다'는 뜻이라 one last time과 어색하게 결합한다."},{"q":"____ impressed me most during the interview was her quiet confidence.","opts":["What","That","Which","It"],"ans":0,"tag":"what vs that","exp":"선행사가 없고 was 앞 주어절이 필요하며 impressed의 목적어가 빠져 있으므로 What. ② That은 지시대명사라 '그것이 감명을 줬다'로 의미가 달라지고, ③ Which는 선행사가 필요, ④ It을 쓰면 뒤 was와 충돌."},{"q":"He was late for the third time this week, ____ annoyed everyone in the office.","opts":["which","that","what","it"],"ans":0,"tag":"계속적 용법","exp":"콤마 뒤에서 앞 절 전체를 받는 which → , which. ② 콤마 뒤 that은 비문, ③ what은 선행사를 포함해 불가, ④ it은 접속사 없이 두 절을 이을 수 없다."},{"q":"The theory ____ they argued for years has finally been disproved.","opts":["about which","about that","which about","that about"],"ans":0,"tag":"전치사+관계대명사","exp":"argue about the theory → 전치사가 관계사 앞으로 → about which. ② about that은 전치사 뒤에 that이 올 수 없어 불가, ③·④는 어순 오류."},{"q":"This is the small town ____ the famous novelist spent his childhood.","opts":["where","which","that","what"],"ans":0,"tag":"관계부사","exp":"뒤 절(the famous novelist spent his childhood)이 완전하므로 관계부사 where. ② which·③ that은 목적어가 빠져 있어야 쓸 수 있고, ④ what은 선행사가 있어 불가."},{"q":"The company ____ products are sold in over forty countries is based in Seoul.","opts":["whose","which","that","what"],"ans":0,"tag":"소유격 관계대명사","exp":"products 앞에 '그 회사의'라는 소유격이 필요 → whose. ② which·③ that은 products와의 소유 관계를 표현하지 못하고, ④ what은 선행사가 있어 불가."},{"q":"____ hard he tried, he could not persuade the board to change its decision.","opts":["However","Whatever","Whoever","Wherever"],"ans":0,"tag":"복합관계부사","exp":"however + 형용사·부사(hard) + S + V(~아무리 해도) → However. ② Whatever는 명사절·양보절에서 형용사 hard를 받지 못하고, ③ Whoever는 사람 주어, ④ Wherever는 장소라 의미 오류."},{"q":"This is the most convincing explanation ____ we have heard so far.","opts":["that","what","whose","where"],"ans":0,"tag":"최상급 + that","exp":"선행사가 최상급(the most convincing explanation)일 때 관계대명사는 that을 쓴다. ② what은 선행사가 있어 불가, ③ whose는 소유격이라 explanation 뒤에 명사가 와야 하고, ④ where는 장소 선행사에만."},{"q":"The position requires patience, creativity, and ____.","opts":["flexibility","to be flexible","being flexible","flexible"],"ans":0,"tag":"병렬구조","exp":"patience, creativity가 명사이므로 셋째도 명사 flexibility. ② to be flexible·③ being flexible는 형태 불일치, ④ flexible은 형용사라 명사 목록에 섞일 수 없다."},{"q":"Airfare to Jeju is considerably cheaper than ____ to Seoul during the holidays.","opts":["that","those","it","this"],"ans":0,"tag":"비교 대상 일치","exp":"비교 대상은 Airfare(단수)라 that으로 받는다 → than that to Seoul. ② those는 복수라 불가, ③ it은 같은 항공료를 가리켜 비교가 성립하지 않고, ④ this는 지시대명사라 비교 구조에 맞지 않는다."},{"q":"The more you read in English, ____ you will write.","opts":["the better","the best","better","the good"],"ans":0,"tag":"the 비교급","exp":"the + 비교급, the + 비교급 구문 → the better. ② the best는 최상급, ③ better는 the가 빠졌고, ④ the good은 비교급이 아니다."},{"q":"Her latest novel is generally regarded as inferior ____ her first one.","opts":["to","than","of","with"],"ans":0,"tag":"라틴어 비교급","exp":"inferior는 라틴어 비교급이라 than 대신 to → inferior to. ② than은 최다 오답, ③ of·④ with는 비교 표현과 결합하지 않는다."},{"q":"This lecture hall is twice as ____ as the one on the second floor.","opts":["large","larger","largest","more large"],"ans":0,"tag":"배수 비교","exp":"배수 + as + 원급 + as → twice as large as. ② larger는 as ~ as 사이에 비교급이 와서 오류, ③ largest는 최상급, ④ more large는 형태 오류."},{"q":"He is not so much a critic ____ a supporter of the new policy.","opts":["as","than","that","like"],"ans":0,"tag":"not so much A as B","exp":"not so much A as B(A라기보다 B)의 짝 → as. ② than은 비교급과만, ③ that은 이 관용구에 오지 않으며, ④ like는 전치사라 so much와 결합하지 않는다."},{"q":"The new screening process proved more effective ____ the previous one.","opts":["than","to","as","from"],"ans":0,"tag":"비교급 + than","exp":"effective의 비교급 more effective 뒤에는 than. ② to는 superior·inferior 같은 라틴어 비교급에만, ③ as는 원급과 짝이고, ④ from은 비교 표현이 아니다."},{"q":"Seldom ____ such dedication in a junior employee.","opts":["have I seen","I have seen","I saw","did I saw"],"ans":0,"tag":"부정어 도치","exp":"Seldom이 문두에 오면 조동사가 주어 앞으로 → have I seen. ②는 도치 누락, ③은 도치도 시제도 오류, ④ did와 saw가 중복돼 비문."},{"q":"Only after the board meeting ____ the full extent of the losses.","opts":["did she learn","she learned","she did learn","learned she"],"ans":0,"tag":"Only 도치","exp":"Only + 부사절이 문두에 오면 주절이 의문문 어순 → did she learn. ②는 도치 누락, ③은 강조 어순으로 도치가 아니고, ④는 조동사 없이 도치한 형태라 비문."},{"q":"No sooner ____ the door than the telephone rang.","opts":["had I opened","I had opened","did I open","I opened"],"ans":0,"tag":"No sooner ~ than","exp":"No sooner + had S p.p. ~ than → had I opened. ②는 도치 누락, ③ did I open은 p.p.가 아니라 오답, ④도 도치·시제 모두 오류."},{"q":"Hardly ____ down when the lights went out.","opts":["had we sat","we had sat","did we sit","we sat"],"ans":0,"tag":"Hardly ~ when","exp":"Hardly + had S p.p. + when → had we sat. ②는 도치 누락, ③ did we sit은 p.p.가 아니고, ④는 도치가 없다."},{"q":"It was not until noon ____ the store finally opened its doors.","opts":["that","when","which","then"],"ans":0,"tag":"It ~ that 강조","exp":"not until ~ that 강조구문 → that. ② when을 쓰면 강조구문이 깨져 어색하고, ③ which는 강조구문에 오지 않으며, ④ then은 접속사가 아니다."},{"q":"At the foot of the mountain ____ a small fishing village.","opts":["lies","lie","does lie","is lying"],"ans":0,"tag":"장소부사구 도치","exp":"장소부사구 도치에서 주어는 a small fishing village(단수) → lies. ② lie는 수일치 오류, ③ does lie는 도치 어순이 아니고, ④ is lying도 비문은 아니지만, 마을의 위치를 나타내는 고정 표현으로는 lies가 표준이다."},{"q":"____ heavy traffic on the expressway, we managed to arrive on time.","opts":["Despite","Although","However","Because"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤에 명사구(heavy traffic)만 왔으므로 전치사 Despite. ② Although·③ However는 절이 필요하고, ④ Because는 뒤 명사구와 결합할 수 없다(Because of라야)."},{"q":"The plan looked risky; ____, the board decided to go ahead with it.","opts":["nevertheless","although","despite","whereas"],"ans":0,"tag":"접속부사","exp":"세미콜론 뒤에서 양보의 접속부사 → nevertheless. ② although·④ whereas는 접속사라 세미콜론 뒤에 단독으로 쓰면 비문, ③ despite는 전치사다."},{"q":"He has been working at the same laboratory ____ five years.","opts":["for","during","since","within"],"ans":0,"tag":"기간 for","exp":"숫자로 된 기간 앞에는 for → for five years. ② during은 특정 시기(행사·계절)와, ③ since는 시작점과, ④ within은 '기간 안에'라 현재완료 진행과 어긋난다."},{"q":"The award was accepted ____ behalf of the entire research team.","opts":["on","in","by","at"],"ans":0,"tag":"전치사 관용구","exp":"on behalf of(~을 대신하여) → on. ② in behalf of는 '~의 이익을 위해'라는 별개 표현이라 이 문장(대신 수령)에는 맞지 않고, ③ by behalf of·④ at behalf of는 관용구가 아니다."},{"q":"____ the bad weather, the final match was canceled at the last minute.","opts":["Because of","Because","Although","Despite"],"ans":0,"tag":"전치사 vs 접속사","exp":"뒤가 명사구(the bad weather)이고 원인이므로 Because of. ② Because는 절이 필요, ③ Although는 양보라 의미 반대, ④ Despite도 양보."},{"q":"The company attributed the sharp drop in sales ____ poor inventory management.","opts":["to","for","with","of"],"ans":0,"tag":"attribute A to B","exp":"attribute A to B(A를 B의 탓으로 돌리다) → to. ② for는 blame·compensate 계열, ③ with는 comply·tamper 계열, ④ of는 deprive·accuse 계열."},{"q":"The manager prides ____ on the loyalty of his team.","opts":["himself","him","his","he"],"ans":0,"tag":"재귀대명사","exp":"주어 The manager와 목적어가 같은 대상이라 재귀대명사 himself. ② him은 다른 사람을 가리키게 되어 오류, ③ his는 소유격, ④ he는 주격이라 목적어 자리 불가."},{"q":"Some people enjoy horror films; ____ prefer light comedies.","opts":["others","other","another","the other"],"ans":0,"tag":"another/other/others","exp":"불특정한 '다른 사람들'이 주어 → others. ② other는 형용사라 단독 주어 불가, ③ another는 단수, ④ the other는 둘 중 나머지 하나라 문맥과 어긋난다."},{"q":"There is ____ hope that the missing climbers will be found alive.","opts":["little","few","a few","many"],"ans":0,"tag":"little vs few","exp":"hope는 불가산명사라 little(거의 없다). ② few·③ a few·④ many는 모두 셀 수 있는 복수명사용이라 불가."},{"q":"The soup tastes ____ even though it contains almost no salt.","opts":["delicious","deliciously","deliciousness","more deliciously"],"ans":0,"tag":"감각동사 보어","exp":"taste는 2형식 감각동사라 형용사 보어 → tastes delicious. ② deliciously·④ more deliciously는 부사라 보어 불가, ③ deliciousness는 명사다."},{"q":"He works ____ than anyone else in the office.","opts":["harder","more hard","hardly","hardest"],"ans":0,"tag":"부사 비교급","exp":"hard의 비교급은 harder이고 than과 짝 → works harder than. ② more hard는 형태 오류, ③ hardly는 '거의 ~않다'라 의미 반대, ④ hardest는 최상급이라 than과 결합 불가."},{"q":"It was ____ a touching film that half the audience was in tears.","opts":["such","so","too","very"],"ans":0,"tag":"so vs such","exp":"such + a(n) + 형용사 + 명사 어순 → such a touching film. ② so는 so touching a film 어순이라야 하고, ③ too는 that절 결과 구문과 결합하지 않으며, ④ very는 that절을 이끌지 못한다."}];
 var GR_STATE = { tab: 'notes', qi: 0, ok: 0, bad: 0, answered: false, openId: 't1',
   pqi: 0, pok: 0, pbad: 0, pAnswered: false, pMode: 'list', pFilter: '전체' };
-var PREP_PAIRS = [{"w":"comply with","ko":"~을 준수하다","t":"동사","n":"conform to / adhere to와 구별 — comply는 with"},{"w":"conform to","ko":"~에 따르다 · 일치하다","t":"동사"},{"w":"adhere to","ko":"~을 고수하다","t":"동사"},{"w":"refrain from","ko":"~을 삼가다","t":"동사","n":"뒤에 동명사 (refrain from V-ing)"},{"w":"abstain from","ko":"~을 자제하다 · 기권하다","t":"동사"},{"w":"prohibit A from B","ko":"A가 B하는 것을 금하다","t":"동사","n":"수동: be prohibited from V-ing"},{"w":"prevent A from B","ko":"A가 B하지 못하게 하다","t":"동사"},{"w":"deter A from B","ko":"A가 B하지 못하게 하다","t":"동사"},{"w":"attribute A to B","ko":"A를 B의 탓으로 돌리다","t":"동사","n":"수동: be attributed to B"},{"w":"contribute to","ko":"~에 기여하다","t":"동사","n":"to는 전치사 → contribute to V-ing"},{"w":"deprive A of B","ko":"A에게서 B를 빼앗다","t":"동사"},{"w":"rob A of B","ko":"A에게서 B를 강탈하다","t":"동사"},{"w":"accuse A of B","ko":"A를 B로 고발하다","t":"동사"},{"w":"suspect A of B","ko":"A를 B로 의심하다","t":"동사"},{"w":"convince A of B","ko":"A에게 B를 확신시키다","t":"동사"},{"w":"remind A of B","ko":"A에게 B를 상기시키다","t":"동사"},{"w":"inform A of B","ko":"A에게 B를 알리다","t":"동사"},{"w":"coincide with","ko":"~와 동시에 일어나다 · 일치하다","t":"동사"},{"w":"compensate for","ko":"~을 보상하다","t":"동사","n":"compensate A for B(사람은 for 관계 없이)"},{"w":"account for","ko":"~을 설명하다 · 차지하다","t":"동사"},{"w":"stem from","ko":"~에서 비롯되다","t":"동사"},{"w":"result from","ko":"~에서 비롯되다","t":"동사","n":"result in은 '~을 초래하다' — 방향이 반대"},{"w":"result in","ko":"~을 초래하다","t":"동사"},{"w":"derive from","ko":"~에서 유래하다","t":"동사"},{"w":"dispense with","ko":"~을 없애다 · 생략하다","t":"동사"},{"w":"part with","ko":"~을 (아쉽지만) 처분하다","t":"동사"},{"w":"resort to","ko":"~에 의존하다 · 호소하다","t":"동사","n":"to는 전치사 → resort to V-ing"},{"w":"yield to","ko":"~에 굴복하다 · 양보하다","t":"동사"},{"w":"tamper with","ko":"~을 함부로 건드리다","t":"동사"},{"w":"subscribe to","ko":"~을 구독하다 · 동의하다","t":"동사"},{"w":"object to","ko":"~에 반대하다","t":"동사","n":"to는 전치사 → object to V-ing"},{"w":"consent to","ko":"~에 동의하다","t":"동사"},{"w":"amount to","ko":"~에 이르다 · 상당하다","t":"동사"},{"w":"apologize to A for B","ko":"A에게 B를 사과하다","t":"동사","n":"사람은 to, 사건은 for"},{"w":"blame A for B","ko":"A를 B로 비난하다","t":"동사","n":"blame B on A로도 가능"},{"w":"substitute A for B","ko":"A를 B 대신 쓰다","t":"동사"},{"w":"replace A with B","ko":"A를 B로 대체하다","t":"동사"},{"w":"cope with","ko":"~에 대처하다","t":"동사"},{"w":"interfere with","ko":"~을 방해하다","t":"동사"},{"w":"distinguish A from B","ko":"A를 B와 구별하다","t":"동사"},{"w":"recover from","ko":"~에서 회복하다","t":"동사"},{"w":"suffer from","ko":"~로 고통받다","t":"동사"},{"w":"insist on","ko":"~을 주장하다","t":"동사"},{"w":"rely on","ko":"~에 의존하다","t":"동사"},{"w":"count on","ko":"~을 믿다 · 기대다","t":"동사"},{"w":"embark on","ko":"~을 시작하다","t":"동사"},{"w":"impose A on B","ko":"A를 B에게 부과하다","t":"동사"},{"w":"focus on","ko":"~에 집중하다","t":"동사"},{"w":"engage in","ko":"~에 참여하다 · 종사하다","t":"동사"},{"w":"participate in","ko":"~에 참여하다","t":"동사"},{"w":"invest in","ko":"~에 투자하다","t":"동사"},{"w":"specialize in","ko":"~을 전공하다","t":"동사"},{"w":"consist of","ko":"~로 구성되다","t":"동사","n":"수동태 불가 — is consisted of는 오답"},{"w":"approve of","ko":"~을 승인하다 · 찬성하다","t":"동사"},{"w":"dispose of","ko":"~을 처분하다","t":"동사"},{"w":"take advantage of","ko":"~을 이용하다","t":"동사"},{"w":"look forward to","ko":"~을 기대하다","t":"동사","n":"to는 전치사 → look forward to V-ing"},{"w":"adapt to","ko":"~에 적응하다","t":"동사","n":"adapt A to B(맞추다)도 같은 to"},{"w":"adjust to","ko":"~에 적응하다","t":"동사"},{"w":"appeal to","ko":"~에 호소하다 · 마음에 들다","t":"동사"},{"w":"refer to","ko":"~을 언급하다 · 참조하다","t":"동사"},{"w":"be prone to","ko":"~하기 쉬운","t":"형용사","n":"to는 전치사 → prone to V-ing/명사"},{"w":"be susceptible to","ko":"~에 취약한","t":"형용사"},{"w":"be subject to","ko":"~의 대상이 되는","t":"형용사"},{"w":"be liable to","ko":"~하기 쉬운","t":"형용사","n":"be liable for(~에 법적 책임이 있는)와 구별"},{"w":"be indifferent to","ko":"~에 무관심한","t":"형용사"},{"w":"be immune to","ko":"~에 면역인","t":"형용사"},{"w":"be oblivious to","ko":"~을 의식하지 못하는","t":"형용사"},{"w":"be compatible with","ko":"~와 양립하는","t":"형용사"},{"w":"be consistent with","ko":"~와 일치하는","t":"형용사"},{"w":"be acquainted with","ko":"~을 잘 아는","t":"형용사"},{"w":"be familiar with","ko":"~에 익숙한(주어가 사람)","t":"형용사","n":"be familiar to는 '사람에게 익숙한' — 방향이 반대"},{"w":"be eligible for","ko":"~의 자격이 있는","t":"형용사"},{"w":"be responsible for","ko":"~에 책임이 있는","t":"형용사"},{"w":"be capable of","ko":"~할 수 있는","t":"형용사"},{"w":"be aware of","ko":"~을 인식하는","t":"형용사"},{"w":"be devoid of","ko":"~이 없는","t":"형용사"},{"w":"be short of","ko":"~이 부족한","t":"형용사"},{"w":"be superior to","ko":"~보다 우수한","t":"형용사","n":"than이 아니라 to"},{"w":"be relevant to","ko":"~와 관련된","t":"형용사"},{"w":"be exposed to","ko":"~에 노출된","t":"형용사"},{"w":"be dependent on","ko":"~에 의존하는","t":"형용사"},{"w":"be intent on","ko":"~에 몰두한","t":"형용사"},{"w":"insight into","ko":"~에 대한 통찰","t":"명사"},{"w":"access to","ko":"~에 대한 접근","t":"명사"},{"w":"approach to","ko":"~에 대한 접근법","t":"명사","n":"동사 approach는 전치사 없이 목적어를 취함"},{"w":"solution to","ko":"~에 대한 해결책","t":"명사","n":"answer to도 같은 to"},{"w":"tendency to","ko":"~하는 경향","t":"명사"},{"w":"objection to","ko":"~에 대한 반대","t":"명사"},{"w":"correlation with","ko":"~와의 상관관계","t":"명사"},{"w":"discrepancy between","ko":"~ 사이의 불일치","t":"명사"},{"w":"substitute for","ko":"~의 대체물","t":"명사"},{"w":"preference for","ko":"~에 대한 선호","t":"명사"},{"w":"impact on","ko":"~에 대한 영향","t":"명사"},{"w":"demand for","ko":"~에 대한 수요","t":"명사"},{"w":"on behalf of","ko":"~을 대신하여","t":"구"},{"w":"in terms of","ko":"~의 관점에서","t":"구"},{"w":"by means of","ko":"~을 통해","t":"구"},{"w":"in light of","ko":"~을 고려하여","t":"구"},{"w":"regardless of","ko":"~과 관계없이","t":"구"},{"w":"at the expense of","ko":"~을 희생하여","t":"구"},{"w":"in favor of","ko":"~에 찬성하여","t":"구"},{"w":"with respect to","ko":"~에 관하여","t":"구"},{"w":"on the verge of","ko":"~하기 직전인","t":"구"},{"w":"in compliance with","ko":"~을 준수하여","t":"구"}];
-var PREP_QUIZ = [{"s":"All employees must comply ____ the new safety regulations by next Monday.","opts":["with","to","for","of"],"ans":0,"ka":"모든 직원은 다음 주 월요일까지 새 안전 규정을 준수해야 한다.","exp":"comply with(~을 준수하다). to는 conform·adhere·yield, for는 compensate·account, of는 deprive·accuse 계열이 쓴다."},{"s":"Please refrain ____ using your mobile phone during the examination.","opts":["from","to","of","against"],"ans":0,"ka":"시험 중에는 휴대전화 사용을 삼가 주세요.","exp":"refrain from V-ing(~을 삼가다). to는 object·resort, of는 approve·accuse, against는 protest 계열과 결합한다."},{"s":"The flight delay was attributed ____ the heavy snowfall overnight.","opts":["to","for","with","of"],"ans":0,"ka":"항공편 지연은 밤사이 폭설 탓으로 돌려졌다.","exp":"attribute A to B(A를 B의 탓으로). for는 blame·compensate, with는 comply·coincide, of는 deprive 계열."},{"s":"The new law will deprive many temporary workers ____ their overtime pay.","opts":["of","from","to","with"],"ans":0,"ka":"새 법은 많은 임시직 노동자에게서 초과근무 수당을 빼앗을 것이다.","exp":"deprive A of B(A에게서 B를 빼앗다). from은 prevent·prohibit 계열, to는 attribute, with는 comply 계열."},{"s":"Her arrival in Seoul coincided ____ the start of the monsoon season.","opts":["with","to","for","in"],"ans":0,"ka":"그녀의 서울 도착은 장마 시작과 동시에 일어났다.","exp":"coincide with(~와 동시에 일어나다). to·for·in은 이 동사와 짝을 이루지 않는다."},{"s":"Young children are especially prone ____ imitate the behavior they observe.","opts":["to","for","of","at"],"ans":0,"ka":"어린아이들은 특히 관찰한 행동을 따라 하기 쉽다.","exp":"be prone to(~하기 쉬운). for는 eligible·responsible, of는 capable·aware, at은 good·surprised 계열."},{"s":"The construction firm agreed to compensate the residents ____ the noise.","opts":["for","to","with","of"],"ans":0,"ka":"그 건설사는 소음에 대해 주민들에게 보상하기로 했다.","exp":"compensate (A) for B(~에 대해 보상하다). to는 apologize·attribute, with는 comply, of는 deprive 계열."},{"s":"Most of his difficulties in writing stem ____ a lack of confidence.","opts":["from","of","to","out"],"ans":0,"ka":"그의 글쓰기 어려움은 대부분 자신감 부족에서 비롯된다.","exp":"stem from(~에서 비롯되다). of·to·out은 이 동사와 결합하지 않는다(out of는 별도 표현)."},{"s":"He made a firm promise to abstain ____ alcohol for a full year.","opts":["from","of","to","with"],"ans":0,"ka":"그는 꼬박 1년 동안 술을 자제하겠다고 굳게 약속했다.","exp":"abstain from(~을 자제하다·기권하다). of는 accuse·deprive, to는 object·resort, with는 comply 계열."},{"s":"Every product we ship must conform ____ the international safety standards.","opts":["to","for","of","on"],"ans":0,"ka":"우리가 출하하는 모든 제품은 국제 안전 기준을 따라야 한다.","exp":"conform to(~에 따르다). for·of·on은 이 동사와 짝을 이루지 않는다."},{"s":"Modern offices can dispense ____ paper almost entirely.","opts":["with","of","from","to"],"ans":0,"ka":"현대 사무실은 종이를 거의 완전히 없앨 수 있다.","exp":"dispense with(~을 없애다·생략하다). of는 dispose, from은 refrain, to는 resort 계열과 헷갈리지 말 것."},{"s":"When negotiations failed, the union resorted ____ legal action.","opts":["to","for","on","into"],"ans":0,"ka":"협상이 결렬되자 노조는 법적 조치에 의존했다.","exp":"resort to(~에 의존하다). for·on·into는 이 동사와 결합하지 않는다."},{"s":"The manager refused to yield ____ the union's unrealistic demands.","opts":["to","on","from","at"],"ans":0,"ka":"그 관리자는 노조의 비현실적인 요구에 굴복하기를 거부했다.","exp":"yield to(~에 굴복하다). on·from·at은 이 동사와 짝을 이루지 않는다."},{"s":"Someone had clearly tampered ____ the lock on the back door.","opts":["with","on","to","at"],"ans":0,"ka":"누군가 뒷문 잠금장치를 분명히 함부로 건드린 흔적이 있었다.","exp":"tamper with(~을 함부로 건드리다). on·to·at은 이 동사와 결합하지 않는다."},{"s":"I do not subscribe ____ the view that talent is purely inherited.","opts":["to","for","in","on"],"ans":0,"ka":"나는 재능이 순전히 유전된다는 견해에 동의하지 않는다.","exp":"subscribe to(~에 동의하다·구독하다). for·in·on은 이 동사와 짝을 이루지 않는다."},{"s":"He remained curiously indifferent ____ the criticism around him.","opts":["to","for","of","with"],"ans":0,"ka":"그는 주변의 비판에 이상하리만치 무관심했다.","exp":"be indifferent to(~에 무관심한). for는 eligible·responsible, of는 aware·capable, with는 compatible 계열."},{"s":"This software is not compatible ____ the older operating systems.","opts":["with","to","for","on"],"ans":0,"ka":"이 소프트웨어는 구형 운영체제와 호환되지 않는다.","exp":"be compatible with(~와 양립하는). to·for·on은 이 형용사와 결합하지 않는다."},{"s":"A single vaccination does not make you immune ____ every strain of the virus.","opts":["to","with","of","for"],"ans":0,"ka":"백신 한 번으로 모든 바이러스 변이에 면역이 되는 것은 아니다.","exp":"be immune to(~에 면역인). with·of·for는 이 형용사와 짝을 이루지 않는다."},{"s":"The driver seemed completely oblivious ____ the warning signs along the road.","opts":["to","for","with","at"],"ans":0,"ka":"그 운전자는 도로변 경고 표지를 전혀 의식하지 못하는 듯했다.","exp":"be oblivious to(~을 의식하지 못하는). for·with·at은 이 형용사와 결합하지 않는다."},{"s":"The regulation prohibits companies ____ dumping industrial waste into the river.","opts":["from","to","of","against"],"ans":0,"ka":"그 규정은 기업이 산업 폐기물을 강에 버리는 것을 금한다.","exp":"prohibit A from V-ing. to는 prohibit와 결합하지 않고, of는 deprive, against는 protest 계열."},{"s":"Nothing could deter him ____ pursuing a career in medicine.","opts":["from","to","of","for"],"ans":0,"ka":"그가 의학 분야의 진로를 추구하는 것을 막을 수 있는 것은 없었다.","exp":"deter A from V-ing(~하지 못하게 하다). to·of·for는 이 동사와 결합하지 않는다."},{"s":"The junior researcher accused her colleague ____ stealing the idea.","opts":["of","for","with","from"],"ans":0,"ka":"그 신입 연구원은 동료가 아이디어를 훔쳤다고 고발했다.","exp":"accuse A of B(A를 B로 고발하다). for는 blame, with는 charge, from은 prevent 계열과 헷갈리지 말 것."},{"s":"The new evidence finally convinced the jury ____ his innocence.","opts":["of","about","to","for"],"ans":0,"ka":"새 증거가 마침내 배심원들에게 그의 무죄를 확신시켰다.","exp":"convince A of B(A에게 B를 확신시키다). about·to·for는 이 동사와 짝을 이루지 않는다."},{"s":"This old photograph always reminds me ____ my grandmother's kitchen.","opts":["of","to","about","for"],"ans":0,"ka":"이 오래된 사진은 늘 할머니의 부엌을 떠올리게 한다.","exp":"remind A of B(A에게 B를 상기시키다). to는 remind A to V(할 일을 일깨우다) 형태로만 쓴다."},{"s":"The police suspect the accountant ____ involvement in the fraud.","opts":["of","for","with","on"],"ans":0,"ka":"경찰은 그 회계사가 사기 사건에 연루된 것으로 의심한다.","exp":"suspect A of B(A를 B로 의심하다). for·with·on은 이 동사와 결합하지 않는다."},{"s":"The auditor could not account ____ the missing funds.","opts":["for","of","to","with"],"ans":0,"ka":"감사관은 사라진 자금을 설명하지 못했다.","exp":"account for(~을 설명하다). of·to·with는 이 동사와 짝을 이루지 않는다."},{"s":"The defective wiring resulted ____ a fire that destroyed the entire warehouse.","opts":["in","from","of","to"],"ans":0,"ka":"불량 배선이 창고 전체를 태운 화재를 초래했다.","exp":"result in(~을 초래하다). result from은 반대로 '~에서 비롯되다'라 원인과 결과의 자리가 바뀐다."},{"s":"The sudden drop in sales resulted ____ a change in consumer habits.","opts":["from","in","of","to"],"ans":0,"ka":"매출의 급감은 소비 습관의 변화에서 비롯되었다.","exp":"result from(~에서 비롯되다). 결과가 주어이고 원인이 뒤에 오는 구조라 in이 아니라 from."},{"s":"His success as a translator derives largely ____ years of reading abroad.","opts":["from","of","to","by"],"ans":0,"ka":"번역가로서의 그의 성공은 여러 해의 해외 독서에서 크게 비롯된다.","exp":"derive from(~에서 유래하다). of·to·by는 이 동사와 결합하지 않는다."},{"s":"Let us focus ____ the issues we can actually control.","opts":["on","to","at","for"],"ans":0,"ka":"우리가 실제로 통제할 수 있는 문제에 집중하자.","exp":"focus on(~에 집중하다). to·at·for는 이 동사와 짝을 이루지 않는다."},{"s":"She specializes ____ corporate law and cross-border contracts.","opts":["in","on","at","for"],"ans":0,"ka":"그녀는 기업법과 국경 간 계약을 전공한다.","exp":"specialize in(~을 전공하다). on·at·for는 이 동사와 결합하지 않는다."},{"s":"The selection committee consists ____ five professors and two industry experts.","opts":["of","in","with","from"],"ans":0,"ka":"선발 위원회는 교수 다섯 명과 업계 전문가 두 명으로 구성된다.","exp":"consist of(~로 구성되다). 수동태(is consisted of)로 쓰면 안 되고 in·with·from도 불가."},{"s":"The board finally approved ____ the merger after a long debate.","opts":["of","to","with","at"],"ans":0,"ka":"이사회는 긴 논의 끝에 마침내 합병을 승인했다.","exp":"approve of(~을 승인하다·찬성하다). to·with·at은 이 동사와 짝을 이루지 않는다."},{"s":"The company properly disposed ____ its old electronic equipment.","opts":["of","with","off","from"],"ans":0,"ka":"회사는 오래된 전자 장비를 적절히 처분했다.","exp":"dispose of(~을 처분하다). with는 dispense, off·from은 이 동사와 결합하지 않는다."},{"s":"She took full advantage ____ her opponent's momentary hesitation.","opts":["of","for","on","to"],"ans":0,"ka":"그녀는 상대의 순간적인 망설임을 충분히 이용했다.","exp":"take advantage of(~을 이용하다). for·on·to는 이 관용구에 오지 않는다."},{"s":"We are looking forward ____ meeting you at the conference next month.","opts":["to","for","at","on"],"ans":0,"ka":"다음 달 학회에서 뵙기를 기대하겠습니다.","exp":"look forward to에서 to는 전치사라 뒤에 동명사가 온다. for·at·on은 이 표현과 결합하지 않는다."},{"s":"It took him almost a year to adapt ____ the harsh northern climate.","opts":["to","for","with","on"],"ans":0,"ka":"그가 혹독한 북부 기후에 적응하는 데 거의 1년이 걸렸다.","exp":"adapt to(~에 적응하다). for·with·on은 이 동사와 짝을 이루지 않는다."},{"s":"The lawyer appealed ____ the court to reconsider the sentence.","opts":["to","for","on","at"],"ans":0,"ka":"변호사는 법원에 형량 재심을 호소했다.","exp":"appeal to(~에 호소하다). for·on·at은 이 동사와 결합하지 않는다."},{"s":"The report refers ____ the incident only once, in a footnote.","opts":["to","for","on","about"],"ans":0,"ka":"그 보고서는 그 사건을 각주에서 한 번만 언급한다.","exp":"refer to(~을 언급하다). for·on·about은 이 동사와 짝을 이루지 않는다."},{"s":"The coastal region is highly susceptible ____ drought in early spring.","opts":["to","for","of","at"],"ans":0,"ka":"그 해안 지역은 이른 봄 가뭄에 매우 취약하다.","exp":"be susceptible to(~에 취약한). for·of·at은 이 형용사와 결합하지 않는다."},{"s":"All prices are subject ____ change without prior notice.","opts":["to","for","of","on"],"ans":0,"ka":"모든 가격은 사전 통지 없이 변경될 수 있다.","exp":"be subject to(~의 대상이 되는). for·of·on은 이 형용사와 짝을 이루지 않는다."},{"s":"Only students with a GPA above 3.5 are eligible ____ the scholarship.","opts":["for","to","of","at"],"ans":0,"ka":"평점 3.5를 넘는 학생만 장학금을 받을 자격이 있다.","exp":"be eligible for(~의 자격이 있는). to는 eligible to V(할 자격이 있는) 형태로만 쓴다."},{"s":"The project manager is responsible ____ the entire development team.","opts":["for","with","of","on"],"ans":0,"ka":"그 프로젝트 매니저는 개발팀 전체에 책임이 있다.","exp":"be responsible for(~에 책임이 있는). responsible to는 '상관에게 보고할 의무가 있는'이라는 별도 의미."},{"s":"She is perfectly capable ____ handling several projects at once.","opts":["of","for","to","in"],"ans":0,"ka":"그녀는 여러 프로젝트를 동시에 처리할 능력이 충분하다.","exp":"be capable of V-ing(~할 수 있는). for·to·in은 이 형용사와 결합하지 않는다."},{"s":"The soil in this area is almost completely devoid ____ nutrients.","opts":["of","from","with","in"],"ans":0,"ka":"이 지역의 토양은 영양분이 거의 완전히 결여되어 있다.","exp":"be devoid of(~이 없는). from·with·in은 이 형용사와 짝을 이루지 않는다."},{"s":"Her previous experience is directly relevant ____ the position we are filling.","opts":["to","for","with","on"],"ans":0,"ka":"그녀의 이전 경력은 우리가 채우려는 자리에 직접 관련이 있다.","exp":"be relevant to(~와 관련된). for·with·on은 이 형용사와 결합하지 않는다."},{"s":"Children raised in cities are far less exposed ____ nature than rural children.","opts":["to","for","with","at"],"ans":0,"ka":"도시에서 자란 아이들은 시골 아이들보다 자연에 훨씬 덜 노출된다.","exp":"be exposed to(~에 노출된). for·with·at은 이 형용사와 짝을 이루지 않는다."},{"s":"His explanation was entirely consistent ____ the physical evidence.","opts":["with","to","for","on"],"ans":0,"ka":"그의 설명은 물리적 증거와 완전히 일치했다.","exp":"be consistent with(~와 일치하는). to·for·on은 이 형용사와 결합하지 않는다."},{"s":"New employees should become well acquainted ____ the safety procedures.","opts":["with","to","of","for"],"ans":0,"ka":"신입 직원은 안전 절차를 잘 알아 두어야 한다.","exp":"be acquainted with(~을 잘 아는). to·of·for는 이 형용사와 짝을 이루지 않는다."},{"s":"This narrow street is very familiar ____ me; I grew up here.","opts":["to","with","for","of"],"ans":0,"ka":"이 좁은 길은 나에게 매우 익숙하다. 여기서 자랐으니까.","exp":"be familiar to + 사람(~에게 익숙한). be familiar with는 반대로 '사람이 ~을 잘 아는'이라 주어가 사람이어야 한다."},{"s":"The village economy is heavily dependent ____ seasonal rainfall.","opts":["on","to","of","for"],"ans":0,"ka":"그 마을의 경제는 계절 강우량에 크게 의존한다.","exp":"be dependent on(~에 의존하는). to·of·for는 이 형용사와 결합하지 않는다."},{"s":"He was so intent ____ finishing the project that he skipped lunch again.","opts":["on","to","of","at"],"ans":0,"ka":"그는 프로젝트를 끝내는 데 너무 몰두한 나머지 또 점심을 거렀다.","exp":"be intent on(~에 몰두한). to·of·at은 이 형용사와 짝을 이루지 않는다."},{"s":"The book offers valuable insight ____ how children acquire language.","opts":["into","to","for","of"],"ans":0,"ka":"그 책은 아이들이 언어를 습득하는 방식에 대한 귀중한 통찰을 준다.","exp":"insight into(~에 대한 통찰). to·for·of는 이 명사와 결합하지 않는다."},{"s":"Every student has free access ____ the online journal archive.","opts":["to","for","of","on"],"ans":0,"ka":"모든 학생은 온라인 학술지 아카이브에 무료로 접근할 수 있다.","exp":"access to(~에 대한 접근). for·of·on은 이 명사와 짝을 이루지 않는다."},{"s":"There is no simple solution ____ this long-standing problem.","opts":["to","for","of","on"],"ans":0,"ka":"이 오래된 문제에는 간단한 해결책이 없다.","exp":"solution to(~에 대한 해결책). answer to도 같은 to를 쓴다. for·of·on은 이 명사와 결합하지 않는다."},{"s":"The committee raised a strong objection ____ the proposed budget cut.","opts":["to","for","of","on"],"ans":0,"ka":"위원회는 제안된 예산 삭감에 강하게 반대했다.","exp":"objection to(~에 대한 반대). 동사 object to와 같은 짝이다. for·of·on은 불가."},{"s":"There is a clear discrepancy ____ the two financial reports.","opts":["between","of","with","from"],"ans":0,"ka":"두 재무 보고서 사이에는 분명한 불일치가 있다.","exp":"discrepancy between A and B(~ 사이의 불일치). of·with·from은 이 명사와 짝을 이루지 않는다."},{"s":"She accepted the prize ____ behalf of her entire department.","opts":["on","in","at","by"],"ans":0,"ka":"그녀는 자기 부서 전체를 대신해 상을 받았다.","exp":"on behalf of(~을 대신하여). in behalf of는 잘못된 변형이고 at·by는 이 관용구에 오지 않는다."},{"s":"____ terms of cost, the second option is clearly the better one.","opts":["In","On","At","By"],"ans":0,"ka":"비용 면에서 두 번째 선택지가 분명히 더 낫다.","exp":"in terms of(~의 관점에서). on·at·by는 이 관용구와 결합하지 않는다."},{"s":"The sample was delivered to the lab ____ means of a small drone.","opts":["by","in","with","at"],"ans":0,"ka":"그 시료는 소형 드론을 통해 실험실로 배달되었다.","exp":"by means of(~을 통해). in·with·at은 이 관용구에 오지 않는다."},{"s":"____ light of the recent data, the team revised its original conclusion.","opts":["In","On","At","By"],"ans":0,"ka":"최근 자료를 고려하여 팀은 원래 결론을 수정했다.","exp":"in light of(~을 고려하여). on·at·by는 이 관용구와 결합하지 않는다."},{"s":"____ of his age, he remains remarkably flexible and strong.","opts":["Regardless","Despite","Because","Although"],"ans":0,"ka":"나이와 관계없이 그는 놀랄 만큼 유연하고 힘이 세다.","exp":"regardless of(~과 관계없이)가 필요하다. Despite는 of 없이 명사를 받고, Because·Although는 절이 필요하다."},{"s":"The firm cut production costs ____ the expense of product quality.","opts":["at","in","on","by"],"ans":0,"ka":"그 회사는 제품 품질을 희생하면서 생산 비용을 줄였다.","exp":"at the expense of(~을 희생하여). in·on·by는 이 관용구에 오지 않는다."},{"s":"Most members voted ____ favor of the proposed amendment.","opts":["in","on","at","with"],"ans":0,"ka":"대부분의 회원이 제안된 수정안에 찬성표를 던졌다.","exp":"in favor of(~에 찬성하여). on·at·with는 이 관용구와 결합하지 않는다."},{"s":"After weeks without rain, the crops are ____ the verge of failure.","opts":["on","at","in","by"],"ans":0,"ka":"몇 주째 비가 오지 않아 농작물은 실패 직전이다.","exp":"on the verge of(~하기 직전인). at·in·by는 이 관용구에 오지 않는다."},{"s":"All contractors must act ____ compliance with local environmental law.","opts":["in","on","at","with"],"ans":0,"ka":"모든 도급업체는 지역 환경법을 준수하여 행동해야 한다.","exp":"in compliance with(~을 준수하여). on·at·with는 이 관용구와 결합하지 않는다."},{"s":"He was exempted ____ military service because of a chronic illness.","opts":["from","of","to","for"],"ans":0,"ka":"그는 만성 질환 때문에 병역을 면제받았다.","exp":"be exempted from(~을 면제받다). of·to·for는 이 동사와 짝을 이루지 않는다."}];
+var PREP_PAIRS = [{"w":"comply with","ko":"~을 준수하다","t":"동사","n":"conform to / adhere to와 구별 — comply는 with"},{"w":"conform to","ko":"~에 따르다 · 일치하다","t":"동사"},{"w":"adhere to","ko":"~을 고수하다","t":"동사"},{"w":"refrain from","ko":"~을 삼가다","t":"동사","n":"뒤에 동명사 (refrain from V-ing)"},{"w":"abstain from","ko":"~을 자제하다 · 기권하다","t":"동사"},{"w":"prohibit A from B","ko":"A가 B하는 것을 금하다","t":"동사","n":"수동: be prohibited from V-ing"},{"w":"prevent A from B","ko":"A가 B하지 못하게 하다","t":"동사"},{"w":"deter A from B","ko":"A가 B하지 못하게 하다","t":"동사"},{"w":"attribute A to B","ko":"A를 B의 탓으로 돌리다","t":"동사","n":"수동: be attributed to B"},{"w":"contribute to","ko":"~에 기여하다","t":"동사","n":"to는 전치사 → contribute to V-ing"},{"w":"deprive A of B","ko":"A에게서 B를 빼앗다","t":"동사"},{"w":"rob A of B","ko":"A에게서 B를 강탈하다","t":"동사"},{"w":"accuse A of B","ko":"A를 B로 고발하다","t":"동사"},{"w":"suspect A of B","ko":"A를 B로 의심하다","t":"동사"},{"w":"convince A of B","ko":"A에게 B를 확신시키다","t":"동사"},{"w":"remind A of B","ko":"A에게 B를 상기시키다","t":"동사"},{"w":"inform A of B","ko":"A에게 B를 알리다","t":"동사"},{"w":"coincide with","ko":"~와 동시에 일어나다 · 일치하다","t":"동사"},{"w":"compensate for","ko":"~을 보상하다","t":"동사","n":"compensate A for B(A에게 B를 보상하다) · compensate for B(B를 보상하다)"},{"w":"account for","ko":"~을 설명하다 · 차지하다","t":"동사"},{"w":"stem from","ko":"~에서 비롯되다","t":"동사"},{"w":"result from","ko":"~에서 비롯되다","t":"동사","n":"result in은 '~을 초래하다' — 방향이 반대"},{"w":"result in","ko":"~을 초래하다","t":"동사"},{"w":"derive from","ko":"~에서 유래하다","t":"동사"},{"w":"dispense with","ko":"~을 없애다 · 생략하다","t":"동사"},{"w":"part with","ko":"~을 (아쉽지만) 처분하다","t":"동사"},{"w":"resort to","ko":"~에 의존하다 · 호소하다","t":"동사","n":"to는 전치사 → resort to V-ing"},{"w":"yield to","ko":"~에 굴복하다 · 양보하다","t":"동사"},{"w":"tamper with","ko":"~을 함부로 건드리다","t":"동사"},{"w":"subscribe to","ko":"~을 구독하다 · 동의하다","t":"동사"},{"w":"object to","ko":"~에 반대하다","t":"동사","n":"to는 전치사 → object to V-ing"},{"w":"consent to","ko":"~에 동의하다","t":"동사"},{"w":"amount to","ko":"~에 이르다 · 상당하다","t":"동사"},{"w":"apologize to A for B","ko":"A에게 B를 사과하다","t":"동사","n":"사람은 to, 사건은 for"},{"w":"blame A for B","ko":"A를 B로 비난하다","t":"동사","n":"blame B on A로도 가능"},{"w":"substitute A for B","ko":"A를 B 대신 쓰다","t":"동사"},{"w":"replace A with B","ko":"A를 B로 대체하다","t":"동사"},{"w":"cope with","ko":"~에 대처하다","t":"동사"},{"w":"interfere with","ko":"~을 방해하다","t":"동사"},{"w":"distinguish A from B","ko":"A를 B와 구별하다","t":"동사"},{"w":"recover from","ko":"~에서 회복하다","t":"동사"},{"w":"suffer from","ko":"~로 고통받다","t":"동사"},{"w":"insist on","ko":"~을 주장하다","t":"동사"},{"w":"rely on","ko":"~에 의존하다","t":"동사"},{"w":"count on","ko":"~을 믿다 · 기대다","t":"동사"},{"w":"embark on","ko":"~을 시작하다","t":"동사"},{"w":"impose A on B","ko":"A를 B에게 부과하다","t":"동사"},{"w":"focus on","ko":"~에 집중하다","t":"동사"},{"w":"engage in","ko":"~에 참여하다 · 종사하다","t":"동사"},{"w":"participate in","ko":"~에 참여하다","t":"동사"},{"w":"invest in","ko":"~에 투자하다","t":"동사"},{"w":"specialize in","ko":"~을 전공하다","t":"동사"},{"w":"consist of","ko":"~로 구성되다","t":"동사","n":"수동태 불가 — is consisted of는 오답"},{"w":"approve of","ko":"~에 찬성하다","t":"동사","n":"approve 단독(타동사)은 ~을 승인하다"},{"w":"dispose of","ko":"~을 처분하다","t":"동사"},{"w":"take advantage of","ko":"~을 이용하다","t":"동사"},{"w":"look forward to","ko":"~을 기대하다","t":"동사","n":"to는 전치사 → look forward to V-ing"},{"w":"adapt to","ko":"~에 적응하다","t":"동사","n":"adapt A to B(맞추다)도 같은 to"},{"w":"adjust to","ko":"~에 적응하다","t":"동사"},{"w":"appeal to","ko":"~에 호소하다 · 마음에 들다","t":"동사"},{"w":"refer to","ko":"~을 언급하다 · 참조하다","t":"동사"},{"w":"be prone to","ko":"~하기 쉬운","t":"형용사","n":"prone to V-ing/명사뿐 아니라 prone to V(to부정사, ~하기 쉬운)도 표준"},{"w":"be susceptible to","ko":"~에 취약한","t":"형용사"},{"w":"be subject to","ko":"~의 대상이 되는","t":"형용사"},{"w":"be liable to","ko":"~하기 쉬운","t":"형용사","n":"be liable for(~에 법적 책임이 있는)와 구별"},{"w":"be indifferent to","ko":"~에 무관심한","t":"형용사"},{"w":"be immune to","ko":"~에 면역인","t":"형용사"},{"w":"be oblivious to","ko":"~을 의식하지 못하는","t":"형용사"},{"w":"be compatible with","ko":"~와 양립하는","t":"형용사"},{"w":"be consistent with","ko":"~와 일치하는","t":"형용사"},{"w":"be acquainted with","ko":"~을 잘 아는","t":"형용사"},{"w":"be familiar with","ko":"~에 익숙한(주어가 사람)","t":"형용사","n":"be familiar to는 '사람에게 익숙한' — 방향이 반대"},{"w":"be eligible for","ko":"~의 자격이 있는","t":"형용사"},{"w":"be responsible for","ko":"~에 책임이 있는","t":"형용사"},{"w":"be capable of","ko":"~할 수 있는","t":"형용사"},{"w":"be aware of","ko":"~을 인식하는","t":"형용사"},{"w":"be devoid of","ko":"~이 없는","t":"형용사"},{"w":"be short of","ko":"~이 부족한","t":"형용사"},{"w":"be superior to","ko":"~보다 우수한","t":"형용사","n":"than이 아니라 to"},{"w":"be relevant to","ko":"~와 관련된","t":"형용사"},{"w":"be exposed to","ko":"~에 노출된","t":"형용사"},{"w":"be dependent on","ko":"~에 의존하는","t":"형용사"},{"w":"be intent on","ko":"~에 몰두한","t":"형용사"},{"w":"insight into","ko":"~에 대한 통찰","t":"명사"},{"w":"access to","ko":"~에 대한 접근","t":"명사"},{"w":"approach to","ko":"~에 대한 접근법","t":"명사","n":"동사 approach는 전치사 없이 목적어를 취함"},{"w":"solution to","ko":"~에 대한 해결책","t":"명사","n":"answer to도 같은 to"},{"w":"tendency to","ko":"~하는 경향","t":"명사"},{"w":"objection to","ko":"~에 대한 반대","t":"명사"},{"w":"correlation with","ko":"~와의 상관관계","t":"명사"},{"w":"discrepancy between","ko":"~ 사이의 불일치","t":"명사"},{"w":"substitute for","ko":"~의 대체물","t":"명사"},{"w":"preference for","ko":"~에 대한 선호","t":"명사"},{"w":"impact on","ko":"~에 대한 영향","t":"명사"},{"w":"demand for","ko":"~에 대한 수요","t":"명사"},{"w":"on behalf of","ko":"~을 대신하여","t":"구"},{"w":"in terms of","ko":"~의 관점에서","t":"구"},{"w":"by means of","ko":"~을 통해","t":"구"},{"w":"in light of","ko":"~을 고려하여","t":"구"},{"w":"regardless of","ko":"~과 관계없이","t":"구"},{"w":"at the expense of","ko":"~을 희생하여","t":"구"},{"w":"in favor of","ko":"~에 찬성하여","t":"구"},{"w":"with respect to","ko":"~에 관하여","t":"구"},{"w":"on the verge of","ko":"~하기 직전인","t":"구"},{"w":"in compliance with","ko":"~을 준수하여","t":"구"}];
+var PREP_QUIZ = [{"s":"All employees must comply ____ the new safety regulations by next Monday.","opts":["with","to","for","of"],"ans":0,"ka":"모든 직원은 다음 주 월요일까지 새 안전 규정을 준수해야 한다.","exp":"comply with(~을 준수하다). to는 conform·adhere·yield, for는 compensate·account, of는 deprive·accuse 계열이 쓴다."},{"s":"Please refrain ____ using your mobile phone during the examination.","opts":["from","to","of","against"],"ans":0,"ka":"시험 중에는 휴대전화 사용을 삼가 주세요.","exp":"refrain from V-ing(~을 삼가다). to는 object·resort, of는 approve·accuse, against는 protest 계열과 결합한다."},{"s":"The flight delay was attributed ____ the heavy snowfall overnight.","opts":["to","for","with","of"],"ans":0,"ka":"항공편 지연은 밤사이 폭설 탓으로 돌려졌다.","exp":"attribute A to B(A를 B의 탓으로). for는 blame·compensate, with는 comply·coincide, of는 deprive 계열."},{"s":"The new law will deprive many temporary workers ____ their overtime pay.","opts":["of","from","to","with"],"ans":0,"ka":"새 법은 많은 임시직 노동자에게서 초과근무 수당을 빼앗을 것이다.","exp":"deprive A of B(A에게서 B를 빼앗다). from은 prevent·prohibit 계열, to는 attribute, with는 comply 계열."},{"s":"Her arrival in Seoul coincided ____ the start of the monsoon season.","opts":["with","to","for","in"],"ans":0,"ka":"그녀의 서울 도착은 장마 시작과 동시에 일어났다.","exp":"coincide with(~와 동시에 일어나다). to·for·in은 이 동사와 짝을 이루지 않는다."},{"s":"Young children are especially prone ____ imitate the behavior they observe.","opts":["to","for","of","at"],"ans":0,"ka":"어린아이들은 특히 관찰한 행동을 따라 하기 쉽다.","exp":"be prone to(~하기 쉬운). for는 eligible·responsible, of는 capable·aware, at은 good·surprised 계열."},{"s":"The construction firm agreed to compensate the residents ____ the noise.","opts":["for","to","with","of"],"ans":0,"ka":"그 건설사는 소음에 대해 주민들에게 보상하기로 했다.","exp":"compensate (A) for B(~에 대해 보상하다). to는 apologize·attribute, with는 comply, of는 deprive 계열."},{"s":"Most of his difficulties in writing stem ____ a lack of confidence.","opts":["from","of","to","out"],"ans":0,"ka":"그의 글쓰기 어려움은 대부분 자신감 부족에서 비롯된다.","exp":"stem from(~에서 비롯되다). of·to·out은 이 동사와 결합하지 않는다(out of는 별도 표현)."},{"s":"He made a firm promise to abstain ____ alcohol for a full year.","opts":["from","of","to","with"],"ans":0,"ka":"그는 꼬박 1년 동안 술을 자제하겠다고 굳게 약속했다.","exp":"abstain from(~을 자제하다·기권하다). of는 accuse·deprive, to는 object·resort, with는 comply 계열."},{"s":"Every product we ship must conform ____ the international safety standards.","opts":["to","for","of","on"],"ans":0,"ka":"우리가 출하하는 모든 제품은 국제 안전 기준을 따라야 한다.","exp":"conform to(~에 따르다). for·of·on은 이 동사와 짝을 이루지 않는다."},{"s":"Modern offices can dispense ____ paper almost entirely.","opts":["with","of","from","to"],"ans":0,"ka":"현대 사무실은 종이를 거의 완전히 없앨 수 있다.","exp":"dispense with(~을 없애다·생략하다). of는 dispose, from은 refrain, to는 resort 계열과 헷갈리지 말 것."},{"s":"When negotiations failed, the union resorted ____ legal action.","opts":["to","for","on","into"],"ans":0,"ka":"협상이 결렬되자 노조는 법적 조치에 의존했다.","exp":"resort to(~에 의존하다). for·on·into는 이 동사와 결합하지 않는다."},{"s":"The manager refused to yield ____ the union's unrealistic demands.","opts":["to","on","from","at"],"ans":0,"ka":"그 관리자는 노조의 비현실적인 요구에 굴복하기를 거부했다.","exp":"yield to(~에 굴복하다). on·from·at은 이 동사와 짝을 이루지 않는다."},{"s":"Someone had clearly tampered ____ the lock on the back door.","opts":["with","on","to","at"],"ans":0,"ka":"누군가 뒷문 잠금장치를 분명히 함부로 건드린 흔적이 있었다.","exp":"tamper with(~을 함부로 건드리다). on·to·at은 이 동사와 결합하지 않는다."},{"s":"I do not subscribe ____ the view that talent is purely inherited.","opts":["to","for","in","on"],"ans":0,"ka":"나는 재능이 순전히 유전된다는 견해에 동의하지 않는다.","exp":"subscribe to(~에 동의하다·구독하다). for·in·on은 이 동사와 짝을 이루지 않는다."},{"s":"He remained curiously indifferent ____ the criticism around him.","opts":["to","for","of","with"],"ans":0,"ka":"그는 주변의 비판에 이상하리만치 무관심했다.","exp":"be indifferent to(~에 무관심한). for는 eligible·responsible, of는 aware·capable, with는 compatible 계열."},{"s":"This software is not compatible ____ the older operating systems.","opts":["with","to","for","on"],"ans":0,"ka":"이 소프트웨어는 구형 운영체제와 호환되지 않는다.","exp":"be compatible with(~와 양립하는). to·for·on은 이 형용사와 결합하지 않는다."},{"s":"A single vaccination does not make you immune ____ every strain of the virus.","opts":["to","with","of","for"],"ans":0,"ka":"백신 한 번으로 모든 바이러스 변이에 면역이 되는 것은 아니다.","exp":"be immune to(~에 면역인). with·of·for는 이 형용사와 짝을 이루지 않는다."},{"s":"The driver seemed completely oblivious ____ the warning signs along the road.","opts":["to","for","with","at"],"ans":0,"ka":"그 운전자는 도로변 경고 표지를 전혀 의식하지 못하는 듯했다.","exp":"be oblivious to(~을 의식하지 못하는). for·with·at은 이 형용사와 결합하지 않는다."},{"s":"The regulation prohibits companies ____ dumping industrial waste into the river.","opts":["from","to","of","against"],"ans":0,"ka":"그 규정은 기업이 산업 폐기물을 강에 버리는 것을 금한다.","exp":"prohibit A from V-ing. to는 prohibit와 결합하지 않고, of는 deprive, against는 protest 계열."},{"s":"Nothing could deter him ____ pursuing a career in medicine.","opts":["from","to","of","for"],"ans":0,"ka":"그가 의학 분야의 진로를 추구하는 것을 막을 수 있는 것은 없었다.","exp":"deter A from V-ing(~하지 못하게 하다). to·of·for는 이 동사와 결합하지 않는다."},{"s":"The junior researcher accused her colleague ____ stealing the idea.","opts":["of","for","with","from"],"ans":0,"ka":"그 신입 연구원은 동료가 아이디어를 훔쳤다고 고발했다.","exp":"accuse A of B(A를 B로 고발하다). for는 blame, with는 charge, from은 prevent 계열과 헷갈리지 말 것."},{"s":"The new evidence finally convinced the jury ____ his innocence.","opts":["of","about","to","for"],"ans":0,"ka":"새 증거가 마침내 배심원들에게 그의 무죄를 확신시켰다.","exp":"convince A of B(A에게 B를 확신시키다). about·to·for는 이 동사와 짝을 이루지 않는다."},{"s":"This old photograph always reminds me ____ my grandmother's kitchen.","opts":["of","to","about","for"],"ans":0,"ka":"이 오래된 사진은 늘 할머니의 부엌을 떠올리게 한다.","exp":"remind A of B(A에게 B를 상기시키다). to는 remind A to V(할 일을 일깨우다) 형태로만 쓴다."},{"s":"The police suspect the accountant ____ involvement in the fraud.","opts":["of","for","with","on"],"ans":0,"ka":"경찰은 그 회계사가 사기 사건에 연루된 것으로 의심한다.","exp":"suspect A of B(A를 B로 의심하다). for·with·on은 이 동사와 결합하지 않는다."},{"s":"The auditor could not account ____ the missing funds.","opts":["for","of","to","with"],"ans":0,"ka":"감사관은 사라진 자금을 설명하지 못했다.","exp":"account for(~을 설명하다). of·to·with는 이 동사와 짝을 이루지 않는다."},{"s":"The defective wiring resulted ____ a fire that destroyed the entire warehouse.","opts":["in","from","of","to"],"ans":0,"ka":"불량 배선이 창고 전체를 태운 화재를 초래했다.","exp":"result in(~을 초래하다). result from은 반대로 '~에서 비롯되다'라 원인과 결과의 자리가 바뀐다."},{"s":"The sudden drop in sales resulted ____ a change in consumer habits.","opts":["from","in","of","to"],"ans":0,"ka":"매출의 급감은 소비 습관의 변화에서 비롯되었다.","exp":"result from(~에서 비롯되다). 결과가 주어이고 원인이 뒤에 오는 구조라 in이 아니라 from."},{"s":"His success as a translator derives largely ____ years of reading abroad.","opts":["from","of","to","by"],"ans":0,"ka":"번역가로서의 그의 성공은 여러 해의 해외 독서에서 크게 비롯된다.","exp":"derive from(~에서 유래하다). of·to·by는 이 동사와 결합하지 않는다."},{"s":"Let us focus ____ the issues we can actually control.","opts":["on","to","at","for"],"ans":0,"ka":"우리가 실제로 통제할 수 있는 문제에 집중하자.","exp":"focus on(~에 집중하다). to·at·for는 이 동사와 짝을 이루지 않는다."},{"s":"She specializes ____ corporate law and cross-border contracts.","opts":["in","on","at","for"],"ans":0,"ka":"그녀는 기업법과 국경 간 계약을 전공한다.","exp":"specialize in(~을 전공하다). on·at·for는 이 동사와 결합하지 않는다."},{"s":"The selection committee consists ____ five professors and two industry experts.","opts":["of","in","with","from"],"ans":0,"ka":"선발 위원회는 교수 다섯 명과 업계 전문가 두 명으로 구성된다.","exp":"consist of(~로 구성되다). 수동태(is consisted of)로 쓰면 안 되고 in·with·from도 불가."},{"s":"The board finally approved ____ the merger after a long debate.","opts":["of","to","with","at"],"ans":0,"ka":"이사회는 긴 논의 끝에 마침내 합병에 찬성했다.","exp":"approve of(~에 찬성하다; approve 단독 타동사는 ~을 승인하다). to·with·at은 이 동사와 짝을 이루지 않는다."},{"s":"The company properly disposed ____ its old electronic equipment.","opts":["of","with","off","from"],"ans":0,"ka":"회사는 오래된 전자 장비를 적절히 처분했다.","exp":"dispose of(~을 처분하다). with는 dispense, off·from은 이 동사와 결합하지 않는다."},{"s":"She took full advantage ____ her opponent's momentary hesitation.","opts":["of","for","on","to"],"ans":0,"ka":"그녀는 상대의 순간적인 망설임을 충분히 이용했다.","exp":"take advantage of(~을 이용하다). for·on·to는 이 관용구에 오지 않는다."},{"s":"We are looking forward ____ meeting you at the conference next month.","opts":["to","for","at","on"],"ans":0,"ka":"다음 달 학회에서 뵙기를 기대하겠습니다.","exp":"look forward to에서 to는 전치사라 뒤에 동명사가 온다. for·at·on은 이 표현과 결합하지 않는다."},{"s":"It took him almost a year to adapt ____ the harsh northern climate.","opts":["to","for","with","on"],"ans":0,"ka":"그가 혹독한 북부 기후에 적응하는 데 거의 1년이 걸렸다.","exp":"adapt to(~에 적응하다). for·with·on은 이 동사와 짝을 이루지 않는다."},{"s":"The lawyer appealed ____ the court to reconsider the sentence.","opts":["to","for","on","at"],"ans":0,"ka":"변호사는 법원에 형량 재심을 호소했다.","exp":"appeal to(~에 호소하다). for·on·at은 이 동사와 결합하지 않는다."},{"s":"The report refers ____ the incident only once, in a footnote.","opts":["to","for","on","about"],"ans":0,"ka":"그 보고서는 그 사건을 각주에서 한 번만 언급한다.","exp":"refer to(~을 언급하다). for·on·about은 이 동사와 짝을 이루지 않는다."},{"s":"The coastal region is highly susceptible ____ drought in early spring.","opts":["to","for","of","at"],"ans":0,"ka":"그 해안 지역은 이른 봄 가뭄에 매우 취약하다.","exp":"be susceptible to(~에 취약한). for·of·at은 이 형용사와 결합하지 않는다."},{"s":"All prices are subject ____ change without prior notice.","opts":["to","for","of","on"],"ans":0,"ka":"모든 가격은 사전 통지 없이 변경될 수 있다.","exp":"be subject to(~의 대상이 되는). for·of·on은 이 형용사와 짝을 이루지 않는다."},{"s":"Only students with a GPA above 3.5 are eligible ____ the scholarship.","opts":["for","to","of","at"],"ans":0,"ka":"평점 3.5를 넘는 학생만 장학금을 받을 자격이 있다.","exp":"be eligible for(~의 자격이 있는). to는 eligible to V(할 자격이 있는) 형태로만 쓴다."},{"s":"The project manager is responsible ____ the entire development team.","opts":["for","with","of","on"],"ans":0,"ka":"그 프로젝트 매니저는 개발팀 전체에 책임이 있다.","exp":"be responsible for(~에 책임이 있는). responsible to는 '상관에게 보고할 의무가 있는'이라는 별도 의미."},{"s":"She is perfectly capable ____ handling several projects at once.","opts":["of","for","to","in"],"ans":0,"ka":"그녀는 여러 프로젝트를 동시에 처리할 능력이 충분하다.","exp":"be capable of V-ing(~할 수 있는). for·to·in은 이 형용사와 결합하지 않는다."},{"s":"The soil in this area is almost completely devoid ____ nutrients.","opts":["of","from","with","in"],"ans":0,"ka":"이 지역의 토양은 영양분이 거의 완전히 결여되어 있다.","exp":"be devoid of(~이 없는). from·with·in은 이 형용사와 짝을 이루지 않는다."},{"s":"Her previous experience is directly relevant ____ the position we are filling.","opts":["to","for","with","on"],"ans":0,"ka":"그녀의 이전 경력은 우리가 채우려는 자리에 직접 관련이 있다.","exp":"be relevant to(~와 관련된). for·with·on은 이 형용사와 결합하지 않는다."},{"s":"Children raised in cities are far less exposed ____ nature than rural children.","opts":["to","for","with","at"],"ans":0,"ka":"도시에서 자란 아이들은 시골 아이들보다 자연에 훨씬 덜 노출된다.","exp":"be exposed to(~에 노출된). for·with·at은 이 형용사와 짝을 이루지 않는다."},{"s":"His explanation was entirely consistent ____ the physical evidence.","opts":["with","to","for","on"],"ans":0,"ka":"그의 설명은 물리적 증거와 완전히 일치했다.","exp":"be consistent with(~와 일치하는). to·for·on은 이 형용사와 결합하지 않는다."},{"s":"New employees should become well acquainted ____ the safety procedures.","opts":["with","to","of","for"],"ans":0,"ka":"신입 직원은 안전 절차를 잘 알아 두어야 한다.","exp":"be acquainted with(~을 잘 아는). to·of·for는 이 형용사와 짝을 이루지 않는다."},{"s":"This narrow street is very familiar ____ me; I grew up here.","opts":["to","with","for","of"],"ans":0,"ka":"이 좁은 길은 나에게 매우 익숙하다. 여기서 자랐으니까.","exp":"be familiar to + 사람(~에게 익숙한). be familiar with는 반대로 '사람이 ~을 잘 아는'이라 주어가 사람이어야 한다."},{"s":"The village economy is heavily dependent ____ seasonal rainfall.","opts":["on","to","of","for"],"ans":0,"ka":"그 마을의 경제는 계절 강우량에 크게 의존한다.","exp":"be dependent on(~에 의존하는). to·of·for는 이 형용사와 결합하지 않는다."},{"s":"He was so intent ____ finishing the project that he skipped lunch again.","opts":["on","to","of","at"],"ans":0,"ka":"그는 프로젝트를 끝내는 데 너무 몰두한 나머지 또 점심을 거렀다.","exp":"be intent on(~에 몰두한). to·of·at은 이 형용사와 짝을 이루지 않는다."},{"s":"The book offers valuable insight ____ how children acquire language.","opts":["into","to","for","of"],"ans":0,"ka":"그 책은 아이들이 언어를 습득하는 방식에 대한 귀중한 통찰을 준다.","exp":"insight into(~에 대한 통찰). to·for·of는 이 명사와 결합하지 않는다."},{"s":"Every student has free access ____ the online journal archive.","opts":["to","for","of","on"],"ans":0,"ka":"모든 학생은 온라인 학술지 아카이브에 무료로 접근할 수 있다.","exp":"access to(~에 대한 접근). for·of·on은 이 명사와 짝을 이루지 않는다."},{"s":"There is no simple solution ____ this long-standing problem.","opts":["to","for","of","on"],"ans":0,"ka":"이 오래된 문제에는 간단한 해결책이 없다.","exp":"solution to(~에 대한 해결책). answer to도 같은 to를 쓴다. for·of·on은 이 명사와 결합하지 않는다."},{"s":"The committee raised a strong objection ____ the proposed budget cut.","opts":["to","for","of","on"],"ans":0,"ka":"위원회는 제안된 예산 삭감에 강하게 반대했다.","exp":"objection to(~에 대한 반대). 동사 object to와 같은 짝이다. for·of·on은 불가."},{"s":"There is a clear discrepancy ____ the two financial reports.","opts":["between","of","with","from"],"ans":0,"ka":"두 재무 보고서 사이에는 분명한 불일치가 있다.","exp":"discrepancy between A and B(~ 사이의 불일치). of·with·from은 이 명사와 짝을 이루지 않는다."},{"s":"She accepted the prize ____ behalf of her entire department.","opts":["on","in","at","by"],"ans":0,"ka":"그녀는 자기 부서 전체를 대신해 상을 받았다.","exp":"on behalf of(~을 대신하여). in behalf of는 '~의 이익을 위해'라는 별개 표현이라 이 문장에는 맞지 않고, at·by는 이 관용구에 오지 않는다."},{"s":"____ terms of cost, the second option is clearly the better one.","opts":["In","On","At","By"],"ans":0,"ka":"비용 면에서 두 번째 선택지가 분명히 더 낫다.","exp":"in terms of(~의 관점에서). on·at·by는 이 관용구와 결합하지 않는다."},{"s":"The sample was delivered to the lab ____ means of a small drone.","opts":["by","in","with","at"],"ans":0,"ka":"그 시료는 소형 드론을 통해 실험실로 배달되었다.","exp":"by means of(~을 통해). in·with·at은 이 관용구에 오지 않는다."},{"s":"____ light of the recent data, the team revised its original conclusion.","opts":["In","On","At","By"],"ans":0,"ka":"최근 자료를 고려하여 팀은 원래 결론을 수정했다.","exp":"in light of(~을 고려하여). on·at·by는 이 관용구와 결합하지 않는다."},{"s":"____ of his age, he remains remarkably flexible and strong.","opts":["Regardless","Despite","Because","Although"],"ans":0,"ka":"나이와 관계없이 그는 놀랄 만큼 유연하고 힘이 세다.","exp":"regardless of(~과 관계없이)가 필요하다. Despite는 of 없이 명사를 받고, Because·Although는 절이 필요하다."},{"s":"The firm cut production costs ____ the expense of product quality.","opts":["at","in","on","by"],"ans":0,"ka":"그 회사는 제품 품질을 희생하면서 생산 비용을 줄였다.","exp":"at the expense of(~을 희생하여). in·on·by는 이 관용구에 오지 않는다."},{"s":"Most members voted ____ favor of the proposed amendment.","opts":["in","on","at","with"],"ans":0,"ka":"대부분의 회원이 제안된 수정안에 찬성표를 던졌다.","exp":"in favor of(~에 찬성하여). on·at·with는 이 관용구와 결합하지 않는다."},{"s":"After weeks without rain, the crops are ____ the verge of failure.","opts":["on","at","in","by"],"ans":0,"ka":"몇 주째 비가 오지 않아 농작물은 실패 직전이다.","exp":"on the verge of(~하기 직전인). at·in·by는 이 관용구에 오지 않는다."},{"s":"All contractors must act ____ compliance with local environmental law.","opts":["in","on","at","with"],"ans":0,"ka":"모든 도급업체는 지역 환경법을 준수하여 행동해야 한다.","exp":"in compliance with(~을 준수하여). on·at·with는 이 관용구와 결합하지 않는다."},{"s":"He was exempted ____ military service because of a chronic illness.","opts":["from","of","to","for"],"ans":0,"ka":"그는 만성 질환 때문에 병역을 면제받았다.","exp":"be exempted from(~을 면제받다). of·to·for는 이 동사와 짝을 이루지 않는다."}];
 
 
 /* ---------- ✏️ 문법 애플펜슬 · 손글씨 필기 엔진 ---------- */
@@ -10055,6 +10290,7 @@ function grRedrawCanvas() {
     cv.style.height = h + 'px';
   }
   var ctx = cv.getContext('2d');
+  if (!ctx) return;   /* 캔버스를 못 쓰는 환경에서는 필기만 건너뛰어요 */
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
   var list = grGetStrokes();
@@ -10151,6 +10387,25 @@ window.grPenClear = function () {
   grRedrawCanvas();
 };
 
+/* 문법·전치사 퀴즈 보기 셔플 — 데이터는 정답이 1번에 몰려 있어 그대로 내면
+ * 1번만 눌러도 만점이었어요. 문항마다 보기 순서를 섞고(2지선다 포함),
+ * 같은 문항을 다시 그릴 때(펜 색 변경 등)는 순서를 유지해요. */
+function grOptOrder(item, slot) {
+  if (GR_STATE[slot + 'Item'] !== item || !GR_STATE[slot + 'Opts']) {
+    GR_STATE[slot + 'Item'] = item;
+    GR_STATE[slot + 'Opts'] = shuffle(item.opts.map(function (_, i) { return i; }));
+  }
+  return GR_STATE[slot + 'Opts'];
+}
+/* 해설 속 ②③④는 원래 보기 번호라, 섞인 화면 번호로 바꿔 보여 줘요 */
+function grExpRemap(exp, order) {
+  var circled = ['①', '②', '③', '④', '⑤'];
+  return String(exp || '').replace(/[①②③④⑤]/g, function (ch) {
+    var orig = circled.indexOf(ch);
+    var pos = order.indexOf(orig);
+    return pos === -1 ? ch : circled[pos];
+  });
+}
 window.renderGrammar = function () {
   UI.screen = 'grammar';
   UI.answered = false;
@@ -10226,8 +10481,8 @@ window.renderGrammar = function () {
       html += '<span class="dday" style="display:inline-block;margin-bottom:10px;">전치사 빈칸</span>';
       html += '<p class="gr-q">' + esc(pq.s).replace(/____/g, '<span style="display:inline-block;min-width:52px;border-bottom:2px solid var(--blue,#3182f6);text-align:center;color:var(--blue,#3182f6);">( )</span>') + '</p>';
       html += '<div id="grp-opts" style="display:flex;flex-direction:column;gap:10px;">';
-      pq.opts.forEach(function (o, idx) {
-        html += '<button type="button" style="width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);cursor:pointer;" onclick="grPPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(o) + '</button>';
+      grOptOrder(pq, 'p').forEach(function (origIdx, idx) {
+        html += '<button type="button" style="width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);cursor:pointer;" onclick="grPPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(pq.opts[origIdx]) + '</button>';
       });
       html += '</div>';
       html += '<div id="grp-exp" style="display:none;margin-top:14px;padding:13px;border-radius:12px;background:var(--bg2,#f8f9fa);border-left:4px solid var(--blue,#3182f6);font-size:13.5px;line-height:1.6;"></div>';
@@ -10268,8 +10523,8 @@ window.renderGrammar = function () {
     html += '<span class="dday" style="display:inline-block;margin-bottom:10px;">' + esc(item.tag) + '</span>';
     html += '<p class="gr-q" style="font-size:17.5px;">' + esc(item.q) + '</p>';
     html += '<div id="gr-opts" style="display:flex;flex-direction:column;gap:10px;">';
-    item.opts.forEach(function (o, idx) {
-      html += '<button type="button" style="width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);cursor:pointer;" onclick="grPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(o) + '</button>';
+    grOptOrder(item, 'q').forEach(function (origIdx, idx) {
+      html += '<button type="button" style="width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-radius:12px;border:1.5px solid var(--line,#e5e8eb);background:var(--bg2,#f8f9fa);color:var(--ink,#191f28);cursor:pointer;" onclick="grPick(' + idx + ', this)">' + (idx + 1) + '. ' + esc(item.opts[origIdx]) + '</button>';
     });
     html += '</div>';
     html += '<div id="gr-exp" style="display:none;margin-top:14px;padding:13px;border-radius:12px;background:var(--bg2,#f8f9fa);border-left:4px solid var(--blue,#3182f6);font-size:13.5px;line-height:1.6;"></div>';
@@ -10318,19 +10573,21 @@ window.grPick = function (idx, btn) {
   if (GR_STATE.answered) return;
   GR_STATE.answered = true;
   var item = GR_QUIZ[GR_STATE.qi];
+  var order = grOptOrder(item, 'q');
+  var ansPos = order.indexOf(item.ans);   /* 화면에서 정답이 몇 번인지 */
   var btns = document.querySelectorAll('#gr-opts button');
-  if (idx === item.ans) {
+  if (idx === ansPos) {
     btn.style.background = '#e6fcf5'; btn.style.borderColor = '#0ca678'; btn.style.color = '#0ca678';
     GR_STATE.ok++;
   } else {
     btn.style.background = '#fff5f5'; btn.style.borderColor = '#f03e3e'; btn.style.color = '#f03e3e';
-    if (btns[item.ans]) {
-      btns[item.ans].style.background = '#e6fcf5'; btns[item.ans].style.borderColor = '#0ca678'; btns[item.ans].style.color = '#0ca678';
+    if (btns[ansPos]) {
+      btns[ansPos].style.background = '#e6fcf5'; btns[ansPos].style.borderColor = '#0ca678'; btns[ansPos].style.color = '#0ca678';
     }
     GR_STATE.bad++;
   }
   var exp = document.getElementById('gr-exp');
-  if (exp) { exp.innerHTML = '<b>해설:</b> ' + esc(item.exp); exp.style.display = 'block'; }
+  if (exp) { exp.innerHTML = '<b>해설:</b> ' + esc(grExpRemap(item.exp, order)); exp.style.display = 'block'; }
 };
 
 /* ---------- 🔗 전치사 짝맞추기 ---------- */
@@ -10353,21 +10610,23 @@ window.grPPick = function (idx, btn) {
   if (GR_STATE.pAnswered) return;
   GR_STATE.pAnswered = true;
   var item = PREP_QUIZ[GR_STATE.pqi];
+  var order = grOptOrder(item, 'p');
+  var ansPos = order.indexOf(item.ans);
   var btns = document.querySelectorAll('#grp-opts button');
-  if (idx === item.ans) {
+  if (idx === ansPos) {
     btn.style.background = '#e6fcf5'; btn.style.borderColor = '#0ca678'; btn.style.color = '#0ca678';
     GR_STATE.pok++;
   } else {
     btn.style.background = '#fff5f5'; btn.style.borderColor = '#f03e3e'; btn.style.color = '#f03e3e';
-    if (btns[item.ans]) {
-      btns[item.ans].style.background = '#e6fcf5'; btns[item.ans].style.borderColor = '#0ca678'; btns[item.ans].style.color = '#0ca678';
+    if (btns[ansPos]) {
+      btns[ansPos].style.background = '#e6fcf5'; btns[ansPos].style.borderColor = '#0ca678'; btns[ansPos].style.color = '#0ca678';
     }
     GR_STATE.pbad++;
   }
   var exp = document.getElementById('grp-exp');
   if (exp) {
     exp.innerHTML = '<b>정답:</b> ' + esc(item.opts[item.ans]) + '<br><b>해석:</b> ' + esc(item.ka)
-      + '<br><b>해설:</b> ' + esc(item.exp);
+      + '<br><b>해설:</b> ' + esc(grExpRemap(item.exp, order));
     exp.style.display = 'block';
   }
 };
@@ -10377,7 +10636,7 @@ window.grPPick = function (idx, btn) {
 var UNI_LIST = [
   {
     name: "1. 국민대 (경영학부 · 지원완료)",
-    badge: "12/20 (일) · D-6",
+    badge: "12/20 (일)",
     items: [
       ["2027 경쟁률", "학사 경영 4명 모집 / 130명 지원 → 32.50:1 (김영 모의지원 5.50:1 · 작년 38.75:1 대비 하락)"],
       ["고사장 발표", "12월 16일(수) 14:00 입학처 홈페이지"],
@@ -10389,7 +10648,7 @@ var UNI_LIST = [
   },
   {
     name: "2. 건국대 (경영학과 · 지원완료)",
-    badge: "12/24 (목) · D-10",
+    badge: "12/24 (목)",
     items: [
       ["2027 경쟁률", "학사 경영 5명 모집 / 183명 지원 → 36.60:1 (김영 모의지원 6.33:1 · 작년 49.67:1 대비 대폭 하락)"],
       ["2026 출제경향", "40문항 60분 · C1·C2 어휘 18.8% · 3점 고배점 어법 3문항 & 역접(but/although/부정) 반전 문항이 당락 가름"],
@@ -10398,7 +10657,7 @@ var UNI_LIST = [
   },
   {
     name: "3. 경희대 (Hospitality경영 · 지원완료)",
-    badge: "12/25 (금) · D-11",
+    badge: "12/25 (금)",
     items: [
       ["전형 & 경쟁률", "1단계 없이 최종 선발 (필답 90% + 토익 10%) · 2027 경쟁률 13.67:1 (3명/41명, 김영 모의지원 2.33:1)"],
       ["2026 출제경향", "40문항 90분 · 어휘 7문항(18%)·빈칸/논리 7문항·독해 26문항 · 동의어 고비중 + C1·C2 어휘 21.8%"],
@@ -10431,7 +10690,7 @@ var UNI_LIST = [
       ["2027 경쟁률", "학사 경영 15명 모집 / 252명 지원 → 16.80:1 (김영 모의지원 1.67:1)"],
       ["2026 출제경향", "40문항 60분 · 지원 대학 중 C1·C2 고급 어휘 비중 최고(23.7%) · 동의어 6~7문항 + 고난도 논리·장문 독해"],
       ["시험장 팁", "310관(100주년기념관) 등 대형 강의실 · 수정테이프 사용 가능 · 시험 후 수험표 회수 & 전자기기 보안봉투 밀봉(개봉 검사)"],
-      ["전략 포인트", "11,508단어장의 고난도 어휘와 회화/관용표현 집중 복습"]
+      ["전략 포인트", "단어장의 고난도 어휘와 회화/관용표현 집중 복습"]
     ]
   },
   {
@@ -10467,7 +10726,18 @@ window.renderUniInfo = function () {
     html += '<div class="card" style="padding:16px;margin-bottom:10px;">';
     html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">';
     html += '<b style="font-size:15.5px;">' + esc(u.name) + '</b>';
-    html += '<span class="dday" style="font-size:11px;white-space:nowrap;">' + esc(u.badge) + '</span>';
+    /* D-day는 하드코딩하지 않고 헤더와 같은 계산(examDayDiff)으로 그때그때 구해요 */
+    var badge = u.badge;
+    var examHit = null;
+    ['국민대', '건국대', '경희대', '숭실대', '인하대', '중앙대'].forEach(function (nm) {
+      if (u.name.indexOf(nm) !== -1) examHit = examByName(nm);
+    });
+    if (examHit) {
+      var dd = examDayDiff(examHit.date, new Date());
+      var dlabel = dd > 0 ? 'D-' + dd : (dd === 0 ? 'D-Day' : '시험 종료');
+      badge = /D-\d+/.test(badge) ? badge.replace(/D-\d+/, dlabel) : badge + ' · ' + dlabel;
+    }
+    html += '<span class="dday" style="font-size:11px;white-space:nowrap;">' + esc(badge) + '</span>';
     html += '</div>';
     u.items.forEach(function (row) {
       html += '<div style="margin-bottom:8px;font-size:13.5px;line-height:1.5;">';
@@ -10695,13 +10965,22 @@ window.renderUniInfo = function () {
       return v;
     }
     bgmAudio = a;
+    var curBlobUrl = null;
     function load(u) {
-      return fetch(u).then(function (r) { return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+      return fetch(u).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);   /* 404 HTML을 음원으로 재생 시도하지 않게 */
+        return r.blob();
+      }).then(function (b) { return URL.createObjectURL(b); })
         .catch(function () { return u; });
     }
     function play(u) {
       if (curId === 'off') return;
+      var prevBlobUrl = curBlobUrl;
+      curBlobUrl = (typeof u === 'string' && u.indexOf('blob:') === 0) ? u : null;
       try { a.src = u; } catch (e) {}
+      if (prevBlobUrl && prevBlobUrl !== curBlobUrl) {
+        try { URL.revokeObjectURL(prevBlobUrl); } catch (e) {}   /* 다 쓴 곡의 blob 해제 */
+      }
       window.__bgmNow = a;
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function (er) { toast('재생 실패: ' + ((er && er.name) || 'blocked')); });

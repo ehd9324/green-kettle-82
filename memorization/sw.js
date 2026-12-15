@@ -1,4 +1,4 @@
-/* 단어 외우기 — 오프라인용 서비스 워커 (v24)
+/* 단어 외우기 — 오프라인용 서비스 워커 (v279)
  * 앱 셸과 단어 데이터(words.json, confusables.json, prefixes.json)는 모두 network-first:
  * 온라인이면 언제나 서버의 최신 파일을 받아요. (HTTP 캐시도 건너뛰어요)
  * 오프라인일 때만 캐시를 써요. 아이콘 png만 cache-first예요.
@@ -118,16 +118,25 @@
  *   order(수도회·계급)·post(기둥·부임시키다)·promise(유망함)·subject(~하기 쉬운)·plastic(유연한)·
  *   minute(미세한)·cleave(달라붙다)·sanction(제재를 가하다)·merit(~할 만하다) 같은 뜻이에요.
  * v239은 뜻이 6줄을 넘던 23개 단어의 비슷한 뜻을 한 줄로 합쳐, 카드에 모든 뜻이 다 보이게 했어요.
+ * v279는 캐시 정리 범위를 이 앱 캐시(tm-memo-*-memorization)로만 한정해 같은 오리진의
+ * 다른 앱 캐시를 지우지 않고, precache 키를 실제 요청 URL(app.js?v=279 등)과 맞췄어요.
+ * 오프라인 폴백은 화면 이동(navigate)에만 index.html을 주고, JSON·스크립트 요청에는
+ * HTML을 주지 않아요. tips.json(4.47MB)은 precache하지 않고 첫 사용 때 런타임 캐시해요.
+ * mp3는 캐시에 쌓지 않고 브라우저가 직접 받아요(용량·Range 요청 문제 방지).
  */
-var CACHE = 'tm-memo-v277-memorization';
+var CACHE = 'tm-memo-v279-memorization';
+/* 이 앱 캐시만 골라 지우기 위한 접두사 패턴 (다른 앱 캐시 보존) */
+var CACHE_OWN = /^tm-memo-v\d+-memorization$/;
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
+/* precache 키는 실제 요청 URL과 똑같이 맞춰요 (쿼리까지 포함) */
 var CORE = [
-  'index.html', 'app.js', 'sw.js', 'manifest.webmanifest',
+  'index.html', 'app.js?v=279', 'sw.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png'
 ];
 /* 단어 데이터: 설치 때 CORE와 함께(같은 Promise.all 안에서) 캐시해요.
  * 한 파일이 실패해도 설치는 그대로 진행되고, 다음 접속의 fetch에서 다시 받아 갱신돼요. */
-var DATA = ['words.json', 'words2.json', 'confusables.json', 'prefixes.json', 'idioms.json', 'clusters.json'];
+var DATA = ['words.json?v=279', 'words2.json?v=279', 'confusables.json?v=279', 'prefixes.json?v=279', 'idioms.json?v=279', 'clusters.json?v=226'];
+/* tips.json은 4.47MB라 설치 때 받지 않아요 — 처음 열 때 network-first로 받아 런타임 캐시해요 */
 
 function precache(cache, file) {
   return fetch(new Request(file, { cache: 'reload' })).then(function (res) {
@@ -150,18 +159,13 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      var oldKeys = keys.filter(function (k) { return k !== CACHE; });
-      var upgrading = oldKeys.length > 0;
+      /* Cache Storage는 오리진 단위라, 이 앱의 옛 캐시만 지워요.
+       * (예전에는 다른 학교 앱 캐시까지 전부 삭제했어요.)
+       * 화면 새로고침은 앱 쪽 controllerchange 가드(홈/부팅 화면일 때만)가 맡아요 —
+       * 문제 푸는 중에 강제 새로고침하지 않습니다. */
+      var oldKeys = keys.filter(function (k) { return k !== CACHE && CACHE_OWN.test(k); });
       return Promise.all(oldKeys.map(function (k) { return caches.delete(k); }))
-        .then(function () { return self.clients.claim(); })
-        .then(function () {
-          if (!upgrading) return;
-          return self.clients.matchAll({ type: 'window' }).then(function (list) {
-            list.forEach(function (client) {
-              try { client.navigate(client.url); } catch (err) {}
-            });
-          }).catch(function () {});
-        });
+        .then(function () { return self.clients.claim(); });
     })
   );
 });
@@ -180,6 +184,8 @@ self.addEventListener('fetch', function (e) {
   var sameOrigin = true;
   try { sameOrigin = new URL(req.url).origin === self.location.origin; } catch (err) { sameOrigin = false; }
   if (!sameOrigin) return;
+  /* 음원 mp3는 캐시에 쌓지 않아요 (용량 압박·Range 요청) — 브라우저가 직접 받아요 */
+  try { if (/\.mp3$/i.test(new URL(req.url).pathname)) return; } catch (err) {}
 
   if (isFresh(req)) {
     /* network-first: HTTP 캐시도 건너뛰고 서버의 최신 파일을 받아요 (새 배포가 바로 반영) */
@@ -191,9 +197,13 @@ self.addEventListener('fetch', function (e) {
         }
         return res;
       }).catch(function () {
-        return caches.match(req).then(function (hit) {
+        /* 쿼리 버전이 달라도 같은 파일이면 캐시를 써요 (오프라인 첫 재접속 대비) */
+        return caches.match(req, { ignoreSearch: true }).then(function (hit) {
           if (hit) return hit;
-          return caches.match('index.html') || caches.match('./index.html');
+          /* index.html 폴백은 화면 이동에만 — JSON·스크립트 요청에 HTML을 주면
+           * 파싱 오류로 둔갑해 원인을 알 수 없어요. */
+          if (req.mode === 'navigate') return caches.match('index.html', { ignoreSearch: true });
+          return new Response('', { status: 504, statusText: 'Offline' });
         });
       })
     );
@@ -202,7 +212,7 @@ self.addEventListener('fetch', function (e) {
 
   /* cache-first (아이콘 png만) */
   e.respondWith(
-    caches.match(req).then(function (hit) {
+    caches.match(req, { ignoreSearch: true }).then(function (hit) {
       if (hit) return hit;
       return fetch(req).then(function (res) {
         if (res && res.ok) {
