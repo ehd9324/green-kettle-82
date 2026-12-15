@@ -1385,8 +1385,7 @@ function speak(text, btn) {
     u.lang = 'en-US';
     u.rate = 0.92;
     u.pitch = 1;
-    var v = pickEnVoice();
-    if (v) u.voice = v;
+    u.volume = 1;
     if (btn) {
       u.onend = function () { btn.classList.remove('playing'); };
       u.onerror = function () { btn.classList.remove('playing'); };
@@ -1419,9 +1418,7 @@ function unlockTts() {
   if (_ttsUnlocked || !ttsSupported()) return;
   _ttsUnlocked = true;
   try {
-    var u = new window.SpeechSynthesisUtterance(' ');
-    u.volume = 0;
-    window.speechSynthesis.speak(u);
+    if (window.speechSynthesis.getVoices) window.speechSynthesis.getVoices();
     if (window.speechSynthesis.resume) window.speechSynthesis.resume();
   } catch (e) {}
 }
