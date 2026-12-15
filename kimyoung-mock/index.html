@@ -619,7 +619,7 @@ table.tbl td:first-child,table.tbl th:first-child{white-space:nowrap}
 /* ---------- ✏️ 필기(애플펜슬) 레이어 ---------- */
 [data-ink]{position:relative}
 [data-ink].ink-on{touch-action:pan-y; -webkit-user-select:none; user-select:none}
-.inkcv{position:absolute; left:0; top:0; pointer-events:none; z-index:3; border-radius:14px}
+[data-ink].ink-on .inkcv{pointer-events:auto; touch-action:none} .inkcv{position:absolute; left:0; top:0; pointer-events:none; z-index:3; border-radius:14px}
 .inkbar{display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 10px}
 .inkbtn{border:1px solid var(--line); background:var(--card); color:var(--ink2); border-radius:999px; padding:7px 13px; font:inherit; font-size:12.5px; font-weight:800}
 .inkbtn[aria-pressed="true"]{background:var(--accent, var(--navy)); border-color:var(--accent, var(--navy)); color:#fff}
@@ -4349,7 +4349,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "4월 편입모의고사", "kind"
   }
   function inkBind(el) {
     if (el.__inkBound) return; el.__inkBound = true;
-    el.addEventListener('pointerdown', function (ev) {
+    inkCanvas(el).addEventListener('pointerdown', function (ev) {
       if (!INK.on) return;
       var ty = ev.pointerType || '';
       var drawable = ty === 'pen' || (INK.touch && (ty === 'touch' || ty === 'mouse'));
@@ -4364,7 +4364,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "4월 편입모의고사", "kind"
       inkPath(ctx, s);
       try { el.setPointerCapture(ev.pointerId); } catch (e) { }
     }, { passive: false });
-    el.addEventListener('pointermove', function (ev) {
+    inkCanvas(el).addEventListener('pointermove', function (ev) {
       if (!INK.cur || INK.cur.id !== ev.pointerId) return;
       var cv = INK.cur.el.querySelector('canvas.inkcv'); if (!cv) return;
       var r = cv.getBoundingClientRect();
@@ -4377,8 +4377,8 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "4월 편입모의고사", "kind"
     var end = function (ev) {
       if (INK.cur && (!ev || INK.cur.id === ev.pointerId)) { INK.cur = null; el.__penDown = false; inkSave(); }
     };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
+    inkCanvas(el).addEventListener('pointerup', end);
+    inkCanvas(el).addEventListener('pointercancel', end);
     /* 펜이 닿아 있는 동안의 터치 스크롤만 막습니다(손가락만 닿으면 그대로 스크롤) */
     el.addEventListener('touchstart', function (ev) { if (el.__penDown && ev.cancelable) ev.preventDefault(); }, { passive: false });
     el.addEventListener('contextmenu', function (ev) { if (INK.on) ev.preventDefault(); });
