@@ -862,8 +862,11 @@ function markKnown(key, now) {
 function unmarkKnown(key) {
   if (state.known) { delete state.known[key]; saveState(state); }
 }
+function isPerfect(key) { return !!(state.perfect && state.perfect[key]); }
+function markPerfect(key) { if (!state.perfect) state.perfect = {}; state.perfect[key] = new Date().toISOString(); saveState(state); }
+function perfectList() { return Object.keys(state.perfect || {}).filter(function (k) { return !!BY_WORD[k]; }); }
 function knownList() {
-  var list = Object.keys(state.known || {}).filter(function (k) { return !!BY_WORD[k]; });
+  var list = Object.keys(state.known || {}).filter(function (k) { return !!BY_WORD[k] && !isPerfect(k); });
   list.sort(function (a, b) { return String(BY_WORD[a].w).localeCompare(String(BY_WORD[b].w)); });
   return list;
 }
@@ -4325,7 +4328,10 @@ function quizAnswer(i) {
   var answerHtml = q.kind === 'mean' ? sensesHtml(q.entry) : (answerWordHtml(q.entry.w) + sensesHtml(q.entry));
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml,
-    quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : ''));
+    quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : '')
+    + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;">~ 완벽으로 빼기</button>' : ''));
+  var pb = el('quiz-perfect');
+  if (pb) pb.addEventListener('click', function () { markPerfect(q.key); toast('~ 완벽으로 뺐어요'); quizNext(); });
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -5770,6 +5776,8 @@ function renderKnownList() {
   html += '<button class="btn-secondary" type="button" data-act="to-unknown">📕 모르는 단어 (' + fmt(unknownBoxCount()) + ')</button>';
   html += '<button class="btn-secondary" type="button" data-act="to-star">★ 안 외워짐 (' + fmt(starCount()) + ')</button>';
   html += '</div>';
+  var perf = perfectList();
+  if (perf.length) html += '<p class="note" style="margin-top:12px;">~ 완벽으로 뺀 단어 ' + perf.length + '개: ' + perf.map(function (k) { return esc(BY_WORD[k].w); }).join(', ') + '</p>';
   if (keys.length) html += '<button class="cta" type="button" data-act="known-quiz" style="margin-top:12px;">✅ 아는 단어 4지선다 (' + keys.length + '개)</button>';
   html += '</section>';
   if (keys.length) {
