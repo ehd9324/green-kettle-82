@@ -6,6 +6,15 @@
 <title>국민대 동형 제1회~제4회 — 문항별 해설·난이도·실력 분석</title>
 <meta name="description" content="국민대 편입영어 동형 모의고사 제1회~제4회 — 40문항 60분 4지선다 100점 만점, 문항별 정답 근거·오답 소거·난이도(상·중·하)·전체 해석과 2027 국민대 전형 기준 실력 분석">
 <meta name="theme-color" content="#1d4e89">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<script>/* 캐시 무효화: 빌드 버전 쿼리가 없으면 붙여서 다시 연다(구버전 HTTP 캐시 회피).
+   세션당 1회만 시도해 리다이렉트 루프를 막는다. */
+(function(){var V='20261216-ink3';window.KOOKMIN_BUILD=V;
+try{if(location.search.indexOf('v='+V)<0&&!sessionStorage.getItem('km-bust-'+V)){
+sessionStorage.setItem('km-bust-'+V,'1');
+var u=new URL(location.href);u.searchParams.set('v',V);location.replace(u.toString());}}catch(e){}})();
+</script>
 <script>/* 테마 선적용 — 새로고침 때 흰 화면이 번쩍이지 않게 */try{var _t=localStorage.getItem("theme.kookmin1");if(_t==="sepia"||_t==="dark")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <meta name="format-detection" content="telephone=no">
 <style>
@@ -467,7 +476,16 @@ html[data-theme="dark"] .optrow.strike .opt{color:var(--faint)}
 }
 /* 숫자 표식·밑줄 구간은 포인터를 통과시켜 펜 이벤트가 표면으로 바로 닿게 한다.
    손가락 답 클릭은 부모 버튼(.opt)이 그대로 받으므로 영향 없다. */
-#examRoot.ink-on .ink-surface .mk,#examRoot.ink-on .ink-surface .u{pointer-events:none}
+#examRoot.ink-on .ink-surface .mk,#examRoot.ink-on .ink-surface .u,
+#examRoot.ink-on .ink-surface u,#examRoot.ink-on .ink-surface strong{pointer-events:none}
+/* 2026-12-16 추가 강화: ink-on 클래스 유무와 무관하게 표면 하위 전체 선택·콜아웃 차단,
+   카드(제시문·번호·밑줄)·지문 표면은 하위 전체 포인터 통과(버튼 없음, 손가락 스크롤은 표면이 받음),
+   하위 전체 touch-action:manipulation으로 펜 제스처를 브라우저 스크롤/선택이 가져가지 못하게 한다.
+   선지(opts) 표면은 손가락 답 클릭이 필요해 버튼 포인터를 유지한다. */
+.ink-surface,.ink-surface *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#examRoot.ink-on .ink-surface *{touch-action:manipulation}
+#examRoot.ink-on .ink-surface[data-ink-surf="card"] *,
+#examRoot.ink-on .ink-surface[data-ink-surf="passage"] *{pointer-events:none}
 /* 필기 ON: 표면은 손가락 스크롤을 허용(manipulation = 더블탭 확대만 끔).
    펜슬의 스크롤은 .ink-surface 의 touchstart/touchmove preventDefault 로 막는다
    (passive:false, stylus 터치만). touch-action:none 을 표면에 걸면 손가락 스크롤까지
@@ -2465,6 +2483,12 @@ function inkBindTouchGuard() {
   if ('onpointerrawupdate' in window || 'PointerEvent' in window) {
     document.addEventListener('pointerrawupdate', inkDocRaw, {capture:true, passive:true});
   }
+  document.addEventListener('selectstart', function (e) {
+    if (INK.on && e.target && e.target.closest && e.target.closest('.ink-surface')) e.preventDefault();
+  }, {capture:true, passive:false});
+  document.addEventListener('contextmenu', function (e) {
+    if (INK.on && e.target && e.target.closest && e.target.closest('.ink-surface')) e.preventDefault();
+  }, {capture:true, passive:false});
   document.addEventListener('touchstart', inkTouchGuard, {capture:true, passive:false});
   document.addEventListener('touchmove', inkTouchGuard, {capture:true, passive:false});
   document.addEventListener('click', function (e) {
@@ -2494,6 +2518,7 @@ function inkUnbind(rec) {
 function inkBindSurface(surfaceEl, key, surfName) {
   if (!surfaceEl) return;
   surfaceEl.classList.add('ink-surface');
+  surfaceEl.setAttribute('data-ink-surf', surfName);
   var old = inkRecOf(surfaceEl);
   if (old) { inkUnbind(old); INK_RECS = INK_RECS.filter(function (r) { return r !== old; }); }
   var base = document.createElement('canvas');
