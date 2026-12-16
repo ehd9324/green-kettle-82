@@ -456,10 +456,18 @@ html[data-theme="dark"] .optrow.strike .opt{color:var(--faint)}
 .stem-ex p{margin:0}
 @media(max-width:520px){.stem-ex{font-size:var(--f-opt); line-height:1.66}}
 
-/* 펜슬을 길게 대도 텍스트 선택·돋보기(콜아웃)가 뜨지 않게 */
-.ink-surface,.ink-cv,.ink-surface .stem,.ink-surface .qtext{
+/* 펜슬을 길게 대도 텍스트 선택·돋보기(콜아웃)가 뜨지 않게.
+   표면만으로는 부족하다: iOS Safari는 하위 텍스트 요소(.stem-ex 예문, .mk ①②③④,
+   .u 밑줄, 선지 글자)에 규칙이 없으면 펜 제스처를 텍스트 선택으로 가져가
+   pointercancel로 획이 시작되지 않는다. 본문(.qtext)만 되고 숫자·밑줄 쪽만
+   안 되던 원인이라 표면 하위 전체로 넓힌다(김영 앱 검증 패턴과 동일). */
+.ink-surface,.ink-cv,.ink-surface .stem,.ink-surface .qtext,
+#examRoot.ink-on .ink-surface,#examRoot.ink-on .ink-surface *{
   -webkit-touch-callout:none; -webkit-user-select:none; -moz-user-select:none; user-select:none;
 }
+/* 숫자 표식·밑줄 구간은 포인터를 통과시켜 펜 이벤트가 표면으로 바로 닿게 한다.
+   손가락 답 클릭은 부모 버튼(.opt)이 그대로 받으므로 영향 없다. */
+#examRoot.ink-on .ink-surface .mk,#examRoot.ink-on .ink-surface .u{pointer-events:none}
 /* 필기 ON: 표면은 손가락 스크롤을 허용(manipulation = 더블탭 확대만 끔).
    펜슬의 스크롤은 .ink-surface 의 touchstart/touchmove preventDefault 로 막는다
    (passive:false, stylus 터치만). touch-action:none 을 표면에 걸면 손가락 스크롤까지
@@ -2322,6 +2330,7 @@ function inkDocDown(e) {
   if (INK.drawing && INK.pointerId != null && e.pointerId != null && INK.pointerId !== e.pointerId) return;
   inkCancelFallback();
   if (e.cancelable) e.preventDefault();
+  e.stopPropagation(); /* 펜은 필기만: 아래 선지 버튼 활성화 금지(답 클릭은 손가락만) */
   INK.penAt = Date.now();
   /* iframe 임베드에서도 획이 끊기지 않게 표면이 포인터를 붙잡는다.
      캡처가 없으면 브라우저/부모 페이지가 제스처를 가져가 pointercancel로 획이 조각난다. */
