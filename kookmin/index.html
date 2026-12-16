@@ -484,7 +484,8 @@ html[data-theme="dark"] .optrow.strike .opt{color:var(--faint)}
    선지(opts) 표면은 손가락 답 클릭이 필요해 버튼 포인터를 유지한다. */
 .ink-surface,.ink-surface *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #examRoot.ink-on .ink-surface *{touch-action:manipulation}
-#examRoot.ink-on .ink-surface[data-ink-surf="card"] *,
+#examRoot.ink-on .ink-surface[data-ink-surf="card"] .stem *,
+#examRoot.ink-on .ink-surface[data-ink-surf="card"] .qtext *,
 #examRoot.ink-on .ink-surface[data-ink-surf="passage"] *{pointer-events:none}
 /* 필기 ON: 표면은 손가락 스크롤을 허용(manipulation = 더블탭 확대만 끔).
    펜슬의 스크롤은 .ink-surface 의 touchstart/touchmove preventDefault 로 막는다
@@ -1200,16 +1201,14 @@ function qcardHTML(u, q, mode) {
       (show ? '' : '<button class="optx' + (elim[i] ? ' on' : '') + '" type="button" data-x="' + q.q + '" data-xo="' + i + '" aria-pressed="' + (elim[i] ? 'true' : 'false') + '" aria-label="' + CIRC[i - 1] + '번 선지 소거" title="이 선지 소거">✕</button>') +
       '</div>';
   }
-  var body = '<article class="qcard' + ((!show && S.focusOn) ? ' focus' : '') + '" data-card="' + q.q + '" id="q' + q.q + '">' +
+  var body = '<article class="qcard ink-surface' + ((!show && S.focusOn) ? ' focus' : '') + '" data-card="' + q.q + '" data-ink-q="' + q.q + '" id="q' + q.q + '">' +
     '<div class="qhead"><span class="qno">' + q.q + '</span>' +
     '<span class="pts">' + pts(q.points) + '</span>' +
     '<span class="spacer"></span>' +
     (show ? '' : '<button class="btn sm ghost" data-act="flag" data-q="' + q.q + '" aria-pressed="' + (flag ? 'true' : 'false') + '">' + (flag ? '★ 찜' : '☆ 찜') + '</button>') +
     '</div>' +
-    '<div class="ink-surface" data-ink-q="' + q.q + '">' +
     stemHTML(q) +
     ((q.passage && !u.passage) ? '<div class="qtext serif">' + paras(q.passage) + '</div>' : '') +
-    '</div>' +
     '<div class="opts">' + opts + '</div>';
   if (show) body += reviewBody(q, mine);
   body += '</article>';
@@ -2572,10 +2571,7 @@ function inkMountAll() {
   if (pb && u.passage) inkBindSurface(pb, inkKey(u.items[0].q), 'passage');
   $$('article.qcard', host).forEach(function (card) {
     var qn = +card.getAttribute('data-card');
-    var surf = $('.ink-surface', card);
-    if (surf) inkBindSurface(surf, inkKey(qn), 'card');
-    var opts = $('.opts', card);
-    if (opts) inkBindSurface(opts, inkKey(qn), 'opts');
+    inkBindSurface(card, inkKey(qn), 'card');
   });
   inkToolUI();
   var tools = $('#inkTools'); if (tools) tools.hidden = !INK.on;
