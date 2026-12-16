@@ -1530,6 +1530,28 @@ function restoreKeyState(s) {
     else state[m][s.key] = cloneJson(s.maps[m]);
   });
 }
+/* 틀린 단어 재출제 공통: 몇 번 틀렸는지 + 암기팁을 같이 보여 주고,
+ * 재출제에서 한 번 맞혀도 바로 없어지지 않고 연속 2번 맞혀야 큐에서 빠져요.
+ * 틀리면 연속 정답은 0으로 돌아가고 틀린 횟수가 1 늘어요. */
+function retryWrongN(item) { return item ? (item.wrongN || item.isRequeue || 0) : 0; }
+function retryStreak(item) { return item ? (item.retryStreak || 0) : 0; }
+function retryTipHtml(entry) {
+  if (!entry || !entry.assoc) return assocOnlyHtml(entry);
+  var a = maskMeaningInAssoc(entry, String(entry.assoc));
+  /* 철자·단어 고르기 문제에서 영단어 자체가 팁에 그대로 보이지 않게 가려요 */
+  var w = String(entry.w || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (w) a = a.replace(new RegExp(w, 'gi'), '○○○');
+  return '<div class="assoc-tip"><b>💡 암기팁(연상) · 뜻은 가렸어요</b><span>' + esc(a) + '</span></div>';
+}
+function retryBannerHtml(entry, wrongN, streak, tipHtml) {
+  if (!wrongN) return '';
+  var msg = streak >= 1 ? '연속 정답 ' + streak + '/2 · 한 번 더 맞히면 완료' : '연속 2번 맞혀야 완료';
+  return '<div class="leech"><span>🔁 틀렸던 단어 · <b>' + wrongN + '번 틀림</b> · ' + msg + '</span></div>'
+    + (tipHtml != null ? tipHtml : retryTipHtml(entry));
+}
+function retryNoteHtml() {
+  return '<p class="note">🔁 한 번 더 맞히면 완료예요 (연속 정답 1/2). 나머지 단어를 한 바퀴 돌고 나서 다시 나와요.</p>';
+}
 function undoBtnHtml(id, enabled) {
   return '<button class="mini undo-btn" type="button" id="' + id + '"' + (enabled ? '' : ' disabled')
     + ' style="margin:6px 0">↩ 되돌리기</button>';
@@ -1589,13 +1611,13 @@ function quizUndo() {
 /* 심플 암기카드 되돌리기 */
 function fcPushUndo() {
   if (!FC || !FC.cur) return;
-  pushUndoStack(FC, { idx: FC.idx, cards: FC.cards.slice(), flip: FC.flip,
+  pushUndoStack(FC, { idx: FC.idx, cards: FC.cards.slice(), flip: FC.flip, retry: cloneJson(FC.retry || {}),
     keyState: snapshotKeyState(FC.cur.w) });
 }
 function fcUndo() {
   if (!FC || !FC.undoStack || !FC.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
   var u = FC.undoStack.pop();
-  FC.cards = u.cards; FC.idx = u.idx; FC.flip = u.flip;
+  FC.cards = u.cards; FC.idx = u.idx; FC.flip = u.flip; FC.retry = u.retry || {};
   restoreKeyState(u.keyState);
   saveState(state);
   toast('↩ 이전 단어로 되돌렸어요');
@@ -1644,14 +1666,14 @@ function confPushUndo() {
   var w = confDrill.queue[confDrill.idx];
   if (!w) return;
   pushUndoStack(confDrill, { idx: confDrill.idx, queue: confDrill.queue.slice(), correct: confDrill.correct,
-    wrong: (confDrill.wrong || []).slice(), requeue: cloneJson(confDrill.requeue || {}),
+    wrong: (confDrill.wrong || []).slice(), requeue: cloneJson(confDrill.requeue || {}), retry: cloneJson(confDrill.retry || {}),
     keyState: snapshotKeyState(w) });
 }
 function confUndo() {
   if (!confDrill || !confDrill.undoStack || !confDrill.undoStack.length) { toast('되돌릴 이전 단어가 없어요'); return; }
   var u = confDrill.undoStack.pop();
   confDrill.queue = u.queue; confDrill.idx = u.idx; confDrill.correct = u.correct;
-  confDrill.wrong = u.wrong; confDrill.requeue = u.requeue;
+  confDrill.wrong = u.wrong; confDrill.requeue = u.requeue; confDrill.retry = u.retry || {};
   restoreKeyState(u.keyState);
   saveState(state);
   toast('↩ 이전 단어로 되돌렸어요');
@@ -3532,7 +3554,7 @@ function renderABQuestion() {
   setDday();
   var q = AB.qs[AB.i];
   /* 묻는 쪽과 보기 순서를 매번 섞어요 */
-  var askFirst = Math.random() < 0.5;
+  var askFirst = q.askW ? (q.a.w === q.askW) : Math.random() < 0.5;
   var ask = askFirst ? q.a : q.b;
   var other = askFirst ? q.b : q.a;
   var opts = shuffle([ask, other]);
@@ -3541,6 +3563,7 @@ function renderABQuestion() {
   html += '<section class="card">';
   html += '<div class="study-head"><span class="kind blue">🔍 ' + esc(q.c.title) + '</span></div>';
   html += '<div class="row-mini">' + undoBtnHtml('ab-undo', !!(AB.undoStack && AB.undoStack.length)) + '</div>';
+  if (q.isRequeue) html += retryBannerHtml(ask, retryWrongN(q), retryStreak(q));
   html += '<p class="prompt">다음 중 <b>' + esc(ask.mean) + '</b>에 해당하는 단어는?</p>';
   html += '<div class="opts">';
   opts.forEach(function (e, i) {
@@ -3564,8 +3587,11 @@ function answerAB(i) {
   AB.answered = true; UI.answered = true;
   var picked = AB.cur.opts[i];
   var ok = picked && picked.w === AB.cur.ask.w;
+  var q0 = AB.qs[AB.i];
+  var abConfirm = ok && q0.isRequeue && retryStreak(q0) < 1;
   if (ok) AB.correct++;
-  else { var q0 = AB.qs[AB.i]; requeueIn(AB.qs, AB.i, { a: q0.a, b: q0.b, c: q0.c, isRequeue: (q0.isRequeue || 0) + 1 }); }
+  if (abConfirm) requeueIn(AB.qs, AB.i, { a: q0.a, b: q0.b, c: q0.c, askW: AB.cur.ask.w, isRequeue: (q0.isRequeue || 0) + 1, wrongN: retryWrongN(q0), retryStreak: 1 });
+  else if (!ok) requeueIn(AB.qs, AB.i, { a: q0.a, b: q0.b, c: q0.c, askW: AB.cur.ask.w, isRequeue: (q0.isRequeue || 0) + 1, wrongN: retryWrongN(q0) + 1, retryStreak: 0 });
   el('app').querySelectorAll('.opt').forEach(function (b, k) {
     b.classList.add('done');
     var e = AB.cur.opts[k];
@@ -3576,7 +3602,7 @@ function answerAB(i) {
   if (box) {
     box.innerHTML = '<div class="fb-card ' + (ok ? 'good' : 'bad') + '">'
       + '<p class="fb-title">' + (ok ? '✅ 맞았어요!' : '❌ 아쉬워요') + '</p>'
-      + abWordLine(AB.cur.ask) + abWordLine(AB.cur.other) + '</div>';
+      + abWordLine(AB.cur.ask) + abWordLine(AB.cur.other) + (abConfirm ? retryNoteHtml() : '') + '</div>';
   }
   showActionBar(AB.i + 1 >= AB.qs.length ? '결과 보기 →' : '다음 →', function () {
     AB.i++;
@@ -3766,6 +3792,8 @@ function renderConfDrill() {
   html += '<div class="study-head"><span class="kind blue">구별하기 연습</span></div>';
   html += '<div class="row-mini">' + undoBtnHtml('conf-undo', !!(confDrill.undoStack && confDrill.undoStack.length)) + '</div>';
   html += starToggleHtml(w);
+  var confRetry = (confDrill.retry || {})[w];
+  if (confRetry && confRetry.wrongN) html += retryBannerHtml(BY_WORD[String(w).toLowerCase()], confRetry.wrongN, confRetry.retryStreak || 0);
   html += '<p class="fb-answer center" style="font-family:var(--serif)">' + esc(d.en) + '</p>';
   html += '<p class="prompt">' + esc(d.ko) + '</p>';
   html += '<div class="opts">';
@@ -3795,8 +3823,16 @@ function answerConfDrill(i) {
   var correctWord = confDrill.queue[confDrill.idx];
   var correctEntry = BY_WORD[correctWord.toLowerCase()];
   var ok = picked === correctWord;
+  if (!confDrill.retry) confDrill.retry = {};
+  var confMeta = confDrill.retry[correctWord];
+  var confConfirm = ok && confMeta && confMeta.wrongN && (confMeta.retryStreak || 0) < 1;
   if (ok) confDrill.correct++;
-  else {
+  if (confConfirm) {
+    confMeta.retryStreak = 1;
+    requeueIn(confDrill.queue, confDrill.idx, correctWord);   /* 한 번 더 맞혀야 완료 */
+  } else if (ok && confMeta) {
+    delete confDrill.retry[correctWord];
+  } else if (!ok) {
     /* 틀린 단어는 틀린 단어 목록·복습으로 이어지게 진도에 기록해요 */
     if (!confDrill.wrong) confDrill.wrong = [];
     if (confDrill.wrong.indexOf(correctWord) === -1) confDrill.wrong.push(correctWord);
@@ -3804,6 +3840,7 @@ function answerConfDrill(i) {
     if (!confDrill.requeue) confDrill.requeue = {};
     if (BY_WORD[wkey] && !confDrill.requeue[wkey]) { recordFail(wkey, new Date()); saveState(state); }
     confDrill.requeue[wkey] = 1;
+    confDrill.retry[correctWord] = { wrongN: ((confMeta && confMeta.wrongN) || 0) + 1, retryStreak: 0 };
     requeueIn(confDrill.queue, confDrill.idx, correctWord);
   }
   UI.answered = true;
@@ -3824,6 +3861,7 @@ function answerConfDrill(i) {
   });
   lines += '</div>';
   lines += bgDescHtml(correctEntry);
+  if (confConfirm) lines += retryNoteHtml();
   var answerText = answerWordHtml(correctWord, true) + sensesHtml(correctEntry);
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerText, lines);
@@ -4163,6 +4201,7 @@ function renderPrefixQuiz() {
   html += '<div class="row-mini">' + undoBtnHtml('prefix-undo', !!(prefixQuiz.undoStack && prefixQuiz.undoStack.length)) + '</div>';
   html += '<div class="study-head"><span class="kind blue">접두사 짝꿍</span><span class="kind">' + esc(q.set.root) + ' = ' + esc(q.set.rootKo) + '</span></div>';
   html += starToggleHtml(q.target.w);
+  if (q.isRequeue) html += retryBannerHtml(BY_WORD[String(q.target.w).toLowerCase()] || q.target, retryWrongN(q), retryStreak(q));
   html += '<p class="prompt">같은 어근에 접두사만 다릅니다.<br>이 뜻이 되는 단어를 고르세요.</p>';
   html += '<p class="fb-answer center">‘' + esc(primaryMean(q.target)) + '’</p>';
   html += '<div class="opts">';
@@ -4199,14 +4238,18 @@ function answerPrefixQuiz(i) {
   if (!picked) return;
   var ok = picked.w === q.target.w;
   UI.answered = true;
+  var prefixConfirm = ok && q.isRequeue && retryStreak(q) < 1;
   if (ok) prefixQuiz.correct++;
-  else {
+  if (prefixConfirm) {
+    requeueIn(prefixQuiz.queue, prefixQuiz.idx,
+      { set: q.set, target: q.target, opts: shuffle(q.opts.slice()), isRequeue: (q.isRequeue || 0) + 1, wrongN: retryWrongN(q), retryStreak: 1 });
+  } else if (!ok) {
     if (prefixQuiz.wrong.indexOf(q.target.w) === -1) prefixQuiz.wrong.push(q.target.w);
     /* 짝꿍을 헷갈린 단어도 틀린 단어 목록으로 */
     var tkey = String(q.target.w).toLowerCase();
     if (BY_WORD[tkey] && !q.isRequeue) { recordFail(tkey, new Date()); saveState(state); }
     requeueIn(prefixQuiz.queue, prefixQuiz.idx,
-      { set: q.set, target: q.target, opts: shuffle(q.opts.slice()), isRequeue: (q.isRequeue || 0) + 1 });
+      { set: q.set, target: q.target, opts: shuffle(q.opts.slice()), isRequeue: (q.isRequeue || 0) + 1, wrongN: retryWrongN(q) + 1, retryStreak: 0 });
   }
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
@@ -4229,6 +4272,7 @@ function answerPrefixQuiz(i) {
   lines += '</div>';
   var pEntry = BY_WORD[String(q.target.w).toLowerCase()];
   lines += bgDescHtml(pEntry);
+  if (prefixConfirm) lines += retryNoteHtml();
   var fb = el('fb');
   if (fb) fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요',
     answerWordHtml(q.target.w, true) + sensesHtml(q.target), lines);
@@ -4731,6 +4775,7 @@ function renderQuizCard() {
   html += '<section class="card">';
   var qk = (quiz && quiz.type === 'blank') ? '대화 빈칸' : quizKindLabel(q.kind);
   html += '<div class="study-head"><span class="kind blue">퀴즈 · ' + qk + '</span></div>';
+  if (q.isRequeue) html += retryBannerHtml(e, retryWrongN(q), retryStreak(q));
   var idiomQ = !!(e && e.exA);
   if (!idiomQ) html += starToggleHtml(q.key);
   if (blankKind) {
@@ -4924,11 +4969,13 @@ function buildQuizQuestionFor(kind, key) {
             : buildMeanQuestion(entry);
 }
 /* 퀴즈 틀린 단어 재출제: 맞힐 때까지, 나머지 문제를 한 바퀴 돌고 나서 새 보기로 다시 나와요 */
-function quizRequeue(q) {
+function quizRequeue(q, confirm) {
   if (!quiz || !q) return;
   var rq = buildQuizQuestionFor(q.kind, q.key);
   if (!rq) return;
   rq.isRequeue = (q.isRequeue || 0) + 1;
+  rq.wrongN = confirm ? retryWrongN(q) : retryWrongN(q) + 1;
+  rq.retryStreak = confirm ? 1 : 0;
   if (quiz.all) {
     /* '전체' 퀴즈는 아직 안 만든 문제가 뒤에 있어, 재출제는 꼬리 큐에 넣어 전부 돌고 나서 내요 */
     if (!quiz.requeueTail) quiz.requeueTail = [];
@@ -4952,7 +4999,12 @@ function quizAnswer(i) {
   UI.answered = true;
   var ok = !!picked.correct;
   var now = new Date();
-  if (ok) { quiz.correct++; recordQuizSuccess(q.key, now, false); }
+  var quizConfirm = ok && q.isRequeue && retryStreak(q) < 1;
+  if (ok) {
+    quiz.correct++;
+    if (quizConfirm) quizRequeue(q, true);   /* 한 번 더 맞혀야 완료 — SRS 기록은 그때 */
+    else recordQuizSuccess(q.key, now, false);
+  }
   else quizMarkWrong(q, now);
   el('app').querySelectorAll('.opt').forEach(function (b, bi) {
     b.disabled = true;
@@ -4964,7 +5016,7 @@ function quizAnswer(i) {
   var answerHtml = q.kind === 'mean' ? sensesHtml(q.entry) : (answerWordHtml(q.entry.w) + sensesHtml(q.entry));
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요', answerHtml,
-    quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : '')
+    quizExplain(q, picked) + (ok ? exampleBlockHtml(q.entry) : '') + (quizConfirm ? retryNoteHtml() : '')
     + (ok && quiz.preLabel === '✅ 아는 단어 4지선다' ? '<button class="btn-secondary" type="button" id="quiz-perfect" style="margin-top:12px;position:relative;z-index:5;">✨ 완벽으로 빼기 <kbd>`</kbd></button>' : ''));
   var pb = el('quiz-perfect');
   if (pb) pb.addEventListener('pointerup', function () { markPerfect(q.key); toast('✨ 완벽으로 뺐어요'); quizNext(); });
@@ -5060,15 +5112,17 @@ function quizSubmitTyped(dontKnow) {
   quizPushUndo();
   var now = new Date();
   UI.answered = true;
+  var quizConfirmT = ok && q.isRequeue && retryStreak(q) < 1;
   if (ok) {
     quiz.correct++;
-    if (q.isRequeue) { recordRetrySuccess(q.key, now); saveState(state); }
+    if (quizConfirmT) quizRequeue(q, true);
+    else if (q.isRequeue) { recordRetrySuccess(q.key, now); saveState(state); }
     else recordQuizSuccess(q.key, now, true);
   } else quizMarkWrong(q, now);
   var body = quizExplain(q, null, ok ? '' : typed);
   var answerHtml = q.kind === 'write' ? sensesHtml(entry) : (answerWordHtml(entry.w) + sensesHtml(entry));
   el('fb').innerHTML = feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), answerHtml,
-    body + (ok ? exampleBlockHtml(entry) : ''));
+    body + (ok ? exampleBlockHtml(entry) : '') + (quizConfirmT ? retryNoteHtml() : ''));
   revealFeedback();
   quizDisableControls();
   showActionBar('다음 →', quizNext);
@@ -5465,7 +5519,9 @@ function renderCard() {
   /* 두 번 이상 틀린 단어는 풀기 전에 암기팁을 먼저 펼쳐 줘요.
    * (암기팁은 뜻을 그대로 말하지 않아 답이 새지 않아요) */
   var failsN = (p && p.fails) || 0;
-  if (failsN >= 2) {
+  if (c.isRequeue) {
+    html += retryBannerHtml(entry, retryWrongN(c), retryStreak(c));
+  } else if (failsN >= 2) {
     html += '<div class="leech"><span>💡 ' + failsN + '번 틀린 단어 · 암기팁'
       + (entry.assoc ? ' <b>' + esc(entry.assoc) + '</b>' : '') + '</span></div>';
   }
@@ -5528,11 +5584,11 @@ function advanceCard() {
   renderCard();
 }
 
-function showTypedFeedback(entry, key, ok, dontKnow, kind) {
+function showTypedFeedback(entry, key, ok, dontKnow, kind, hideHesitant) {
   var body = '';
   if (kind === 'sense2' && !ok) body += '<p class="note">이건 두 번째 뜻이에요. 1번 뜻도 함께 봐요.</p>';
   body += detailsHtml(entry, { otherRows: '' });
-  if (ok) body += hesitantBoxHtml();
+  if (ok && !hideHesitant) body += hesitantBoxHtml();
   return feedbackPanel(ok, ok ? '맞았어요' : (dontKnow ? '괜찮아요' : '틀렸어요'), sensesHtml(entry), body);
 }
 
@@ -5545,10 +5601,11 @@ function addWrong(key) {
  * 오답 기록(recordFail)은 처음 틀렸을 때 한 번만 — 재출제에서 또 틀려도
  * 실패 횟수·SRS 단계가 중복으로 깎이지 않게 해요. 재출제를 맞히면
  * recordRetrySuccess(다음 날 아침 확인)로만 반영해요. */
-function requeueCard(c) {
+function requeueCard(c, confirm) {
   if (!session || !c) return;
   var copy = { word: c.word, kind: c.kind, isNew: c.isNew, isRetry: c.isRetry,
-    mcSense2: c.mcSense2, mcByMode: c.mcByMode, isRequeue: (c.isRequeue || 0) + 1 };
+    mcSense2: c.mcSense2, mcByMode: c.mcByMode, isRequeue: (c.isRequeue || 0) + 1,
+    wrongN: confirm ? retryWrongN(c) : retryWrongN(c) + 1, retryStreak: confirm ? 1 : 0 };
   session.cards.push(copy);   /* 한 바퀴 돌고 나서 맨 뒤에서 다시 */
   session.total = session.cards.length;
 }
@@ -5571,9 +5628,12 @@ function submitTyped(dontKnow) {
   sessionPushUndo();
   var now = new Date();
   UI.answered = true;
+  var confirmPending = ok && c.isRequeue && retryStreak(c) < 1;
   if (ok) {
     session.correct++;
-    if (c.kind === 'sense2') {
+    if (confirmPending) {
+      requeueCard(c, true);   /* 한 번 더 맞혀야 완료 — 기록은 그때 */
+    } else if (c.kind === 'sense2') {
       var p = ensureProg(key);
       p.sense2 = 1;
       delete p.sense2Need;
@@ -5595,7 +5655,7 @@ function submitTyped(dontKnow) {
   }
   saveState(state);
   var fb = el('fb');
-  fb.innerHTML = showTypedFeedback(entry, key, ok, dontKnow, c.kind) + leechBoxHtml(entry, key);
+  fb.innerHTML = showTypedFeedback(entry, key, ok, dontKnow, c.kind, confirmPending) + (confirmPending ? retryNoteHtml() : '') + leechBoxHtml(entry, key);
   revealFeedback();
   bindHesitant();
   var checkBtn = el('check'); if (checkBtn) checkBtn.disabled = true;
@@ -5624,8 +5684,10 @@ function answerMc(i, btn) {
     else if (bi === i) b.classList.add('wrong');
     else b.classList.add('dim');
   });
+  var confirmPendingMc = ok && c.isRequeue && retryStreak(c) < 1;
   var body = mcSourceMapHtml(entry, opts, i, !!c.mcSense2) + detailsHtml(entry, { otherRows: '' });
-  if (ok) body += hesitantBoxHtml();
+  if (ok && !confirmPendingMc) body += hesitantBoxHtml();
+  if (confirmPendingMc) body += retryNoteHtml();
   var fb = el('fb');
   fb.innerHTML = feedbackPanel(ok, ok ? '맞았어요' : '틀렸어요',
     sensesHtml(entry), body) + leechBoxHtml(entry, key);
@@ -5633,7 +5695,9 @@ function answerMc(i, btn) {
   bindHesitant();
   if (ok) {
     session.correct++;
-    if (c.mcSense2) {
+    if (confirmPendingMc) {
+      requeueCard(c, true);
+    } else if (c.mcSense2) {
       /* 두 번째 뜻을 맞혔어요 — 1번 뜻 진도(succ·step)는 그대로 두고 2번 뜻만 통과 처리 */
       var p2 = ensureProg(key);
       p2.sense2 = 1;
@@ -7315,7 +7379,8 @@ function preSaveSession() {
     testMode: pre.testMode || "mean",
     rated: pre.rated || { yes: 0, vague: 0, no: 0 },
     again: pre.again || 0,
-    words: pre.cards.map(function (c) { return (c && c.word && c.word.w) || ""; }).filter(Boolean)
+    words: pre.cards.map(function (c) { return (c && c.word && c.word.w) || ""; }).filter(Boolean),
+    retry: pre.cards.map(function (c) { return c && c.isRequeue ? [retryWrongN(c), retryStreak(c)] : null; })
   };
   try { localStorage.setItem(PRE_SESS_LS, JSON.stringify(data)); } catch (e) {}
 }
@@ -7386,7 +7451,12 @@ function startPreFromToday() {
     }
     if (list.length) {
       pre = {
-        cards: list.map(function (e) { return { word: e, flip: false, hint: false }; }),
+        cards: list.map(function (e, ci) {
+          var card = { word: e, flip: false, hint: false };
+          var rm = sess.retry && sess.retry[ci];
+          if (rm) { card.isRequeue = rm[0] || 1; card.wrongN = rm[0] || 1; card.retryStreak = rm[1] || 0; }
+          return card;
+        }),
         idx: Math.max(0, Math.min(sess.idx || 0, list.length - 1)),
         viewed: [],
         again: sess.again || 0,
@@ -7574,7 +7644,8 @@ function renderPreCard() {
   while (pre.idx < pre.cards.length) {
     var skipCard = pre.cards[pre.idx];
     var sk = String((skipCard && skipCard.word && skipCard.word.w) || '').toLowerCase();
-    if (sk && (isKnown(sk) || isStarred(sk) || (pre.source !== 'unknownBox' && isUnknownBoxed(sk)))) { pre.idx++; continue; }
+    /* 재출제 카드는 📕 모르는 단어에 담겼어도 연속 2번 맞힐 때까지 나와요 */
+    if (sk && (isKnown(sk) || isStarred(sk) || (pre.source !== 'unknownBox' && !skipCard.isRequeue && isUnknownBoxed(sk)))) { pre.idx++; continue; }
     break;
   }
   if (pre.idx >= pre.cards.length) { renderPreDone(false); return; }
@@ -7604,6 +7675,7 @@ function renderPreCard() {
     + '<button class="mini" type="button" id="pre-ai-ask" style="margin-left:6px">🤖 AI 질문</button>'
     + '</div>';
   html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
+  if (c.isRequeue) html += retryBannerHtml(e, retryWrongN(c), retryStreak(c), c.flip ? '' : null);
   if (!c.flip) {
     html += '<button class="pre-hint-btn" type="button" data-act="prehint">'
       + (c.hint ? '💡 암기팁 닫기' : '💡 암기팁만 보기') + ' <kbd>/</kbd></button>';
@@ -7687,7 +7759,11 @@ function preRate(v) {
   var key = String(c.word.w || '').toLowerCase();
   var entry = BY_WORD[key] ? c.word : null;   /* 회화·관용표현은 BY_WORD에 없어요 */
   if (!pre.rated) pre.rated = { yes: 0, vague: 0, no: 0 };
-  if (v === 2) {
+  if (v === 2 && c.isRequeue && retryStreak(c) < 1) {
+    /* 한 번 더 안다를 눌러야 완료 — 완전 외움 처리는 그때 */
+    requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1, wrongN: retryWrongN(c), retryStreak: 1 });
+    toast('🔁 한 번 더 맞히면 완료예요 (연속 정답 1/2) · ' + c.word.w);
+  } else if (v === 2) {
     if (!c.isRequeue) pre.rated.yes++;
     if (entry) {
       preMark(key, 2, 1);
@@ -7707,7 +7783,7 @@ function preRate(v) {
       if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
     } else preMark(key, 0);
     /* 틀린(모르는) 단어는 안다를 누를 때까지 같은 세션에서 다시 나와요 */
-    requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1 });
+    requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1, wrongN: retryWrongN(c) + 1, retryStreak: 0 });
   }
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
@@ -7732,7 +7808,7 @@ function preFrontUnknown() {
     if (!pre.unknown) pre.unknown = [];
     if (pre.unknown.indexOf(key) === -1) pre.unknown.push(key);
   } else preMark(key, 0);
-  requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1 });
+  requeueIn(pre.cards, pre.idx, { word: c.word, flip: false, hint: false, isRequeue: (c.isRequeue || 0) + 1, wrongN: retryWrongN(c) + 1, retryStreak: 0 });
   markPreSeen(key);
   if (pre.viewed.indexOf(c.word) === -1) pre.viewed.push(c.word);
   pre.idx++;
@@ -8371,6 +8447,11 @@ function renderSubCard() {
     + (prev ? '<span class="kind">지난번 ' + esc(subWord(prev.s)) + '</span>' : '')
     + '</div>';
   html += '<div class="row-mini">' + undoBtnHtml('sub-undo', !!(s.undoStack && s.undoStack.length)) + '</div>';
+  if (c.isRequeue) {
+    var subEntry = c.e || (c.x && BY_WORD[String(c.x.w).toLowerCase()]) || null;
+    html += retryBannerHtml(subEntry, retryWrongN(c), retryStreak(c),
+      s.flip ? '' : (subEntry && subEntry.assoc ? null : subHintHtml(c)));
+  }
   html += subFrontHtml(c);
   if (!s.flip) {
     if (s.hint) html += subHintHtml(c);
@@ -8442,17 +8523,21 @@ function subRateCurrent(v) {
   var c = sc.cards[sc.idx];
   if (!c) return;
   subPushUndo();
-  subMark(sc.kind, c.key, v);
+  var subConfirm = v === 2 && c.isRequeue && retryStreak(c) < 1;
+  if (!subConfirm) subMark(sc.kind, c.key, v);   /* 완료 기록은 연속 2번째 안다에서 */
   if (!sc.rated) sc.rated = { yes: 0, vague: 0, no: 0 };
   if (!c.isRequeue) {
     if (v === 2) sc.rated.yes++;
     else if (v === 1) sc.rated.vague++;
     else sc.rated.no++;
   }
-  if (v !== 2) {
+  if (v !== 2 || subConfirm) {
     var copy = {}; for (var kk in c) copy[kk] = c[kk];
     copy.isRequeue = (c.isRequeue || 0) + 1;
+    copy.wrongN = subConfirm ? retryWrongN(c) : retryWrongN(c) + 1;
+    copy.retryStreak = subConfirm ? 1 : 0;
     requeueIn(sc.cards, sc.idx, copy);
+    if (subConfirm) toast('🔁 한 번 더 맞히면 완료예요 (연속 정답 1/2)');
   }
   sc.idx++;
   sc.flip = false;   /* 다음 카드는 항상 앞면부터 (답이 먼저 보이지 않게) */
@@ -8759,6 +8844,8 @@ function renderFlashcard() {
   html += '<div class="word-row"><span class="word' + (String(e.w).indexOf(' ') !== -1 ? ' word-phrase' : '') + '">'
     + esc(e.w) + '</span>' + speakBtn(e.w) + '</div>';
   html += '<p class="pos center">' + esc(e.pos || '') + '</p>';
+  var fcRetry = (FC.retry || {})[key];
+  if (fcRetry && fcRetry.wrongN) html += retryBannerHtml(e, fcRetry.wrongN, fcRetry.retryStreak || 0, FC.flip ? '' : null);
   if (!FC.flip) {
     html += '<p class="pre-flip" style="margin-top:28px"><kbd>Space</kbd> 또는 카드를 눌러 뜻 · 새 암기팁 보기</p>';
   } else {
@@ -8844,7 +8931,16 @@ function fcRate(kind) {
   if (!FC || !FC.cur) return;
   fcPushUndo();
   var key = String(FC.cur.w).toLowerCase();
-  if (kind === 'known') {
+  if (!FC.retry) FC.retry = {};
+  var fcMeta = FC.retry[key];
+  if (kind === 'known' && fcMeta && fcMeta.wrongN && (fcMeta.retryStreak || 0) < 1) {
+    /* 한 번 더 안다를 눌러야 완료 — 완전 외움 처리는 그때 */
+    fcMeta.retryStreak = 1;
+    toast('🔁 한 번 더 맞히면 완료예요 (연속 정답 1/2) · ' + FC.cur.w);
+    var movedC = FC.cards.splice(FC.idx, 1)[0];
+    FC.cards.push(movedC);   /* 한 바퀴 돌고 나서 다시 */
+  } else if (kind === 'known') {
+    delete FC.retry[key];
     markKnown(key);
     if (isUnknownBoxed(key)) { delete state.unknownBox[key]; saveState(state); }
     toast('✅ 아는 단어로 뺐어요 · ' + FC.cur.w);
@@ -8853,7 +8949,8 @@ function fcRate(kind) {
     if (!state.unknownBox) state.unknownBox = {};
     state.unknownBox[key] = new Date().toISOString();
     saveState(state);
-    toast('📕 모르는 단어에 담았어요 · 안다를 누를 때까지 다시 나와요 · ' + FC.cur.w);
+    FC.retry[key] = { wrongN: ((fcMeta && fcMeta.wrongN) || 0) + 1, retryStreak: 0 };
+    toast('📕 모르는 단어에 담았어요 · 연속 2번 안다를 눌러야 완료예요 · ' + FC.cur.w);
     var moved = FC.cards.splice(FC.idx, 1)[0];
     FC.cards.push(moved);   /* 한 바퀴 돌고 나서 다시 */
   } else if (kind === 'star') {
@@ -8874,7 +8971,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=282) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=283) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -9026,7 +9123,7 @@ function tqChosung(s) {
 }
 
 /* ---- 진도 저장 ---- */
-function tqBlankState() { return { deck: 'all', order: 'freq', pos: {}, hist: {}, seed: {}, frozen: {}, again: [] }; }
+function tqBlankState() { return { deck: 'all', order: 'freq', pos: {}, hist: {}, seed: {}, frozen: {}, again: [], againMeta: {} }; }
 function tqLoadState() {
   var s = tqBlankState();
   try {
@@ -9042,6 +9139,12 @@ function tqLoadState() {
         if (o.seed && typeof o.seed === 'object') s.seed = o.seed;
         if (o.frozen && typeof o.frozen === 'object') s.frozen = o.frozen;
         if (Array.isArray(o.again)) s.again = o.again.filter(function (x) { return typeof x === 'number'; });
+        if (o.againMeta && typeof o.againMeta === 'object') {
+          Object.keys(o.againMeta).forEach(function (k) {
+            var m = o.againMeta[k];
+            if (m && typeof m === 'object') s.againMeta[k] = { wrongN: Math.max(0, m.wrongN | 0), retryStreak: Math.max(0, m.retryStreak | 0) };
+          });
+        }
       }
     }
   } catch (e) {}
@@ -9210,7 +9313,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=282').then(function (r) {
+      fetch('tips.json?v=283').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -9427,6 +9530,11 @@ function tqPaint(focusNow) {
     + speakBtn(it.w) + '</div>';
   html += '<p class="pos center">' + esc(entry.pos || it.pos || '')
     + (it.pr ? '<span class="tq-pron">' + esc(it.pr) + '</span>' : '') + '</p>';
+  var tqMeta = (TIPQ.state.againMeta || {})[it.i];
+  if (tqWasAgain(it.i) && tqMeta && tqMeta.wrongN) {
+    html += retryBannerHtml(entry, tqMeta.wrongN, tqMeta.retryStreak || 0,
+      '<p class="note center">💡 암기팁은 아래 빈칸 문장이에요.</p>');
+  }
   html += '<p class="tq-tip" id="tq-tip"></p>';
   if (touchOn) html += '<div id="tq-choices" class="opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px"></div>';
   html += '<div id="tq-fb" class="tq-fb" hidden></div>';
@@ -9742,6 +9850,8 @@ function tqAgain() {
   var cid = TIPQ.cur.i;
   TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== cid; });
   TIPQ.state.again.push(cid);
+  if (!TIPQ.state.againMeta) TIPQ.state.againMeta = {};
+  if (!TIPQ.state.againMeta[cid]) TIPQ.state.againMeta[cid] = { wrongN: 0, retryStreak: 0 };
   tqSaveNow();
   toast('🔁 단어 끝날 때 한 번 더 나와요');
   tqNext(true);
@@ -9918,14 +10028,24 @@ function tqRight(typed) { tqSnapshotUndo(); TIPQ.streak = (TIPQ.streak || 0) + 1
   tqFreezeIfIme(tqInput());
   TIPQ.phase = 'right';
   var wasAgain = tqWasAgain(it.i);
-  tqClearAgain(it.i);
-  TIPQ.state.hist[it.i] = 1;
+  var tqMetaR = (TIPQ.state.againMeta || {})[it.i];
+  var tqConfirm = wasAgain && tqMetaR && tqMetaR.wrongN > 0 && (tqMetaR.retryStreak || 0) < 1;
+  if (tqConfirm) {
+    /* 한 번 더 맞혀야 완료 — 큐 맨 뒤로 보내고 기록은 그때 */
+    tqMetaR.retryStreak = 1;
+    TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== it.i; });
+    TIPQ.state.again.push(it.i);
+    if (TIPQ.p >= TIPQ.ids.length - 1) TIPQ.state.again.push(it.i);   /* 마지막 카드면 바로 다음에 확인 카드가 오게 */
+  } else {
+    tqClearAgain(it.i);
+    TIPQ.state.hist[it.i] = 1;
+  }
   /* 맞힌 것도 오늘의 진도로 남겨요 — 10분 뒤·하루 뒤·사흘 뒤 복습이 잡히게.
    * 본체 진도(state.prog)도 반드시 저장해요 (예전에는 메모리만 바뀌어 새로고침하면 사라졌어요). */
-  try { if (wasAgain) recordRetrySuccess(it.w.toLowerCase(), new Date()); else recordSuccess(it.w.toLowerCase(), new Date()); saveState(state); } catch (e) {}
+  try { if (!tqConfirm) { if (wasAgain) recordRetrySuccess(it.w.toLowerCase(), new Date()); else recordSuccess(it.w.toLowerCase(), new Date()); } saveState(state); } catch (e) {}
   tqSave();
   tqFillBlank('ok', tqPrimaryMean(it) || typed);
-  tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry)));
+  tqFeedback('good', feedbackPanel(true, '정답', sensesHtml(entry), exampleBlockHtml(entry) + tqSynHtml(entry) + (tqConfirm ? retryNoteHtml() : '')));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
@@ -10125,7 +10245,7 @@ function tqReveal(fromDont) { TIPQ.streak = 0;
   tqSave();
   tqFillBlank(fromDont ? 'dont' : 'shown', tqPrimaryMean(it) || it.x || '');
   tqFeedback('bad', feedbackPanel(false, fromDont ? '모른다 · 📕 모르는 단어에 담았어요' : '정답을 봤어요',
-    sensesHtml(entry), tqSynHtml(entry) + '<p class="note">🔁 이 단어는 맞힐 때까지 이번 세션에서 다시 나와요.</p>'));
+    sensesHtml(entry), tqSynHtml(entry) + '<p class="note">🔁 이 단어는 연속 2번 맞힐 때까지 이번 세션에서 다시 나와요.</p>'));
   var hint = el('tq-hint'), rev = el('tq-reveal');
   if (hint) hint.disabled = true;
   if (rev) rev.disabled = true;
@@ -10163,6 +10283,7 @@ function tqSnapshotUndo() {
     prevPos: TIPQ.state.pos[tqPosKey()] || 0,
     posKey: tqPosKey(),
     prevAgain: (TIPQ.state.again || []).slice(),
+    prevAgainMeta: cloneJson(TIPQ.state.againMeta || {}),
     keyState: snapshotKeyState(w)
   };
 }
@@ -10182,6 +10303,7 @@ function tqUndo() {
   if (!u.prevUnknown) removeUnknownBox(u.w);
   if (u.keyState) restoreKeyState(u.keyState);
   if (u.prevAgain) TIPQ.state.again = u.prevAgain.slice();
+  if (u.prevAgainMeta) TIPQ.state.againMeta = cloneJson(u.prevAgainMeta);
   saveState(state);
   if (u.prevHist === undefined) delete TIPQ.state.hist[u.id];
   else TIPQ.state.hist[u.id] = u.prevHist;
@@ -10201,13 +10323,19 @@ function tqWasAgain(id) {
 function tqQueueWrong(id) {
   if (!TIPQ) return;
   if (!Array.isArray(TIPQ.state.again)) TIPQ.state.again = [];
+  if (!TIPQ.state.againMeta) TIPQ.state.againMeta = {};
+  var prev = TIPQ.state.againMeta[id];
+  TIPQ.state.againMeta[id] = { wrongN: ((prev && prev.wrongN) || 0) + 1, retryStreak: 0 };
   TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== id; });
   TIPQ.state.again.push(id);
+  /* 마지막 카드에서 틀리면 확인 카드가 바로 다음에 오게 한 장 더 붙여요 */
+  if (TIPQ.cur && TIPQ.cur.i === id && TIPQ.p >= TIPQ.ids.length - 1) TIPQ.state.again.push(id);
 }
 function tqClearAgain(id) {
   if (TIPQ && TIPQ.state && Array.isArray(TIPQ.state.again)) {
     TIPQ.state.again = TIPQ.state.again.filter(function (x) { return x !== id; });
   }
+  if (TIPQ && TIPQ.state && TIPQ.state.againMeta) delete TIPQ.state.againMeta[id];
 }
 function tqKnow() {
   if (!TIPQ || !TIPQ.cur) return;
@@ -10404,14 +10532,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=282', 3), fetchRetry('words2.json?v=282', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=283', 3), fetchRetry('words2.json?v=283', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json?v=282').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=283').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=282').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
