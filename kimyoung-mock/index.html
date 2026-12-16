@@ -53,6 +53,22 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
 .hidden{display:none!important}
+
+/* 성적 분석표 (2026-12-16 복원) */
+:root{--a:#2563eb;--a2:#60a5fa;--line2:#e3ded2;--tint3:#eef4ff}
+.tiny{font-size:12.5px}
+.row{display:flex;align-items:center;gap:10px}
+.spacer{flex:1}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;background:#fff}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:99px}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+table.tbl td,table.tbl th{padding:6px 5px;border-bottom:1px solid var(--line)}
+table.tbl th.c,table.tbl td.c{text-align:center}
+table.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.card.pad{padding:16px}
 </style>
 </head>
 <body>
@@ -229,6 +245,11 @@ function submitExam(){
   Object.keys(byPart).forEach(function(p){html+='<tr><td>'+esc(p)+'</td><td>'+byPart[p].c+' / '+byPart[p].t+'</td></tr>';});
   html+='</table>'+(wrong.length?'<p>틀린 문항: '+wrong.join(", ")+'</p>':'<p>전부 맞혔어요.</p>')
     +'<button type="button" id="btnReview">문항별 해설 보기</button> <button type="button" id="btnRetry">다시 풀기</button></div>';
+  if(window.KY_REPORT){
+    var SR={exam:{answers:state.answers},exams:{}};
+    DATA.exams.forEach(function(e2){var rr=lsGet(LS.result+e2.no,null);if(rr)SR.exams[String(e2.no)]={result:{score:rr.score}};});
+    html+=window.KY_REPORT(state.examNo,{score:score},SR);
+  }
   $("#app").innerHTML=html;
   $("#btnReview").addEventListener("click",function(){renderExam();window.scrollTo(0,0);});
   $("#btnRetry").addEventListener("click",function(){
@@ -463,6 +484,165 @@ window.addEventListener("resize",function(){
 $("#btnHome").addEventListener("click",renderHome);
 $("#btnWrong").addEventListener("click",renderWrong);
 renderHome();
+</script>
+
+<script id="kyReportScript">
+window.KY_META = {"exams": {"1": {"name": "4월 편입모의고사", "items": {"1": {"p": "어휘", "a": 2}, "2": {"p": "어휘", "a": 1}, "3": {"p": "어휘", "a": 3}, "4": {"p": "어휘", "a": 2}, "5": {"p": "어휘", "a": 4}, "6": {"p": "어휘", "a": 2}, "7": {"p": "어휘", "a": 3}, "8": {"p": "문법", "a": 4}, "9": {"p": "문법", "a": 3}, "10": {"p": "문법", "a": 2}, "11": {"p": "문법", "a": 3}, "12": {"p": "문법", "a": 1}, "13": {"p": "문법", "a": 4}, "14": {"p": "문법", "a": 3}, "15": {"p": "문법", "a": 4}, "16": {"p": "논리", "a": 4}, "17": {"p": "논리", "a": 3}, "18": {"p": "논리", "a": 2}, "19": {"p": "논리", "a": 3}, "20": {"p": "논리", "a": 4}, "21": {"p": "논리", "a": 2}, "22": {"p": "독해", "a": 2}, "23": {"p": "독해", "a": 3}, "24": {"p": "독해", "a": 1}, "25": {"p": "독해", "a": 2}, "26": {"p": "독해", "a": 3}, "27": {"p": "독해", "a": 2}, "28": {"p": "독해", "a": 2}, "29": {"p": "독해", "a": 3}, "30": {"p": "독해", "a": 4}, "31": {"p": "독해", "a": 3}, "32": {"p": "독해", "a": 4}, "33": {"p": "독해", "a": 4}, "34": {"p": "독해", "a": 1}, "35": {"p": "독해", "a": 3}, "36": {"p": "독해", "a": 1}, "37": {"p": "독해", "a": 3}, "38": {"p": "독해", "a": 4}, "39": {"p": "독해", "a": 4}, "40": {"p": "독해", "a": 1}}}, "2": {"name": "5월 편입모의고사", "items": {"1": {"p": "어휘", "a": 1}, "2": {"p": "어휘", "a": 2}, "3": {"p": "어휘", "a": 4}, "4": {"p": "어휘", "a": 2}, "5": {"p": "어휘", "a": 3}, "6": {"p": "어휘", "a": 2}, "7": {"p": "문법", "a": 2}, "8": {"p": "문법", "a": 4}, "9": {"p": "문법", "a": 3}, "10": {"p": "문법", "a": 4}, "11": {"p": "문법", "a": 2}, "12": {"p": "문법", "a": 2}, "13": {"p": "문법", "a": 4}, "14": {"p": "문법", "a": 2}, "15": {"p": "논리", "a": 3}, "16": {"p": "논리", "a": 2}, "17": {"p": "논리", "a": 2}, "18": {"p": "논리", "a": 3}, "19": {"p": "논리", "a": 4}, "20": {"p": "논리", "a": 3}, "21": {"p": "논리", "a": 3}, "22": {"p": "독해", "a": 4}, "23": {"p": "독해", "a": 3}, "24": {"p": "독해", "a": 2}, "25": {"p": "독해", "a": 3}, "26": {"p": "독해", "a": 4}, "27": {"p": "독해", "a": 4}, "28": {"p": "독해", "a": 3}, "29": {"p": "독해", "a": 4}, "30": {"p": "독해", "a": 1}, "31": {"p": "독해", "a": 3}, "32": {"p": "독해", "a": 2}, "33": {"p": "독해", "a": 3}, "34": {"p": "독해", "a": 2}, "35": {"p": "독해", "a": 3}, "36": {"p": "독해", "a": 4}, "37": {"p": "독해", "a": 3}, "38": {"p": "독해", "a": 2}, "39": {"p": "독해", "a": 3}, "40": {"p": "독해", "a": 4}}}, "3": {"name": "예비 배치고사", "items": {"1": {"p": "어휘", "a": 3}, "2": {"p": "어휘", "a": 4}, "3": {"p": "어휘", "a": 1}, "4": {"p": "어휘", "a": 2}, "5": {"p": "어휘", "a": 4}, "6": {"p": "어휘", "a": 2}, "7": {"p": "문법", "a": 3}, "8": {"p": "문법", "a": 4}, "9": {"p": "문법", "a": 3}, "10": {"p": "문법", "a": 2}, "11": {"p": "문법", "a": 3}, "12": {"p": "문법", "a": 4}, "13": {"p": "문법", "a": 4}, "14": {"p": "논리", "a": 1}, "15": {"p": "논리", "a": 4}, "16": {"p": "논리", "a": 3}, "17": {"p": "논리", "a": 2}, "18": {"p": "논리", "a": 1}, "19": {"p": "논리", "a": 2}, "20": {"p": "논리", "a": 4}, "21": {"p": "논리", "a": 4}, "22": {"p": "독해", "a": 2}, "23": {"p": "독해", "a": 4}, "24": {"p": "독해", "a": 2}, "25": {"p": "독해", "a": 3}, "26": {"p": "독해", "a": 3}, "27": {"p": "독해", "a": 4}, "28": {"p": "독해", "a": 1}, "29": {"p": "독해", "a": 3}, "30": {"p": "독해", "a": 2}, "31": {"p": "독해", "a": 1}, "32": {"p": "독해", "a": 2}, "33": {"p": "독해", "a": 4}, "34": {"p": "독해", "a": 1}, "35": {"p": "독해", "a": 2}, "36": {"p": "독해", "a": 1}, "37": {"p": "독해", "a": 3}, "38": {"p": "독해", "a": 4}, "39": {"p": "독해", "a": 4}, "40": {"p": "독해", "a": 1}}}, "4": {"name": "7월 편입모의고사", "items": {"1": {"p": "어휘", "a": 2}, "2": {"p": "어휘", "a": 4}, "3": {"p": "어휘", "a": 1}, "4": {"p": "어휘", "a": 4}, "5": {"p": "관용어구", "a": 4}, "6": {"p": "문법", "a": 1}, "7": {"p": "문법", "a": 3}, "8": {"p": "문법", "a": 4}, "9": {"p": "문법", "a": 2}, "10": {"p": "문법", "a": 4}, "11": {"p": "문법", "a": 3}, "12": {"p": "논리", "a": 1}, "13": {"p": "논리", "a": 4}, "14": {"p": "논리", "a": 3}, "15": {"p": "논리", "a": 1}, "16": {"p": "논리", "a": 2}, "17": {"p": "논리", "a": 3}, "18": {"p": "논리", "a": 4}, "19": {"p": "논리", "a": 3}, "20": {"p": "독해", "a": 1}, "21": {"p": "독해", "a": 3}, "22": {"p": "독해", "a": 3}, "23": {"p": "독해", "a": 3}, "24": {"p": "독해", "a": 1}, "25": {"p": "독해", "a": 3}, "26": {"p": "독해", "a": 4}, "27": {"p": "독해", "a": 4}, "28": {"p": "독해", "a": 4}, "29": {"p": "독해", "a": 3}, "30": {"p": "독해", "a": 2}, "31": {"p": "독해", "a": 4}, "32": {"p": "독해", "a": 2}, "33": {"p": "독해", "a": 4}, "34": {"p": "독해", "a": 1}, "35": {"p": "독해", "a": 4}, "36": {"p": "독해", "a": 2}, "37": {"p": "독해", "a": 4}, "38": {"p": "독해", "a": 3}, "39": {"p": "독해", "a": 2}, "40": {"p": "독해", "a": 1}}}, "5": {"name": "8월 편입모의고사", "items": {"1": {"p": "어휘", "a": 2}, "2": {"p": "어휘", "a": 3}, "3": {"p": "어휘", "a": 4}, "4": {"p": "어휘", "a": 3}, "5": {"p": "어휘", "a": 4}, "6": {"p": "문법", "a": 2}, "7": {"p": "문법", "a": 3}, "8": {"p": "문법", "a": 4}, "9": {"p": "문법", "a": 2}, "10": {"p": "문법", "a": 4}, "11": {"p": "문법", "a": 4}, "12": {"p": "논리", "a": 3}, "13": {"p": "논리", "a": 4}, "14": {"p": "논리", "a": 3}, "15": {"p": "논리", "a": 1}, "16": {"p": "논리", "a": 2}, "17": {"p": "논리", "a": 1}, "18": {"p": "논리", "a": 1}, "19": {"p": "논리", "a": 2}, "20": {"p": "독해", "a": 4}, "21": {"p": "독해", "a": 3}, "22": {"p": "독해", "a": 3}, "23": {"p": "독해", "a": 4}, "24": {"p": "독해", "a": 4}, "25": {"p": "독해", "a": 1}, "26": {"p": "독해", "a": 3}, "27": {"p": "독해", "a": 4}, "28": {"p": "독해", "a": 1}, "29": {"p": "독해", "a": 2}, "30": {"p": "독해", "a": 3}, "31": {"p": "독해", "a": 1}, "32": {"p": "독해", "a": 3}, "33": {"p": "독해", "a": 2}, "34": {"p": "독해", "a": 4}, "35": {"p": "독해", "a": 1}, "36": {"p": "독해", "a": 2}, "37": {"p": "독해", "a": 2}, "38": {"p": "독해", "a": 1}, "39": {"p": "독해", "a": 4}, "40": {"p": "독해", "a": 4}}}, "6": {"name": "9월 전국모의고사", "items": {"1": {"p": "어휘", "a": 4}, "2": {"p": "어휘", "a": 1}, "3": {"p": "어휘", "a": 3}, "4": {"p": "어휘", "a": 4}, "5": {"p": "어휘", "a": 2}, "6": {"p": "문법", "a": 3}, "7": {"p": "문법", "a": 4}, "8": {"p": "문법", "a": 2}, "9": {"p": "문법", "a": 3}, "10": {"p": "문법", "a": 2}, "11": {"p": "문법", "a": 3}, "12": {"p": "논리", "a": 3}, "13": {"p": "논리", "a": 1}, "14": {"p": "논리", "a": 3}, "15": {"p": "논리", "a": 4}, "16": {"p": "논리", "a": 2}, "17": {"p": "논리", "a": 1}, "18": {"p": "논리", "a": 4}, "19": {"p": "논리", "a": 3}, "20": {"p": "독해", "a": 1}, "21": {"p": "독해", "a": 3}, "22": {"p": "독해", "a": 4}, "23": {"p": "독해", "a": 1}, "24": {"p": "독해", "a": 4}, "25": {"p": "독해", "a": 3}, "26": {"p": "독해", "a": 4}, "27": {"p": "독해", "a": 4}, "28": {"p": "독해", "a": 4}, "29": {"p": "독해", "a": 3}, "30": {"p": "독해", "a": 3}, "31": {"p": "독해", "a": 4}, "32": {"p": "독해", "a": 2}, "33": {"p": "독해", "a": 3}, "34": {"p": "독해", "a": 4}, "35": {"p": "독해", "a": 2}, "36": {"p": "독해", "a": 2}, "37": {"p": "독해", "a": 4}, "38": {"p": "독해", "a": 3}, "39": {"p": "독해", "a": 2}, "40": {"p": "독해", "a": 3}}}, "7": {"name": "10월 최종 배치고사Ⅰ", "items": {"1": {"p": "어휘", "a": 2}, "2": {"p": "어휘", "a": 4}, "3": {"p": "어휘", "a": 3}, "4": {"p": "어휘", "a": 1}, "5": {"p": "어휘", "a": 2}, "6": {"p": "문법", "a": 2}, "7": {"p": "문법", "a": 3}, "8": {"p": "문법", "a": 1}, "9": {"p": "문법", "a": 2}, "10": {"p": "문법", "a": 1}, "11": {"p": "문법", "a": 3}, "12": {"p": "논리", "a": 3}, "13": {"p": "논리", "a": 3}, "14": {"p": "논리", "a": 4}, "15": {"p": "논리", "a": 1}, "16": {"p": "논리", "a": 1}, "17": {"p": "논리", "a": 3}, "18": {"p": "논리", "a": 3}, "19": {"p": "논리", "a": 1}, "20": {"p": "논리", "a": 2}, "21": {"p": "독해", "a": 2}, "22": {"p": "독해", "a": 2}, "23": {"p": "독해", "a": 4}, "24": {"p": "독해", "a": 4}, "25": {"p": "독해", "a": 3}, "26": {"p": "독해", "a": 2}, "27": {"p": "독해", "a": 3}, "28": {"p": "독해", "a": 1}, "29": {"p": "독해", "a": 4}, "30": {"p": "독해", "a": 3}, "31": {"p": "독해", "a": 2}, "32": {"p": "독해", "a": 4}, "33": {"p": "독해", "a": 2}, "34": {"p": "독해", "a": 4}, "35": {"p": "독해", "a": 1}, "36": {"p": "독해", "a": 3}, "37": {"p": "독해", "a": 4}, "38": {"p": "독해", "a": 4}, "39": {"p": "독해", "a": 4}, "40": {"p": "독해", "a": 1}}}, "8": {"name": "11월 최종 배치고사Ⅱ", "items": {"1": {"p": "어휘", "a": 3}, "2": {"p": "어휘", "a": 1}, "3": {"p": "어휘", "a": 3}, "4": {"p": "관용어구", "a": 2}, "5": {"p": "문법", "a": 4}, "6": {"p": "문법", "a": 1}, "7": {"p": "문법", "a": 2}, "8": {"p": "문법", "a": 2}, "9": {"p": "논리", "a": 3}, "10": {"p": "논리", "a": 2}, "11": {"p": "논리", "a": 3}, "12": {"p": "논리", "a": 1}, "13": {"p": "논리", "a": 4}, "14": {"p": "논리", "a": 2}, "15": {"p": "논리", "a": 3}, "16": {"p": "논리", "a": 4}, "17": {"p": "논리", "a": 3}, "18": {"p": "논리", "a": 1}, "19": {"p": "독해", "a": 3}, "20": {"p": "독해", "a": 4}, "21": {"p": "독해", "a": 3}, "22": {"p": "독해", "a": 3}, "23": {"p": "독해", "a": 4}, "24": {"p": "독해", "a": 4}, "25": {"p": "독해", "a": 1}, "26": {"p": "독해", "a": 1}, "27": {"p": "독해", "a": 2}, "28": {"p": "독해", "a": 3}, "29": {"p": "독해", "a": 2}, "30": {"p": "독해", "a": 3}, "31": {"p": "독해", "a": 3}, "32": {"p": "독해", "a": 4}, "33": {"p": "독해", "a": 2}, "34": {"p": "독해", "a": 2}, "35": {"p": "독해", "a": 4}, "36": {"p": "독해", "a": 1}, "37": {"p": "독해", "a": 2}, "38": {"p": "독해", "a": 3}, "39": {"p": "독해", "a": 3}, "40": {"p": "독해", "a": 1}}}}, "hist": {"_note": "김영편입 실제 응시 성적 기준선(사용자 제공). 6월 예비 배치고사와 10월 최종 배치고사Ⅰ은 상세 기록 없음.", "baseline": {"1": {"score": 45.0, "label": "4월"}, "2": {"score": 42.5, "label": "5월"}, "3": {"score": null, "label": "예비 배치고사"}, "4": {"score": 55.0, "label": "7월"}, "5": {"score": 37.5, "label": "8월"}, "6": {"score": 40.0, "label": "9월"}, "7": {"score": null, "label": "10월 최종Ⅰ"}, "8": {"score": 37.5, "label": "11월 최종Ⅱ"}}, "nov_detail": {"exam": 8, "total": {"score": 37.5, "max": 100, "avg": 49.9, "top30": 70.8, "percentile": 27.2}, "parts": {"문법": {"got": 2.5, "max": 10, "avg": 4.3}, "어휘": {"got": 7.5, "max": 7.5, "avg": 4.6}, "관용어구": {"got": 0, "max": 2.5, "avg": 1.8}, "독해": {"got": 15, "max": 45, "avg": 25.6}, "논리": {"got": 12.5, "max": 25, "avg": 12.1}}, "difficulty": {"1": ["B", 79.4], "2": ["D", 37.3], "3": ["B", 62.6], "4": ["B", 73.9], "5": ["C", 48.3], "6": ["C", 41.5], "7": ["B", 71.1], "8": ["E", 16.7], "9": ["B", 74.4], "10": ["B", 67.8], "11": ["C", 53.6], "12": ["B", 70.8], "13": ["D", 37.6], "14": ["C", 53.9], "15": ["D", 30.4], "16": ["D", 24.6], "17": ["C", 48.2], "18": ["D", 28.4], "19": ["C", 40.0], "20": ["B", 74.1], "21": ["B", 64.6], "22": ["B", 65.5], "23": ["D", 30.8], "24": ["C", 47.2], "25": ["C", 55.9], "26": ["D", 37.3], "27": ["C", 47.3], "28": ["B", 72.9], "29": ["C", 41.7], "30": ["C", 55.5], "31": ["C", 44.4], "32": ["C", 44.4], "33": ["B", 74.5], "34": ["E", 19.0], "35": ["C", 53.2], "36": ["C", 41.4], "37": ["C", 53.5], "38": ["D", 25.8], "39": ["C", 53.6], "40": ["D", 35.2]}}}};
+(function () {
+  var M = window.KY_META || { exams: {}, hist: {} };
+  var CIRC = ['①', '②', '③', '④', '⑤'];
+  var AREAS = ['어휘', '관용어구', '문법', '논리', '독해'];
+  var DIFF_ORDER = ['B', 'C', 'D', 'E'];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function bar(p, color) {
+    var pc = Math.max(0, Math.min(100, p));
+    return '<div class="bar" style="margin:5px 0"><i style="width:' + pc + '%;background:' + (color || 'var(--a)') + '"></i></div>';
+  }
+  function scoreOf(S, no) {
+    var st = S && S.exams ? S.exams[String(no)] : null;
+    if (!st || !st.result) return null;
+    return Math.round(st.result.score * 10) / 10;
+  }
+
+  window.KY_REPORT = function (examNo, r, S) {
+    examNo = Number(examNo);
+    var meta = (M.exams && M.exams[String(examNo)]) || { items: {} };
+    var hist = M.hist || {};
+    var base = (hist.baseline || {})[String(examNo)] || {};
+    var answers = (S && S.exam && S.exam.answers) || {};
+
+    /* ---------- ① 이번 점수 vs 예전 김영 점수 ---------- */
+    var head = '<div class="card pad" style="margin-top:12px" id="scoreReport">' +
+      '<div class="row"><h3 style="font-size:16px">📊 성적 분석표</h3><span class="spacer"></span>' +
+      '<span class="chip">' + esc(meta.name || ('exam' + examNo)) + '</span></div>';
+
+    var mine = Math.round(r.score * 10) / 10;
+    var cmp;
+    if (base.score == null) {
+      cmp = '<div class="tiny muted" style="margin:8px 0 2px">김영 실제 응시 기록 없음 — 이번 점수가 기준선이 됩니다.</div>' +
+        '<div style="font-size:22px;font-weight:800">' + mine + '점</div>';
+    } else {
+      var d = Math.round((mine - base.score) * 10) / 10;
+      var up = d > 0, same = d === 0;
+      var badge = '<span style="display:inline-block;padding:3px 9px;border-radius:999px;font-weight:800;font-size:13px;' +
+        'background:' + (up ? 'rgba(16,163,74,.12)' : same ? 'rgba(120,120,120,.12)' : 'rgba(200,60,60,.12)') + ';' +
+        'color:' + (up ? '#0f8a3f' : same ? '#555' : '#b03030') + '">' + (up ? '+' + d : d) + '점</span>';
+      cmp = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px">' +
+        '<div><div class="tiny muted">예전 김영 점수</div><div style="font-size:20px;font-weight:700">' + base.score + '</div></div>' +
+        '<div style="font-size:18px;color:var(--muted)">→</div>' +
+        '<div><div class="tiny muted">이번 점수</div><div style="font-size:22px;font-weight:800">' + mine + '</div></div>' +
+        badge + '</div>' +
+        '<div class="tiny muted">' + esc(base.label || '') + ' 원점수 기준 · 100점 만점(40문항 × 2.5점)</div>';
+    }
+    var out = head + cmp;
+
+    /* ---------- ② 영역별 정답률 + 최약 파트 ---------- */
+    var agg = {};
+    AREAS.forEach(function (a) { agg[a] = { c: 0, n: 0, got: 0, max: 0 }; });
+    Object.keys(meta.items || {}).forEach(function (no) {
+      var it = meta.items[no];
+      var a = agg[it.p] || (agg[it.p] = { c: 0, n: 0, got: 0, max: 0 });
+      a.n += 1; a.max += 2.5;
+      var my = answers[no];
+      if (my != null && Number(my) === Number(it.a)) { a.c += 1; a.got += 2.5; }
+    });
+    var rows = '', weak = null;
+    AREAS.forEach(function (a) {
+      var v = agg[a];
+      if (!v || !v.n) return;
+      var pp = v.c / v.n;
+      if (!weak || pp < weak.pp) weak = { a: a, pp: pp, v: v };
+      rows += '<div style="margin:7px 0"><div class="row" style="align-items:baseline">' +
+        '<b style="font-size:13px">' + a + '</b><span class="spacer"></span>' +
+        '<span class="tiny muted">' + v.c + '/' + v.n + '문항 · ' + (Math.round(v.got * 10) / 10) + '/' + v.max + '점 · ' + Math.round(pp * 100) + '%</span></div>' +
+        bar(pp * 100, pp >= 0.8 ? '#12a150' : pp >= 0.5 ? '#d29a12' : '#c0392b') + '</div>';
+    });
+    out += '<div class="divider"></div><div class="tiny muted">영역별 정답률 (어휘·문법·논리=빈칸·문맥, 독해=나머지)</div>' + rows;
+
+    if (weak) {
+      var tips = {
+        '관용어구': '숙어·관용표현은 전치사와 목적어까지 한 덩어리로 외워야 실전에서 바로 읽힙니다. 오답 표현은 예문 한 줄과 함께 노트에 옮기세요.',
+        '어휘': '밑줄 어휘는 문장 앞뒤 논리(대조·인과)로 뜻을 좁히는 훈련이 먼저입니다. 오늘 회차 오답 어휘를 하루 3회 소리 내어 읽으세요.',
+        '문법': '문법·어법 문항은 수일치·병렬·관계사·시제 네 축에서 반복 출제됩니다. 오답마다 “왜 틀렸는지 한 줄”을 적어 두세요.',
+        '논리': '빈칸·문맥 논리는 연결어(however, for example, in fact)와 지시어(this, such)를 표시하며 읽으면 정답률이 빨리 올라갑니다.',
+        '독해': '주제·제목 문항은 첫 문단과 마지막 문장, 일치 문항은 선지의 수식어(모든/항상/오직)를 먼저 확인하세요. 오답 선지가 원문에서 어디를 비틀었는지 찾는 것이 핵심입니다.'
+      };
+      out += '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--tint3);border:1px solid var(--line2)">' +
+        '<b style="font-size:13px">가장 약한 파트 — ' + weak.a + ' (' + Math.round(weak.pp * 100) + '%)</b>' +
+        '<div class="tiny" style="margin-top:4px">' + esc(tips[weak.a] || '') + '</div></div>';
+    }
+
+    /* 회차별 성장 추이 */
+    var trend = '', anyTrend = false;
+    for (var no = 1; no <= 8; no++) {
+      var b2 = (hist.baseline || {})[String(no)] || {};
+      var now = scoreOf(S, no);
+      if (b2.score == null && now == null) continue;
+      anyTrend = true;
+      var dd = (b2.score != null && now != null) ? Math.round((now - b2.score) * 10) / 10 : null;
+      trend += '<tr><td>' + esc(b2.label || ('exam' + no)) + '</td><td class="num">' + (b2.score == null ? '—' : b2.score) + '</td>' +
+        '<td class="num">' + (now == null ? '—' : now) + '</td>' +
+        '<td class="num" style="color:' + (dd == null ? 'var(--muted)' : dd > 0 ? '#0f8a3f' : dd < 0 ? '#b03030' : 'var(--muted)') + '">' +
+        (dd == null ? '—' : (dd > 0 ? '+' + dd : dd)) + '</td></tr>';
+    }
+    if (anyTrend) {
+      out += '<div class="divider"></div><div class="tiny muted">회차별 성장 추이 (김영 응시 점수 → 이 앱 점수)</div>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>회차</th><th class="c">김영</th><th class="c">이번</th><th class="c">Δ</th></tr></thead><tbody>' +
+        trend + '</tbody></table></div>';
+    }
+
+    /* ---------- ③ 11월 최종배치Ⅱ: 난이도·전국 정답률 대조 ---------- */
+    var nov = hist.nov_detail;
+    if (nov && Number(nov.exam) === examNo) {
+      var t = nov.total;
+      out += '<div class="divider"></div><div class="tiny muted">11월 최종배치Ⅱ 상세 — 김영 전체 평균 ' + t.avg + '점 · 상위 30% ' + t.top30 + '점 · 내 백분위 ' + t.percentile + '</div>';
+      var pr = '';
+      Object.keys(nov.parts).forEach(function (k) {
+        var v = nov.parts[k];
+        var gap = Math.round((v.got - v.avg) * 10) / 10;
+        pr += '<tr><td>' + esc(k) + '</td><td class="num">' + v.got + '/' + v.max + '</td><td class="num">' + v.avg + '</td>' +
+          '<td class="num" style="color:' + (gap >= 0 ? '#0f8a3f' : '#b03030') + '">' + (gap > 0 ? '+' + gap : gap) + '</td></tr>';
+      });
+      out += '<div class="tbl-wrap" style="margin-top:6px"><table class="tbl"><thead><tr><th>영역</th><th class="c">내 점수</th><th class="c">전국 평균</th><th class="c">Δ</th></tr></thead><tbody>' + pr + '</tbody></table></div>';
+
+      var diffSets = {}, missB = [], easyWrong = [];
+      Object.keys(nov.difficulty || {}).forEach(function (q) {
+        var dv = nov.difficulty[q], dk = dv[0], rate = dv[1];
+        diffSets[dk] = (diffSets[dk] || 0) + 1;
+        var my = answers[q], correct = my != null && Number(my) === Number((meta.items[q] || {}).a);
+        if (!correct) {
+          var row = '<div class="tiny" style="margin:3px 0"><b>' + q + '번</b> · 난이도 ' + dk + ' · 전국 정답률 ' + dv[1] + '%' +
+            (my == null ? ' · <span style="color:#b03030">미응답</span>' : ' · 내 답 ' + CIRC[Number(my) - 1]) +
+            ' · 정답 ' + CIRC[Number((meta.items[q] || {}).a) - 1] + '</div>';
+          if (rate >= 60) missB.push(row);
+          else easyWrong.push(row);
+        }
+      });
+      var ds = DIFF_ORDER.filter(function (k) { return diffSets[k]; })
+        .map(function (k) { return k + '급 ' + diffSets[k] + '문항'; }).join(' · ');
+      out += '<div class="divider"></div><div class="tiny muted">난이도 구성 — ' + esc(ds) + ' (B 쉬움 → E 어려움)</div>';
+      if (missB.length) {
+        out += '<div style="margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(192,57,43,.06);border:1px solid rgba(192,57,43,.25)">' +
+          '<b style="font-size:13px">남들 다 맞힌 B급 문항 중 틀린 것 — ' + missB.length + '개</b>' +
+          '<div class="tiny muted" style="margin:3px 0 6px">전국 정답률 60% 이상인데 내가 놓친 문항입니다. 여기서만 점수를 되찾으면 ' +
+          (Math.round(missB.length * 2.5 * 10) / 10) + '점입니다.</div>' + missB.join('') + '</div>';
+      } else {
+        out += '<div class="tiny" style="margin-top:8px">B급(쉬운) 문항은 모두 맞혔습니다 — 실수 없이 기본을 지켰습니다.</div>';
+      }
+      if (easyWrong.length) {
+        out += '<div class="tiny muted" style="margin-top:8px">그 밖의 오답(D·E급 중심) ' + easyWrong.length + '개 — 지금은 버려도 되는 문항입니다.</div>';
+      }
+    }
+
+    out += '</div>';
+    return out;
+  };
+})();
 </script>
 </body>
 </html>
