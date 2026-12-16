@@ -1180,6 +1180,14 @@
 .ab-line{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
 .ab-line b{display:block;font-size:16.5px;font-weight:700;color:var(--text);margin-bottom:4px}
 .ab-line .senses{margin:0;padding:0;font-size:13.5px;color:var(--text-2);line-height:1.55}
+
+/* ☁️ 클라우드 동기화 상태 배지 */
+.sync-row{display:flex;justify-content:flex-end;margin:2px 2px 8px}
+.sync-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:-0.01em;cursor:pointer;box-shadow:none;-webkit-tap-highlight-color:transparent}
+.sync-chip:active{background:var(--surface-3)}
+.sync-chip .sync-ico{font-size:13px;line-height:1}
+.sync-chip.syncing{color:var(--blue);border-color:rgba(49,130,246,.35);background:var(--blue-weak)}
+.sync-chip.err{color:var(--red);border-color:rgba(240,68,82,.3);background:var(--red-weak)}
 </style>
 </head>
 <body>
@@ -1224,6 +1232,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=285"></script>
+<script src="app.js?v=286"></script>
 </body>
 </html>

@@ -980,10 +980,290 @@ function saveState(s) {
       try { toast('⚠️ 진도를 저장하지 못했어요. 기기 저장 공간을 확인하고, 진도 파일로 백업해 주세요.'); } catch (e2) {}
     }
   }
+  try { if (typeof pushCloudSync === 'function') pushCloudSync(false); } catch (e) {}
   try { goalMilestoneTick(); } catch (e) {}
 }
-/* 클라우드 동기화는 중단했어요 — 진도 이동은 내보내기/가져오기 파일로만 해요.
- * (예전 죽은 코드에 있던 무검증 덮어쓰기 로직은 재활성화 위험이 있어 제거했습니다.) */
+/* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 갤럭시) =================
+ * · 첫 pull이 끝나기 전(_cloudPullDone=false)에는 PUT하지 않아 기존 서버 진도를 지켜요.
+ * · 서버 ts가 이 기기 ts보다 새로우면 서버 진도를 받아오고(덮어쓰기 전 옛 진도는 백업 키에 보관),
+ *   이 기기 ts가 더 새롭고 진도가 있으면 서버를 최신으로 올려요.
+ * · 빈 데이터로 서버를 덮어쓰지 않아요.
+ */
+var CLOUD_SYNC_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a26fbd408e1adc';
+var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
+var CLOUD_PULL_COOLDOWN = 30000;
+var _cloudTimer = 0;
+var _cloudPullDone = false;   /* 앱 시작 직후 첫 pull이 끝났는지 */
+var _cloudPending = false;    /* pull 전에 생긴 저장 요청 */
+var _cloudSyncing = false;
+var _cloudLastErr = false;
+var _cloudLastPullAt = 0;
+
+function getCloudTs() {
+  try { return Number(localStorage.getItem(CLOUD_TS_LS) || 0) || 0; } catch (e) { return 0; }
+}
+function setCloudTs(ts) {
+  try { localStorage.setItem(CLOUD_TS_LS, String(ts || 0)); } catch (e) {}
+}
+
+function cloudReadRaw() {
+  var out = { state: '', tipq: '', fc: '' };
+  try { out.state = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
+  try { out.tipq = localStorage.getItem(TIPQ_LS) || ''; } catch (e) {}
+  try { out.fc = localStorage.getItem(FC_LS) || ''; } catch (e) {}
+  return out;
+}
+
+/* 이 기기에 아직 올리지 못한 진도가 있는지 — 빈 데이터로 서버를 덮지 않기 위한 검사 */
+function cloudHasLocalProgress() {
+  try {
+    var s = state;
+    if (s && typeof s === 'object') {
+      var maps = ['prog', 'known', 'star', 'unknownBox', 'perfect', 'preProg', 'preSeen', 'diag', 'flagTips', 'fcSeen'];
+      for (var i = 0; i < maps.length; i++) {
+        var m = s[maps[i]];
+        if (m && typeof m === 'object' && Object.keys(m).length) return true;
+      }
+      if (Array.isArray(s.recent) && s.recent.length) return true;
+      if (Array.isArray(s.preOrderKeys) && s.preOrderKeys.length) return true;
+    }
+    var rawTq = localStorage.getItem(TIPQ_LS) || '';
+    if (rawTq) {
+      var tq = JSON.parse(rawTq);
+      if (tq && ((tq.hist && Object.keys(tq.hist).length) || (tq.pos && Object.keys(tq.pos).length))) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function cloudFmtTime(ts) {
+  try {
+    var d = new Date(ts);
+    var now = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var hm = p(d.getHours()) + ':' + p(d.getMinutes());
+    if (dayStr(d) === dayStr(now)) return '오늘 ' + hm;
+    var y = new Date(now.getTime() - 86400000);
+    if (dayStr(d) === dayStr(y)) return '어제 ' + hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  } catch (e) { return ''; }
+}
+
+function cloudBadgeText() {
+  if (_cloudSyncing) return { text: '동기화 중…', cls: 'syncing' };
+  if (_cloudLastErr) return { text: '동기화 오류 · 다시 시도', cls: 'err' };
+  var ts = getCloudTs();
+  if (!ts) return { text: '클라우드 연결', cls: '' };
+  return { text: '동기화됨 · ' + cloudFmtTime(ts), cls: '' };
+}
+
+function cloudBadgeHtml() {
+  var t = cloudBadgeText();
+  return '<button type="button" class="sync-chip' + (t.cls ? ' ' + t.cls : '') + '" id="cloud-sync-btn" data-act="cloud-sync" aria-busy="' + (_cloudSyncing ? 'true' : 'false') + '" title="탭해서 지금 동기화">'
+    + '<span class="sync-ico" aria-hidden="true">☁️</span><span class="sync-txt">' + esc(t.text) + '</span></button>';
+}
+
+/* 홈의 동기화 배지 글자만 바꿔요 (화면 전체를 다시 그리지 않아요) */
+function cloudUpdateBadge() {
+  var btn = null;
+  try { btn = document.getElementById('cloud-sync-btn'); } catch (e) {}
+  if (!btn) return;
+  var t = cloudBadgeText();
+  var lab = btn.querySelector ? btn.querySelector('.sync-txt') : null;
+  if (lab) lab.textContent = t.text;
+  btn.className = 'sync-chip' + (t.cls ? ' ' + t.cls : '');
+  btn.setAttribute('aria-busy', _cloudSyncing ? 'true' : 'false');
+}
+
+function pushCloudSync(immediate) {
+  if (!CLOUD_SYNC_URL) return;
+  if (!_cloudPullDone) { _cloudPending = true; return; }   /* 첫 pull 전에는 서버 진도를 덮어쓰지 않아요 */
+  clearTimeout(_cloudTimer);
+  var run = function () {
+    if (!_cloudPullDone) { _cloudPending = true; return; }
+    var raw = cloudReadRaw();
+    if (!raw.state && !raw.tipq) return;   /* 빈 데이터로 서버를 덮지 않아요 */
+    var now = Date.now();
+    setCloudTs(now);
+    _cloudLastErr = false;
+    var payload = {
+      name: 'memo_sync_dh',
+      data: { ts: now, state: raw.state, tipq: raw.tipq, fc: raw.fc }
+    };
+    cloudUpdateBadge();
+    fetch(CLOUD_SYNC_URL, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+      return r.json().catch(function () { return null; });
+    }).then(function () {
+      _cloudLastErr = false;
+      cloudUpdateBadge();
+    }).catch(function () {
+      /* 실패해도 ts는 남아 있어요 — 다음 pull 때 이 기기 ts가 더 새롭고 진도가 있으면 다시 올려요 */
+      _cloudLastErr = true;
+      cloudUpdateBadge();
+    });
+  };
+  if (immediate) run();
+  else _cloudTimer = setTimeout(run, 2000);
+}
+
+function cloudApplyServer(d) {
+  /* 덮어쓰기 전에 이 기기의 옛 진도는 백업 키에 남겨 둬요 (최근 3개만 보관) */
+  try {
+    var oldState = localStorage.getItem(LS_KEY) || '';
+    if (oldState && cloudHasLocalProgress()) {
+      localStorage.setItem('memapp.v1.cloudbackup.' + Date.now(), oldState);
+      var bkeys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('memapp.v1.cloudbackup.') === 0) bkeys.push(k);
+      }
+      bkeys.sort();
+      while (bkeys.length > 3) localStorage.removeItem(bkeys.shift());
+    }
+  } catch (e) {}
+  if (d.state) {
+    try {
+      var stStr = (typeof d.state === 'string') ? d.state : JSON.stringify(d.state);
+      var parsed = JSON.parse(stStr);
+      if (parsed && typeof parsed === 'object' && parsed.v === 1) {
+        localStorage.setItem(LS_KEY, stStr);
+        state = loadState();
+      }
+    } catch (e) {}
+  }
+  if (d.tipq) {
+    try {
+      var tqStr = (typeof d.tipq === 'string') ? d.tipq : JSON.stringify(d.tipq);
+      var tqObj = JSON.parse(tqStr);
+      if (tqObj && typeof tqObj === 'object') {
+        localStorage.setItem(TIPQ_LS, tqStr);
+        if (typeof TIPQ !== 'undefined' && TIPQ) TIPQ.state = tqLoadState();
+      }
+    } catch (e) {}
+  }
+  if (d.fc) {
+    try {
+      var fcStr = (typeof d.fc === 'string') ? d.fc : JSON.stringify(d.fc);
+      var fcObj = JSON.parse(fcStr);
+      if (fcObj && typeof fcObj === 'object') {
+        localStorage.setItem(FC_LS, fcStr);
+        if (typeof FC !== 'undefined' && FC) FC.cfg = fcLoadCfg();
+      }
+    } catch (e) {}
+  }
+}
+
+function pullCloudSync(cb) {
+  if (!CLOUD_SYNC_URL) { _cloudPullDone = true; if (cb) cb(false); return; }
+  _cloudSyncing = true;
+  cloudUpdateBadge();
+  fetch(CLOUD_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) {
+      if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
+      return r.json();
+    })
+    .then(function (res) {
+      var d = res && res.data;
+      _cloudLastErr = false;
+      if (!d || !d.ts) {
+        /* 서버가 비어 있으면 이 기기 진도(있을 때만)로 채워요 */
+        _cloudPullDone = true;
+        _cloudSyncing = false;
+        _cloudPending = false;
+        if (cloudHasLocalProgress()) pushCloudSync(true);
+        else cloudUpdateBadge();
+        if (cb) cb(false);
+        return;
+      }
+      var serverTs = Number(d.ts) || 0;
+      var localTs = getCloudTs();
+      if (serverTs > localTs) {
+        cloudApplyServer(d);
+        setCloudTs(serverTs);
+        _cloudPullDone = true;
+        _cloudSyncing = false;
+        _cloudPending = false;
+        cloudUpdateBadge();
+        if (cb) cb(true);
+      } else if (localTs > serverTs && cloudHasLocalProgress()) {
+        _cloudPullDone = true;
+        _cloudSyncing = false;
+        _cloudPending = false;
+        pushCloudSync(true);
+        if (cb) cb(false, 'pushed');
+      } else {
+        _cloudPullDone = true;
+        _cloudSyncing = false;
+        var pend = _cloudPending;
+        _cloudPending = false;
+        if (pend && cloudHasLocalProgress()) pushCloudSync(true);
+        else cloudUpdateBadge();
+        if (cb) cb(false);
+      }
+    })
+    .catch(function () {
+      /* 네트워크 오류: pull이 끝나지 않았으므로 이번에는 서버로 PUT하지 않아요 */
+      _cloudSyncing = false;
+      _cloudLastErr = true;
+      cloudUpdateBadge();
+      if (cb) cb(false, 'error');
+    });
+}
+
+/* 홈 배지 탭 — 지금 바로 서버와 맞춰요 */
+function syncNow() {
+  if (_cloudSyncing) return;
+  if (!CLOUD_SYNC_URL) { toast('클라우드 동기화를 쓸 수 없어요'); return; }
+  toast('☁️ 클라우드와 맞추는 중…');
+  _cloudLastPullAt = Date.now();
+  pullCloudSync(function (updated, status) {
+    if (status === 'error') { toast('⚠️ 동기화 실패 — 인터넷 연결을 확인해 주세요'); return; }
+    if (updated) {
+      toast('☁️ 다른 기기의 최신 진도를 불러왔어요');
+      if (UI.screen === 'home') renderHomeKeepScroll();
+      return;
+    }
+    if (status === 'pushed') { toast('☁️ 이 기기 진도를 클라우드에 저장했어요'); cloudUpdateBadge(); return; }
+    if (cloudHasLocalProgress()) {
+      pushCloudSync(true);
+      toast('☁️ 지금 진도를 클라우드에 저장했어요');
+      cloudUpdateBadge();
+    } else {
+      toast('☁️ 동기화할 진도가 아직 없어요');
+    }
+  });
+}
+
+/* 앱으로 돌아올 때(탭 전환·화면 켜짐) 최신 진도 확인 — 30초에 한 번만 */
+function cloudAutoPull() {
+  var now = Date.now();
+  if (now - _cloudLastPullAt < CLOUD_PULL_COOLDOWN) return;
+  _cloudLastPullAt = now;
+  pullCloudSync(function (updated) {
+    if (updated) {
+      if (UI.screen === 'home') renderHomeKeepScroll();
+      else if (UI.screen !== 'boot') toast('☁️ 최신 진도를 불러왔어요');
+    }
+  });
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) cloudAutoPull();
+});
+window.addEventListener('focus', function () { cloudAutoPull(); });
+
+/* 앱 시작 시 클라우드에서 최신 진도 자동 불러오기 */
+setTimeout(function () {
+  _cloudLastPullAt = Date.now();
+  pullCloudSync(function (updated) {
+    if (updated && UI.screen === 'home') renderHome();
+    cloudUpdateBadge();
+  });
+}, 800);
 
 /* ---------- '완전 외움 · 제외' (다시 내지 않을 단어) ---------- */
 function isKnown(key) { return !!(state.known && state.known[key]); }
@@ -2659,6 +2939,9 @@ function renderHome() {
 
   var html = '';
 
+  /* ☁️ 클라우드 동기화 상태 배지 (탭하면 지금 동기화) */
+  html += '<div class="sync-row">' + cloudBadgeHtml() + '</div>';
+
   if (isCramMode(now)) {
     html += bannerHtml('⏰', 'warn', '시험이 <b>' + dleft + '일</b> 남았어요. 벼락치기 모드로 복습 간격을 시험 날짜에 맞췄어요.');
   }
@@ -2923,6 +3206,7 @@ function bindHome() {
       else if (act === 'grammar') renderGrammar();
       else if (act === 'marked-words' || act === 'flag-list') openFlagSheet();
       else if (act === 'home-ai') openAiTutor(null);
+      else if (act === 'cloud-sync') syncNow();
       else if (act === 'quiz-start') startQuiz(quizType(), quizCount() === QUIZ_ALL ? QUIZ_ALL : quizNowCount());
       else if (act === 'export') exportProgress();
       else if (act === 'import') { var f = el('import-file'); if (f) f.click(); }
@@ -8737,6 +9021,7 @@ function fcLoadCfg() {
 function fcSaveCfg() {
   if (!FC) return;
   try { localStorage.setItem(FC_LS, JSON.stringify(FC.cfg)); } catch (e) {}
+  try { if (typeof pushCloudSync === 'function') pushCloudSync(false); } catch (e) {}
 }
 
 function fcPool(cfg) {
@@ -9193,6 +9478,7 @@ function tqSave() {
 function tqSaveNow() {
   if (!TIPQ) return;
   try { localStorage.setItem(TIPQ_LS, JSON.stringify(TIPQ.state)); } catch (e) {}
+  try { if (typeof pushCloudSync === 'function') pushCloudSync(false); } catch (e) {}
 }
 
 /* ---- 구간 ---- */
