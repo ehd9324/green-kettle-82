@@ -998,6 +998,8 @@ var _cloudPending = false;    /* pull 전에 생긴 저장 요청 */
 var _cloudSyncing = false;
 var _cloudLastErr = false;
 var _cloudLastPullAt = 0;
+var _cloudRestoreForced = false;  /* 덮어쓰기 전 백업에서 막 복구함 — 첫 pull 때 서버를 이 기기 진도로 덮어써요 */
+var CLOUD_RESTORE_NOTICE = '';    /* 홈이 처음 그려질 때 한 번만 띄울 복구 알림 */
 
 function getCloudTs() {
   try { return Number(localStorage.getItem(CLOUD_TS_LS) || 0) || 0; } catch (e) { return 0; }
@@ -1034,6 +1036,70 @@ function cloudHasLocalProgress() {
     }
   } catch (e) {}
   return false;
+}
+
+/* 진도 점수: 사용자가 쌓은 기록 칸(단어) 수의 합 — 빈 진도와 덮어쓰기 사고를 구분하는 데 써요 */
+function cloudProgressScore(st) {
+  if (!st || typeof st !== 'object') return 0;
+  var maps = ['prog', 'known', 'star', 'unknownBox', 'preSeen', 'preProg', 'diag'];
+  var n = 0;
+  for (var i = 0; i < maps.length; i++) {
+    var m = st[maps[i]];
+    if (m && typeof m === 'object') n += Object.keys(m).length;
+  }
+  return n;
+}
+
+/* 서버 응답의 state(문자열 또는 객체)를 유효한 진도 객체로만 돌려줘요 (아니면 null) */
+function cloudParseState(raw) {
+  if (!raw) return null;
+  try {
+    var o = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+    if (o && typeof o === 'object' && o.v === 1) return o;
+  } catch (e) {}
+  return null;
+}
+
+/* 덮어쓰기 직전에 남겨 둔 진도 백업(memapp.v1.cloudbackup.<ts>)을 자동 복구해요.
+ * · 앱 초기화(loadState 이후·첫 pull 이전)에 한 번 실행해요.
+ * · 현재 진도가 사실상 비었거나(<=5 그리고 백업이 더 큼), 백업이 확실히 더 많을 때만
+ *   (10개 이상 차이 + 두 배 넘게) 가장 점수가 큰 유효 백업(v===1)을 되살려요.
+ * · 복구에 쓴 백업은 이름을 memapp.v1.cloudbackup_restored.<ts>로 바꿔 다음 실행 때 다시 복구하지 않아요.
+ * · 복구 직후 ts를 지금 시각으로 올리고 서버로 올려(pushCloudSync) 서버의 옛(적은) 진도를 덮어써요. */
+function cloudRestoreBackupIfAny() {
+  try {
+    if (typeof localStorage === 'undefined') return 0;
+    var cands = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf('memapp.v1.cloudbackup.') !== 0) continue;
+      var raw = localStorage.getItem(k);
+      var st = cloudParseState(raw);
+      if (!st) continue;
+      cands.push({ key: k, raw: raw, score: cloudProgressScore(st) });
+    }
+    if (!cands.length) return 0;
+    var curScore = cloudProgressScore(state);
+    var best = null;
+    for (var j = 0; j < cands.length; j++) {
+      if (!best || cands[j].score > best.score) best = cands[j];
+    }
+    if (!best || best.score <= curScore) return 0;
+    var clearlyWiped = (curScore <= 5 && best.score > curScore);
+    var muchBigger = (best.score - curScore >= 10 && best.score >= curScore * 2 + 10);
+    if (!clearlyWiped && !muchBigger) return 0;
+    localStorage.setItem(LS_KEY, best.raw);
+    /* 안전 사본 1개는 따로 남겨 둬요 (자동 복구 대상은 아니에요) */
+    try { localStorage.setItem('memapp.v1.restored_backup', best.raw); } catch (e2) {}
+    try { localStorage.setItem('memapp.v1.cloudbackup_restored.' + Date.now(), best.raw); } catch (e2) {}
+    localStorage.removeItem(best.key);
+    state = loadState();
+    setCloudTs(Date.now());
+    _cloudRestoreForced = true;
+    CLOUD_RESTORE_NOTICE = '☁️ 덮어쓰기 전 원래 진도(' + best.score + '단어)로 복구했어요!';
+    try { pushCloudSync(true); } catch (e2) {}
+    return best.score;
+  } catch (e) { return 0; }
 }
 
 function cloudFmtTime(ts) {
@@ -1084,6 +1150,8 @@ function pushCloudSync(immediate) {
     var raw = cloudReadRaw();
     if (!raw.state && !raw.tipq) return;   /* 빈 데이터로 서버를 덮지 않아요 */
     var now = Date.now();
+    /* 기기 시계가 서버 ts보다 뒤여도 새 ts가 반드시 더 크도록 한 칸 올려요 */
+    if (now <= getCloudTs()) now = getCloudTs() + 1;
     setCloudTs(now);
     _cloudLastErr = false;
     var payload = {
@@ -1111,16 +1179,19 @@ function pushCloudSync(immediate) {
   else _cloudTimer = setTimeout(run, 2000);
 }
 
-function cloudApplyServer(d) {
+/* d를 이 기기에 적용해요. forcedOverwrite가 참이면 사용자가 확인 후 덮어쓴 것이라
+ * 옛 진도를 memapp.v1.cloudoverwrite.<ts>에 보관해 자동 복구 대상(memapp.v1.cloudbackup.)으로 남기지 않아요. */
+function cloudApplyServer(d, forcedOverwrite) {
   /* 덮어쓰기 전에 이 기기의 옛 진도는 백업 키에 남겨 둬요 (최근 3개만 보관) */
   try {
     var oldState = localStorage.getItem(LS_KEY) || '';
     if (oldState && cloudHasLocalProgress()) {
-      localStorage.setItem('memapp.v1.cloudbackup.' + Date.now(), oldState);
+      var bpre = forcedOverwrite ? 'memapp.v1.cloudoverwrite.' : 'memapp.v1.cloudbackup.';
+      localStorage.setItem(bpre + Date.now(), oldState);
       var bkeys = [];
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (k && k.indexOf('memapp.v1.cloudbackup.') === 0) bkeys.push(k);
+        if (k && k.indexOf(bpre) === 0) bkeys.push(k);
       }
       bkeys.sort();
       while (bkeys.length > 3) localStorage.removeItem(bkeys.shift());
@@ -1175,6 +1246,7 @@ function pullCloudSync(cb) {
         _cloudPullDone = true;
         _cloudSyncing = false;
         _cloudPending = false;
+        _cloudRestoreForced = false;
         if (cloudHasLocalProgress()) pushCloudSync(true);
         else cloudUpdateBadge();
         if (cb) cb(false);
@@ -1182,8 +1254,47 @@ function pullCloudSync(cb) {
       }
       var serverTs = Number(d.ts) || 0;
       var localTs = getCloudTs();
+      if (_cloudRestoreForced && cloudHasLocalProgress()) {
+        /* 덮어쓰기 전 백업에서 막 복구한 기기: 서버가 옛(적은) 진도여도 복구한 진도로 서버를 덮어써요.
+         * (기기 시계가 서버 ts보다 뒤인 경우까지 막으려고 ts는 서버 ts보다 크게 맞춘 뒤 올려요) */
+        _cloudRestoreForced = false;
+        if (serverTs >= localTs) setCloudTs(serverTs);
+        _cloudPullDone = true;
+        _cloudSyncing = false;
+        _cloudPending = false;
+        pushCloudSync(true);
+        if (cb) cb(false, 'pushed');
+        return;
+      }
       if (serverTs > localTs) {
-        cloudApplyServer(d);
+        /* 재발 방지 가드: 서버 ts가 더 새로워도 서버 진도가 이 기기보다 현저히 적으면
+         * 자동으로 덮어쓰지 않고 한 번 물어봐요. 취소하면 이 기기 진도를 지키고 서버를 최신화해요. */
+        var serverSt = cloudParseState(d.state);
+        var localScore = cloudProgressScore(state);
+        var serverScore = cloudProgressScore(serverSt);
+        var riskyDowngrade = cloudHasLocalProgress() && localScore >= 10 &&
+          (serverScore <= 5 || localScore > serverScore * 2 + 10);
+        if (riskyDowngrade) {
+          var doOverwrite = false;
+          try {
+            if (typeof confirm === 'function') {
+              doOverwrite = !!confirm('클라우드 진도(' + serverScore + '단어)가 현재 기기 진도(' + localScore + '단어)보다 적습니다. 클라우드 데이터로 덮어쓸까요? (취소를 누르면 현재 기기 진도를 유지하고 클라우드에 올립니다)');
+            }
+          } catch (e) { doOverwrite = false; }
+          if (!doOverwrite) {
+            /* 이 기기 진도를 유지하고 서버를 이 기기 진도로 최신화 */
+            if (serverTs >= Date.now()) setCloudTs(serverTs);
+            _cloudPullDone = true;
+            _cloudSyncing = false;
+            _cloudPending = false;
+            pushCloudSync(true);
+            if (cb) cb(false, 'pushed');
+            return;
+          }
+          cloudApplyServer(d, true);
+        } else {
+          cloudApplyServer(d);
+        }
         setCloudTs(serverTs);
         _cloudPullDone = true;
         _cloudSyncing = false;
@@ -1712,6 +1823,8 @@ var prefixUi = { tab: 'map', pid: '', page: 0, rid: '' }; /* 접두사 화면 �
 var prefixQuiz = null; /* {queue, idx, correct, wrong, onlyId} — 세션 전용 */
 var _prefixPool = {};  /* 접두사별 수록 단어 목록 캐시 */
 var state = loadState();
+/* 덮어쓰기 직전 백업(cloudbackup)이 남아 있으면 첫 pull 전에 자동 복구해요 */
+try { if (typeof cloudRestoreBackupIfAny === 'function') cloudRestoreBackupIfAny(); } catch (e) {}
 var session = null; /* {cards:[], idx:0, correct:0, total:0} */
 var diag = null;
 var UI = { screen: 'boot', answered: false, nextFn: null, hideMean: false, wrongFilter: 'all',
@@ -3091,6 +3204,7 @@ function renderHome() {
   el('app').innerHTML = html;
   bindHome();
   if (STATE_RECOVERY_NOTICE) { toast(STATE_RECOVERY_NOTICE); STATE_RECOVERY_NOTICE = ''; }
+  if (CLOUD_RESTORE_NOTICE) { toast(CLOUD_RESTORE_NOTICE); CLOUD_RESTORE_NOTICE = ''; }
 }
 
 /* 설정(난이도·목표·순서·퀴즈)을 바꿔 다시 그릴 때는 보던 자리를 그대로 두어요.
