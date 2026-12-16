@@ -3147,6 +3147,7 @@ function renderHome() {
   html += menuRow('wrong-list', ICON.alert, '틀린 단어 (' + fmt(wrongN) + '개)');
   if (CONFUSABLES.length) html += menuRow('confusables', ICON.swap, '헷갈리는 단어 (' + fmt(CONFUSABLES.length) + '묶음)');
   html += menuRow('diag', ICON.check, '실력 진단 (아는 단어 · 모르는 단어 가리기)');
+  html += menuRow('school-words', ICON.list, '🏫 학교별 기출 단어 (건국 · 숭실 · 홍익 5개년)');
   html += '</div>';
 
   /* ================= 4단계: 단어 보관함 (모른다 · 안 외워짐 · 아는 단어) ================= */
@@ -3329,6 +3330,7 @@ function bindHome() {
       else if (act === 'expl-list') renderExplList();
       else if (act === 'leeches') renderWrongList('focus');
       else if (act === 'confusables') renderConfList();
+      else if (act === 'school-words') renderSchoolWords();
       else if (act === 'idioms') renderIdiomHome();
       else if (act === 'pre-start') startPreFromToday();
       else if (act === 'prestart-home') startPreFromStart();
@@ -6889,6 +6891,136 @@ function renderReviewList() {
 }
 
 /* ---------- 틀린 단어 목록 ---------- */
+
+/* ---------- 🏫 학교별 기출 단어 (실제 기출 2022~2026 5개년 · 동형 모의 제외) ----------
+ * 데이터: school-words.json — 건국·숭실·홍익 실제 기출 지문·문항·보기를 세어
+ * 어휘(동의어)/논리(빈칸 완성·문맥)/독해(지문 기반)/문법(어법)으로 나눈 순위예요.
+ * 어휘·논리 순위는 출제 단어(밑줄·보기) 횟수를 우선해요. */
+var SCHOOL_WORDS = null;
+var schoolUi = { school: '건국대', cat: 'vocab', show: 100 };
+var SCHOOL_CATS = [
+  { id: 'vocab', label: '⭐ 어휘' },
+  { id: 'logic', label: '논리' },
+  { id: 'reading', label: '독해' },
+  { id: 'grammar', label: '문법' },
+  { id: 'all', label: '전체' }
+];
+var SCHOOL_CAT_KO = { vocab: '어휘', logic: '논리', reading: '독해', grammar: '문법' };
+
+function renderSchoolWords() {
+  UI.screen = 'schoolWords';
+  clearActionBar();
+  setBack(renderHome);
+  noteNav('schoolWords');
+  setDday();
+  if (!SCHOOL_WORDS) {
+    el('app').innerHTML = '<section class="card"><p class="muted center">학교별 기출 단어를 불러오는 중이에요…</p></section>';
+    fetch('school-words.json?v=289').then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      SCHOOL_WORDS = data;
+      if (UI.screen === 'schoolWords') renderSchoolWords();
+    }).catch(function () {
+      if (UI.screen !== 'schoolWords') return;
+      el('app').innerHTML = '<section class="card"><p class="h2">불러오지 못했어요</p>'
+        + '<p class="muted">인터넷 연결을 확인하고 다시 열어 주세요.</p>'
+        + '<button class="btn-secondary" type="button" data-act="home">홈으로</button></section>';
+      el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+    });
+    return;
+  }
+  var schools = Object.keys(SCHOOL_WORDS.schools || {});
+  if (schools.indexOf(schoolUi.school) === -1) schoolUi.school = schools[0];
+  var school = SCHOOL_WORDS.schools[schoolUi.school] || { cats: {} };
+  var list = (school.cats && school.cats[schoolUi.cat]) || [];
+  var catItems = (SCHOOL_WORDS.meta && SCHOOL_WORDS.meta.cat_items
+    && SCHOOL_WORDS.meta.cat_items[schoolUi.school]) || {};
+  var shown = list.slice(0, schoolUi.show);
+  var studyKeys = list.filter(function (r) { return r.inVocab && BY_WORD[r.w] && !isKnown(r.w) && !isPerfect(r.w); })
+    .slice(0, 50).map(function (r) { return r.w; });
+
+  var html = '<section class="card">';
+  html += '<p class="card-k">🏫 학교별 기출 단어</p>';
+  html += '<p class="h2">' + esc(schoolUi.school) + ' ' + esc(SCHOOL_CAT_KO[schoolUi.cat] || '전체') + ' 기출 단어</p>';
+  html += '<p class="note">실제 기출 기준 · 2022~2026학년도 5개년 · 동형 모의고사 제외. '
+    + '어휘=동의어, 논리=빈칸 완성·문맥, 독해=지문 기반, 문법=어법이에요. '
+    + '어휘·논리 순위는 출제 단어(밑줄·보기) 횟수 우선, 나머지는 등장 횟수 순이에요.</p>';
+  html += '<div class="seg" role="group" aria-label="학교 선택">';
+  schools.forEach(function (name) {
+    html += '<button type="button" data-school="' + esc(name) + '" aria-pressed="'
+      + (schoolUi.school === name ? 'true' : 'false') + '">' + esc(name) + '</button>';
+  });
+  html += '</div>';
+  html += '<div class="seg dense wrap" role="group" aria-label="부분 선택" style="margin-top:8px">';
+  SCHOOL_CATS.forEach(function (c) {
+    var n = c.id === 'all' ? '' : ' ' + fmt(catItems[c.id] || 0) + '문항';
+    html += '<button type="button" data-schoolcat="' + c.id + '" aria-pressed="'
+      + (schoolUi.cat === c.id ? 'true' : 'false') + '">' + c.label + n + '</button>';
+  });
+  html += '</div>';
+  if (studyKeys.length) {
+    html += '<button class="cta" type="button" data-act="school-study" style="margin-top:12px">'
+      + '이 순위 단어장으로 공부하기 (상위 ' + studyKeys.length + '개)</button>';
+  }
+  html += '</section>';
+
+  html += '<section class="card tight">';
+  html += '<p class="card-k">' + esc(schoolUi.school) + ' · ' + esc(SCHOOL_CAT_KO[schoolUi.cat] || '전체')
+    + ' <span class="cnt">' + fmt(list.length) + '개 중 ' + fmt(shown.length) + '개</span></p>';
+  html += '<div class="wlist">';
+  shown.forEach(function (r, i) {
+    var entry = BY_WORD[r.w];
+    var badges = '';
+    ['vocab', 'logic', 'reading', 'grammar'].forEach(function (c) {
+      if (r.cats && r.cats[c]) badges += '<span class="cnt">' + SCHOOL_CAT_KO[c] + ' ' + r.cats[c] + '</span> ';
+    });
+    var status = isPerfect(r.w) ? '✨ 완전 외움' : (isKnown(r.w) ? '✅ 안다' : '');
+    html += '<div class="wrow">'
+      + '<div class="wrow-top"><span class="cnt">' + (i + 1) + '</span> <span class="ww">' + esc(r.w) + '</span>'
+      + speakBtn(r.w)
+      + '<span class="stars">' + (status ? esc(status) + ' ' : '')
+      + (r.inVocab ? '단어장 수록' : '단어장 미수록') + '</span></div>'
+      + '<div class="wm">' + esc(r.mean || (entry && entry.mean) || '뜻 정보 없음') + '</div>'
+      + '<div class="we">이 학교 전체 ' + fmt(r.total) + '회 · ' + fmt(r.exams) + '개 시험 등장'
+      + (r.vocabExam ? ' · ⭐ 어휘 출제(밑줄·보기) ' + fmt(r.vocabExam) + '회' : '')
+      + (r.underlined ? ' · 밑줄 ' + fmt(r.underlined) + '회' : '') + '</div>'
+      + '<div class="we">' + badges + '</div>'
+      + (entry && entry.assoc ? '<div class="we">💡 ' + esc(entry.assoc) + '</div>' : '')
+      + '</div>';
+  });
+  html += '</div>';
+  if (list.length > shown.length) {
+    html += '<button class="btn-secondary" type="button" data-act="school-more">더 보기 ('
+      + fmt(list.length - shown.length) + '개 남음)</button>';
+  }
+  html += '</section>';
+  html += '<button class="btn-secondary" type="button" data-act="home">홈으로</button>';
+  el('app').innerHTML = html;
+  bindSpeak();
+  el('app').querySelector('[data-act="home"]').addEventListener('click', renderHome);
+  el('app').querySelectorAll('[data-school]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      schoolUi.school = b.getAttribute('data-school');
+      schoolUi.show = 100;
+      renderSchoolWords();
+    });
+  });
+  el('app').querySelectorAll('[data-schoolcat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      schoolUi.cat = b.getAttribute('data-schoolcat');
+      schoolUi.show = 100;
+      renderSchoolWords();
+    });
+  });
+  var more = el('app').querySelector('[data-act="school-more"]');
+  if (more) more.addEventListener('click', function () { schoolUi.show += 100; renderSchoolWords(); });
+  var study = el('app').querySelector('[data-act="school-study"]');
+  if (study) study.addEventListener('click', function () {
+    startKeySession(studyKeys, { label: schoolUi.school + ' 기출 단어' });
+  });
+}
+
 function renderWrongList(filter) {
   UI.screen = 'wrongList';
   clearActionBar();
