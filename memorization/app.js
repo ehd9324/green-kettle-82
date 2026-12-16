@@ -1249,7 +1249,8 @@ function pullCloudSync(cb) {
   if (!SUPABASE_SYNC_URL) { _cloudPullDone = true; if (cb) cb(false); return; }
   _cloudSyncing = true;
   cloudUpdateBadge();
-  fetch(SUPABASE_SYNC_URL + '?id=eq.' + SUPABASE_SYNC_ID + '&select=id,ts,state,tipq,fc&t=' + Date.now(), {
+  /* PostgREST는 모르는 쿼리 파라미터(예전 캐시 방지용 &t=)를 필터로 읽다가 400을 내요 — t를 빼고 cache:'no-store'로만 캐시를 막아요. */
+  fetch(SUPABASE_SYNC_URL + '?id=eq.' + SUPABASE_SYNC_ID + '&select=id,ts,state,tipq,fc', {
     headers: {
       'apikey': SUPABASE_ANON_KEY,
       'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
