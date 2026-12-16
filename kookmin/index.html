@@ -464,7 +464,7 @@ html[data-theme="dark"] .optrow.strike .opt{color:var(--faint)}
    펜슬의 스크롤은 .ink-surface 의 touchstart/touchmove preventDefault 로 막는다
    (passive:false, stylus 터치만). touch-action:none 을 표면에 걸면 손가락 스크롤까지
    죽으므로 쓰지 않는다. */
-#examRoot.ink-on .ink-surface{touch-action:manipulation}
+#examRoot.ink-on .ink-surface{touch-action:manipulation; overscroll-behavior:none; -webkit-touch-callout:none}
 #examRoot.ink-on .ink-surface .ink-cv{touch-action:none}
 /* ============================================================
    2026-12-12 개편 — 난이도 · 구조화 해설 · 실력 분석 카드
@@ -2288,6 +2288,7 @@ function inkAppend(p, rec, pressure) {
 }
 function inkEnd() {
   if (!INK.drawing) return;
+  INK.suppressClickUntil = Date.now() + 800; /* 획 직후 선택지 클릭 방지 */
   var rec = INK.curRec, key = INK.curKey;
   INK.drawing = false; INK.src = null; INK.pointerId = null; INK.pred = [];
   INK.cur = null; INK.curRec = null; INK.curKey = null; INK.curSurface = null;
@@ -2322,6 +2323,9 @@ function inkDocDown(e) {
   inkCancelFallback();
   if (e.cancelable) e.preventDefault();
   INK.penAt = Date.now();
+  /* iframe 임베드에서도 획이 끊기지 않게 표면이 포인터를 붙잡는다.
+     캡처가 없으면 브라우저/부모 페이지가 제스처를 가져가 pointercancel로 획이 조각난다. */
+  try { if (e.pointerId != null && rec.el.setPointerCapture) rec.el.setPointerCapture(e.pointerId); } catch (err) {}
   if (INK.drawing && INK.src === 'touch') inkEnd(); /* 터치 폴백으로 시작된 획은 펜이 이어받는다 */
   inkBegin(rec, inkPosXY(e.clientX, e.clientY, rec), 'pen', e.pointerId, e.pressure);
 }
@@ -2367,6 +2371,11 @@ function inkDocRaw(e) {
 function inkDocUp(e) {
   if (!INK.drawing || INK.src !== 'pen') return;
   if (INK.pointerId != null && e.pointerId != null && e.pointerId !== INK.pointerId) return;
+  if (e.cancelable) e.preventDefault();
+  try {
+    var rec = INK.curRec;
+    if (rec && e.pointerId != null && rec.el.releasePointerCapture) rec.el.releasePointerCapture(e.pointerId);
+  } catch (err) {}
   inkEnd();
 }
 
@@ -2381,11 +2390,13 @@ function inkTouchList(e) {
 function inkStylusTouch(e) {
   var l = inkTouchList(e);
   if (l && l.length) {
+    var sawDirect = false;
     for (var i = 0; i < l.length; i++) {
       if (!l[i]) continue;
-      if (l[i].touchType === 'stylus') return true;
-      if (typeof l[i].touchType === 'string' && l[i].touchType !== 'stylus') return false; /* direct = 손가락 */
+      if (l[i].touchType === 'stylus') return true; /* 손바닥(direct)이 섞여도 펜 우선 */
+      if (typeof l[i].touchType === 'string' && l[i].touchType !== 'stylus') sawDirect = true;
     }
+    if (sawDirect && !(INK.drawing && INK.src === 'pen')) return false; /* direct = 손가락 */
   }
   /* touchType을 안 알려주는 브라우저: 포인터 이벤트가 방금 왔다면 펜으로 본다 */
   if (!window.PointerEvent) return true; /* 포인터 이벤트가 없는 구형 WebKit → 터치로 그린다 */
@@ -2398,6 +2409,10 @@ function inkTouchPoint(e) {
 }
 function inkTouchGuard(e) {
   if (!INK.on) return;
+  if (INK.drawing && INK.src === 'pen') {            /* 펜 획 중 손바닥 터치 전부 차단 */
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
   if (!inkStylusTouch(e)) return;                    /* 손가락: 스크롤·답 선택 그대로 */
   if (e.cancelable) e.preventDefault();              /* 펜슬 스크롤·바운스·돋보기 차단 */
   INK.penAt = Date.now();
@@ -2443,6 +2458,12 @@ function inkBindTouchGuard() {
   }
   document.addEventListener('touchstart', inkTouchGuard, {capture:true, passive:false});
   document.addEventListener('touchmove', inkTouchGuard, {capture:true, passive:false});
+  document.addEventListener('click', function (e) {
+    if (Date.now() < (INK.suppressClickUntil || 0) && e.target && e.target.closest &&
+        e.target.closest('.ink-surface, .opts, .opt')) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
   document.addEventListener('touchend', inkTouchEnd, {capture:true, passive:true});
   document.addEventListener('touchcancel', inkTouchEnd, {capture:true, passive:true});
   window.addEventListener('pagehide', inkSaveFlush);
