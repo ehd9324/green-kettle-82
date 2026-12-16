@@ -119,23 +119,23 @@
  *   minute(미세한)·cleave(달라붙다)·sanction(제재를 가하다)·merit(~할 만하다) 같은 뜻이에요.
  * v239은 뜻이 6줄을 넘던 23개 단어의 비슷한 뜻을 한 줄로 합쳐, 카드에 모든 뜻이 다 보이게 했어요.
  * v279는 캐시 정리 범위를 이 앱 캐시(tm-memo-*-memorization)로만 한정해 같은 오리진의
- * 다른 앱 캐시를 지우지 않고, precache 키를 실제 요청 URL(app.js?v=283 등)과 맞췄어요.
+ * 다른 앱 캐시를 지우지 않고, precache 키를 실제 요청 URL(app.js?v=284 등)과 맞췄어요.
  * 오프라인 폴백은 화면 이동(navigate)에만 index.html을 주고, JSON·스크립트 요청에는
  * HTML을 주지 않아요. tips.json(4.47MB)은 precache하지 않고 첫 사용 때 런타임 캐시해요.
  * mp3는 캐시에 쌓지 않고 브라우저가 직접 받아요(용량·Range 요청 문제 방지).
  */
-var CACHE = 'tm-memo-v283-memorization';
+var CACHE = 'tm-memo-v284-memorization';
 /* 이 앱 캐시만 골라 지우기 위한 접두사 패턴 (다른 앱 캐시 보존) */
 var CACHE_OWN = /^tm-memo-v\d+-memorization$/;
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 /* precache 키는 실제 요청 URL과 똑같이 맞춰요 (쿼리까지 포함) */
 var CORE = [
-  'index.html', 'app.js?v=283', 'sw.js', 'manifest.webmanifest',
+  'index.html', 'app.js?v=284', 'sw.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png'
 ];
 /* 단어 데이터: 설치 때 CORE와 함께(같은 Promise.all 안에서) 캐시해요.
  * 한 파일이 실패해도 설치는 그대로 진행되고, 다음 접속의 fetch에서 다시 받아 갱신돼요. */
-var DATA = ['words.json?v=283', 'words2.json?v=283', 'confusables.json?v=283', 'prefixes.json?v=283', 'idioms.json?v=283', 'clusters.json?v=283'];
+var DATA = ['words.json?v=284', 'words2.json?v=284', 'confusables.json?v=284', 'prefixes.json?v=284', 'idioms.json?v=284', 'clusters.json?v=284'];
 /* tips.json은 4.47MB라 설치 때 받지 않아요 — 처음 열 때 network-first로 받아 런타임 캐시해요 */
 
 function precache(cache, file) {

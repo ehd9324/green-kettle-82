@@ -5517,13 +5517,13 @@ function renderCard() {
     html += '<p class="prompt">1번 뜻은 <b>' + esc(entry.mean) + '</b>. 지금은 <b>두 번째 뜻</b>을 외워요.</p>';
   }
   /* 두 번 이상 틀린 단어는 풀기 전에 암기팁을 먼저 펼쳐 줘요.
-   * (암기팁은 뜻을 그대로 말하지 않아 답이 새지 않아요) */
+   * (암기팁의 정답 구간은 ○○로 가려서 답이 새지 않아요) */
   var failsN = (p && p.fails) || 0;
   if (c.isRequeue) {
     html += retryBannerHtml(entry, retryWrongN(c), retryStreak(c));
   } else if (failsN >= 2) {
-    html += '<div class="leech"><span>💡 ' + failsN + '번 틀린 단어 · 암기팁'
-      + (entry.assoc ? ' <b>' + esc(entry.assoc) + '</b>' : '') + '</span></div>';
+    html += '<div class="leech"><span>💡 ' + failsN + '번 틀린 단어 · 암기팁(뜻은 가렸어요)'
+      + (entry.assoc ? ' <b>' + esc(maskMeaningInAssoc(entry, String(entry.assoc))) + '</b>' : '') + '</span></div>';
   }
   if (isMc) {
     html += '<p class="prompt">' + (c.mcSense2
@@ -6679,18 +6679,26 @@ function isAssocKey(e) {
  * 연상(entry.assoc) 하나만 보여 줘요. 정답(mean)·어원(tip)·파생어·예문·평가 버튼은 절대 같이 나오지 않아요. */
 /* 암기팁 속 뜻 단어를 가려요 — 정답 맞추기 전 스포 방지 */
 function maskMeaningInAssoc(entry, a) {
-  /* 설명만 있는 항목(소리 표기 없이 정의로 끝나는 긴 문장)은 그대로 둬요 */
-  if (a.indexOf('(') === -1 && a.length >= 25 && /(이다|한다|된다|현상|학문|질환|장애|공포증)\.?$/.test(a.trim())) return a;
+  /* 정답 구간 가리기: 대표 뜻·다른 뜻뿐 아니라 동의어 뜻으로 풀어 쓴 부분도 스포라서 함께 가려요.
+   * (예: condone 팁 '눈감아 준다'는 대표 뜻 '묵인하다'가 아니라 동의어 overlook의 뜻이에요)
+   * 정의형 팁도 예외 없이 가려요 — 뜻 단어가 그대로 보이면 답이 새요. */
   var senses = [entry && entry.mean].concat((entry && entry.ms) || []);
+  ((entry && entry.syn) || []).forEach(function (sy) {
+    if (Array.isArray(sy) && sy[1]) senses.push(sy[1]);
+    else if (typeof sy === 'string') senses.push(sy);
+  });
+  var stop = { '있다': 1, '있는': 1, '없는': 1, '같은': 1, '하는': 1, '되는': 1, '위한': 1,
+    '대한': 1, '관한': 1, '매우': 1, '아주': 1, '정도': 1, '사람': 1, '상태': 1, '경우': 1, '모습': 1 };
   var cands = {};
   senses.forEach(function (m) {
     String(m || '').replace(/\([^)]*\)/g, ' ').split(/[·,\/\s]+/).forEach(function (t) {
       t = t.replace(/[^가-힣]/g, '');
-      if (t.length < 2) return;
+      if (t.length < 2 || stop[t]) return;
       cands[t] = 1;
-      var stem = t.replace(/(하다|되다|이다|다)$/, '');
-      if (stem.length >= 2) cands[stem] = 1;
+      var stem = t.replace(/(하다|되다|이다|적인|적|스럽게|스러|한|히|다)$/, '');
+      if (stem.length >= 2 && !stop[stem]) cands[stem] = 1;
       if (t.length >= 3) cands[t.slice(0, -1)] = 1;
+      if (t.length >= 4) cands[t.slice(0, 3)] = 1;
     });
   });
   Object.keys(cands).sort(function (x, y) { return y.length - x.length; }).forEach(function (t) {
@@ -8337,7 +8345,7 @@ function subHintHtml(c) {
     }).filter(Boolean);
     return '<div class="pre-hint"><b>품사 힌트</b>' + rows.join(' · ') + '</div>';
   }
-  if (c.t === 'idiom') return '<div class="pre-hint"><b>연상</b> ' + esc(c.e.assoc || c.e.tip || '-') + '</div>';
+  if (c.t === 'idiom') return '<div class="pre-hint"><b>연상</b> ' + esc(maskMeaningInAssoc(c.e, String(c.e.assoc || c.e.tip || '-'))) + '</div>';
   if (c.set) {
     return '<div class="pre-hint"><b>접두사 방향</b> ' + esc(c.x.pf) + ' = ' + esc(c.x.pd)
       + ' · 어근 ' + esc(c.set.root) + ' = ' + esc(c.set.rootKo) + '</div>';
@@ -8971,7 +8979,7 @@ function fcRate(kind) {
 }
 
 /* ============================================================
- * 🧩 암기팁 빈칸 (tips.json?v=283) — 단어장 안에서 여는 새 화면
+ * 🧩 암기팁 빈칸 (tips.json?v=284) — 단어장 안에서 여는 새 화면
  *   · 암기팁 문장의 뜻 자리를 직접 채워요 (6,808단어)
  *   · 채점은 넉넉하게 (뜻 조각·어간·동의어 뜻까지 인정, 흔한 말은 제외)
  *   · 모른다 = 📕 모르는 단어에 · 안다 = ✅ 아는 단어로 (단어장 본체와 다른 칸)
@@ -9313,7 +9321,7 @@ function renderTipQuiz() {
       + '<p class="note">처음 한 번만 받아요. 다음부터는 저장된 걸 바로 써요.</p></section>';
     if (!TIPQ.loading) {
       TIPQ.loading = true;
-      fetch('tips.json?v=283').then(function (r) {
+      fetch('tips.json?v=284').then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (data) {
@@ -10532,14 +10540,14 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=283', 3), fetchRetry('words2.json?v=283', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=284', 3), fetchRetry('words2.json?v=284', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
-  var confP = fetch('confusables.json?v=283').then(function (r) { return r.json(); }).catch(function () { return []; });
+  var confP = fetch('confusables.json?v=284').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
-  var preP = fetch('prefixes.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
-  var idioP = fetch('idioms.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var preP = fetch('prefixes.json?v=284').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var idioP = fetch('idioms.json?v=284').then(function (r) { return r.json(); }).catch(function () { return null; });
   /* 비슷한 단어 묶음: 못 불러와도 나머지는 그대로 돌아가요 */
-  var clP = fetch('clusters.json?v=283').then(function (r) { return r.json(); }).catch(function () { return null; });
+  var clP = fetch('clusters.json?v=284').then(function (r) { return r.json(); }).catch(function () { return null; });
   Promise.all([wordsP, confP, preP, idioP, clP]).then(function (res) {
     WORDS = res[0];
     WORDS.forEach(function (w) { BY_WORD[w.w.toLowerCase()] = w; });
