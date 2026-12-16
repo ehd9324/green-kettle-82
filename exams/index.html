@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fa">
+<meta name="color-scheme" content="light">
+<meta name="description" content="국민·건국·경희·세종·숭실·인하·중앙·동국·김영 기출·모의고사를 한 화면에서 버튼으로 바로 전환해 푸는 통합 시험 앱">
+<title>기출 통합 — 9개 학교 한 화면</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="기출통합">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+html{height:100%;background:#f6f7fa}
+body{
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
+  background:#f6f7fa;color:#12151b;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.4;word-break:keep-all;-webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1{margin:0}
+
+/* ---------- 상단 바 ---------- */
+#bar{
+  position:relative;z-index:10;flex:0 0 auto;
+  padding-top:env(safe-area-inset-top,0px);
+  background:rgba(246,247,250,.9);
+  -webkit-backdrop-filter:saturate(170%) blur(14px);
+  backdrop-filter:saturate(170%) blur(14px);
+  border-bottom:1px solid #e4e7ee;
+}
+#bar.folded{border-bottom-color:#eceff4}
+.barTop{display:flex;align-items:center;gap:10px;padding:9px 14px 8px}
+.cur{flex:1;min-width:0}
+.cur b{display:block;font-size:15px;font-weight:700;letter-spacing:-.4px;line-height:1.25}
+.cur span{display:block;font-size:11.5px;color:#78818f;letter-spacing:-.1px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cur span i{font-style:normal;color:#1a7f5a;font-weight:700}
+.cur span i.hot{color:#c2410c}
+#foldBtn{
+  flex:0 0 auto;height:30px;padding:0 11px;border-radius:10px;
+  background:#eaedf3;color:#4d5561;font-size:12px;font-weight:700;letter-spacing:-.2px;
+}
+#foldBtn:active{background:#dfe4ec}
+
+#tabs{
+  display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;
+  padding:0 12px 9px;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+#tabs::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;height:33px;padding:0 13px;border-radius:10px;
+  background:#fff;border:1px solid #e2e6ee;color:#5a6371;
+  font-size:13.5px;font-weight:650;letter-spacing:-.3px;white-space:nowrap;
+  transition:background .12s ease,color .12s ease,border-color .12s ease;
+}
+.chip:active{background:#f1f3f8}
+.chip[aria-selected="true"]{background:#14171d;border-color:#14171d;color:#fff}
+.chip .dd{font-size:10.5px;font-weight:700;margin-left:4px;color:#98a1ae;letter-spacing:0}
+.chip[aria-selected="true"] .dd{color:#9aa4b2}
+
+#handle{
+  display:none;width:100%;height:23px;align-items:center;justify-content:center;gap:5px;
+  font-size:10.5px;font-weight:700;color:#8b94a2;letter-spacing:-.1px;
+}
+#handle:active{background:#eef1f6}
+#handle b{font-weight:700;color:#5d6673}
+body.folded .barTop,body.folded #tabs{display:none}
+body.folded #handle{display:flex}
+
+/* ---------- 무대 ---------- */
+#stage{position:relative;flex:1 1 auto;min-height:0;background:#fff}
+.pane{position:absolute;inset:0;display:none}
+.pane.on{display:block}
+.pane iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.splash{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  gap:9px;background:#fff;color:#8b94a2;font-size:13px;font-weight:600;letter-spacing:-.2px;
+}
+.spin{
+  width:16px;height:16px;border-radius:50%;
+  border:2px solid #e3e7ef;border-top-color:#7d8797;animation:sp .8s linear infinite;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+</style>
+</head>
+<body>
+
+<header id="bar">
+  <div class="barTop">
+    <div class="cur">
+      <b id="curName">기출 통합</b>
+      <span id="curMeta">학교를 고르세요</span>
+    </div>
+    <button id="foldBtn" type="button" aria-label="상단 바 접기">접기</button>
+  </div>
+  <nav id="tabs" aria-label="학교 선택"></nav>
+  <button id="handle" type="button" aria-label="상단 바 펼치기"><b id="handleName">국민대</b> · 펼치기 ▾</button>
+</header>
+
+<main id="stage"></main>
+
+<script>
+(function(){
+  'use strict';
+
+  // 시험일 가까운 순서(2027학년도 학사편입 요강 기준). 날짜를 모르는 앱은 order 로만 배치한다.
+  var SCHOOLS = [
+    {id:'kookmin', name:'국민대', src:'../kookmin/?v=20261216-ink4', at:'2026-12-20T10:00:00+09:00', when:'12.20 (일) 10:00'},
+    {id:'konkuk',  name:'건국대', src:'https://ehd9324.github.io/kku-prep/', at:'2026-12-24T10:00:00+09:00', when:'12.24 (목)'},
+    {id:'khu',     name:'경희대', src:'../khu/', at:'2026-12-25T10:00:00+09:00', when:'12.25 (금) 10:00'},
+    {id:'sejong',  name:'세종대', src:'../sejong/?v=8', at:'2027-01-02T14:00:00+09:00', when:'1.2 (토) 14:00'},
+    {id:'ssu',     name:'숭실대', src:'https://ehd9324.github.io/ssu-prep/', at:'2027-01-05T14:00:00+09:00', when:'1.5 (화) 14:00'},
+    {id:'inha',    name:'인하대', src:'../inha/', at:'2027-01-08T15:00:00+09:00', when:'1.8 (금) 15:00'},
+    {id:'cau',     name:'중앙대', src:'../cau/', at:'2027-01-10T10:00:00+09:00', when:'1.10 (일) 10:00'},
+    {id:'dongguk', name:'동국대', src:'../dongguk/', at:'2027-01-10T13:30:00+09:00', when:'1.10 (일) 13:30'},
+    {id:'kimyoung',name:'김영', src:'../kimyoung-mock/', at:null, when:'모의고사 8회'}
+  ];
+
+  var KEY_TAB = 'exams.v1.tab';
+  var KEY_FOLD = 'exams.v1.fold';
+
+  var stage   = document.getElementById('stage');
+  var tabs    = document.getElementById('tabs');
+  var bar     = document.getElementById('bar');
+  var curName = document.getElementById('curName');
+  var curMeta = document.getElementById('curMeta');
+  var handleName = document.getElementById('handleName');
+  var foldBtn = document.getElementById('foldBtn');
+  var handle  = document.getElementById('handle');
+
+  var panes = {};       // id -> {pane, frame, loaded}
+  var current = null;
+
+  function dday(at){
+    if(!at) return '';
+    var now = new Date();
+    var d = new Date(at);
+    if(isNaN(d.getTime())) return '';
+    var t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var t1 = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var n = Math.round((t1 - t0) / 86400000);
+    if(n === 0) return 'D-day';
+    if(n > 0) return 'D-' + n;
+    return '지난 시험';
+  }
+
+  function metaFor(s){
+    var d = dday(s.at);
+    if(!d) return s.when;
+    var cls = (d === 'D-day' || d === 'D-1' || d === 'D-2' || d === 'D-3') ? ' class="hot"' : '';
+    return s.when + ' · <i' + cls + '>' + d + '</i>';
+  }
+
+  function paneFor(s){
+    if(panes[s.id]) return panes[s.id];
+    var pane = document.createElement('div');
+    pane.className = 'pane';
+    pane.dataset.id = s.id;
+
+    var splash = document.createElement('div');
+    splash.className = 'splash';
+    splash.innerHTML = '<span class="spin"></span><span>' + s.name + ' 불러오는 중…</span>';
+    pane.appendChild(splash);
+
+    var frame = document.createElement('iframe');
+    frame.title = s.name + ' 기출 시험';
+    frame.setAttribute('allow', 'fullscreen; clipboard-write');
+    frame.setAttribute('referrerpolicy', 'same-origin');
+    frame.addEventListener('load', function(){
+      var sp = pane.querySelector('.splash');
+      if(sp) sp.remove();
+      panes[s.id].loaded = true;
+    });
+    // 최초 클릭 시에만 src 를 준다(lazy) — 파일이 커서 9개를 한꺼번에 받지 않는다.
+    frame.src = s.src;
+    pane.appendChild(frame);
+
+    stage.appendChild(pane);
+    panes[s.id] = {pane:pane, frame:frame, loaded:false};
+    return panes[s.id];
+  }
+
+  function selectTab(id, opts){
+    var s = null, i;
+    for(i = 0; i < SCHOOLS.length; i++){ if(SCHOOLS[i].id === id){ s = SCHOOLS[i]; break; } }
+    if(!s) s = SCHOOLS[0];
+
+    // 이미 연 앱은 그대로 두고 보이기만 바꾼다 — 풀던 문제·타이머·필기 유지
+    for(var k in panes){ panes[k].pane.classList.toggle('on', k === s.id); }
+    var entry = paneFor(s);
+    entry.pane.classList.add('on');
+
+    current = s.id;
+    curName.textContent = s.name;
+    curMeta.innerHTML = metaFor(s);
+    handleName.textContent = s.name;
+
+    var chips = tabs.children;
+    for(i = 0; i < chips.length; i++){
+      chips[i].setAttribute('aria-selected', chips[i].dataset.id === s.id ? 'true' : 'false');
+    }
+    var chip = tabs.querySelector('.chip[data-id="' + s.id + '"]');
+    if(chip && !(opts && opts.silent)){
+      var left = chip.offsetLeft - (tabs.clientWidth - chip.offsetWidth) / 2;
+      try{ tabs.scrollTo({left: Math.max(0, left), behavior: 'smooth'}); }catch(e){ tabs.scrollLeft = Math.max(0, left); }
+    }
+
+    try{ localStorage.setItem(KEY_TAB, s.id); }catch(e){}
+    try{ history.replaceState(null, '', '#' + s.id); }catch(e){}
+  }
+
+  function setFold(on, remember){
+    document.body.classList.toggle('folded', !!on);
+    bar.classList.toggle('folded', !!on);
+    foldBtn.setAttribute('aria-expanded', on ? 'false' : 'true');
+    if(remember !== false){ try{ localStorage.setItem(KEY_FOLD, on ? '1' : '0'); }catch(e){} }
+    // 무대 높이가 바뀌면 안쪽 앱이 다시 그리도록 알린다(같은 오리진 앱만).
+    setTimeout(function(){
+      for(var k in panes){
+        try{ panes[k].frame.contentWindow.dispatchEvent(new Event('resize')); }catch(e){}
+      }
+    }, 220);
+  }
+
+  // ---- 탭 생성 ----
+  SCHOOLS.forEach(function(s){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.id = s.id;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', 'false');
+    b.innerHTML = s.name + (s.at ? '<span class="dd">' + dday(s.at) + '</span>' : '');
+    b.addEventListener('click', function(){ selectTab(s.id); });
+    tabs.appendChild(b);
+  });
+
+  foldBtn.addEventListener('click', function(){ setFold(true); });
+  handle.addEventListener('click', function(){ setFold(false); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ setFold(true); }
+  });
+
+  // ---- 시작 상태 복원 ----
+  var savedTab = null, savedFold = null;
+  try{ savedTab = localStorage.getItem(KEY_TAB); }catch(e){}
+  try{ savedFold = localStorage.getItem(KEY_FOLD); }catch(e){}
+  var hash = (location.hash || '').replace('#', '');
+  var startId = null;
+  SCHOOLS.forEach(function(s){ if(s.id === hash) startId = s.id; });
+  if(!startId) SCHOOLS.forEach(function(s){ if(s.id === savedTab) startId = s.id; });
+  if(!startId) startId = SCHOOLS[0].id;
+
+  setFold(savedFold === '1', false);
+  selectTab(startId, {silent:true});
+
+  // ---- 서비스워커(이 폴더 범위에서만) ----
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js', {scope: './'}).catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "편입 기출 통합 — 9개 학교 한 화면",
+  "short_name": "기출통합",
+  "description": "국민·건국·경희·세종·숭실·인하·중앙·동국·김영 기출·모의고사를 버튼 하나로 전환해 푸는 통합 시험 앱",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f7fa",
+  "theme_color": "#f6f7fa",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

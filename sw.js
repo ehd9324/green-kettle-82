@@ -1,5 +1,5 @@
 /* 편입영어 올인원 마스터 서비스워커 — 오프라인 단일 캐시 */
-const CACHE = 'transfer-master-v15';
+const CACHE = 'transfer-master-v16';
 // 이 서비스워커가 서빙하는 기준 경로 (예: '/transfer-master/')
 const BASE = self.location.pathname.replace(/[^/]*$/, '');
 const ASSETS = ['./', './index.html', './manifest.webmanifest',
@@ -49,6 +49,14 @@ self.addEventListener('fetch', (e) => {
   // /kookmin/ 도 자체 페이지다. 루트 SW가 탐색을 가로채 kookmin 화면을 루트 index.html 캐시에
   // 넣으면 오프라인 때 엉뚱한 앱이 열리므로 건드리지 않는다.
   if (reqPath.startsWith(BASE + 'kookmin/')) return;
+  // /exams/ 는 9개 학교를 iframe 으로 묶은 통합 시험 앱이다. 루트 SW 가 탐색을 가로채면
+  // exams 화면이 루트 index.html 캐시를 덮어쓰므로 건드리지 않는다.
+  if (reqPath.startsWith(BASE + 'exams/')) return;
+  // /dongguk/·/ssu/·/kimyoung-mock/ 도 독립 앱이고 exams 가 iframe 으로 띄운다.
+  // 루트 SW 가 그 탐색을 캐시에 넣으면 오프라인 루트 화면이 엉뚱한 앱으로 바뀐다.
+  if (reqPath.startsWith(BASE + 'dongguk/')) return;
+  if (reqPath.startsWith(BASE + 'ssu/')) return;
+  if (reqPath.startsWith(BASE + 'kimyoung-mock/')) return;
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try {
