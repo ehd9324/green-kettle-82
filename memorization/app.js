@@ -2606,6 +2606,38 @@ function startCardHtml(dueN, cap) {
   return html;
 }
 
+/* ---------- ★ 안 외워짐 칸 (홈 상단 전용 칸) ----------
+ * 단어 화면 '안 외워짐 담기'(0키)로 담은 단어(state.star)가 여기 모여요.
+ * 홈에서 바로 목록을 보고, 이 단어들만 모아 복습할 수 있어요. */
+function starBoxCardHtml() {
+  var keys = starKeys();
+  var n = keys.length;
+  var studyN = keys.filter(function (k) { return !isKnown(k); }).length;
+  var html = '<section class="card star-box">';
+  html += '<div class="sc-top"><span class="sc-k">★ 안 외워짐 칸</span>'
+    + '<span class="sc-n"><span id="star-count">' + n + '</span><small>개</small></span></div>';
+  if (n) {
+    html += '<p class="sc-sub">안 외워져서 담아둔 단어예요. 일반 복습에 섞이지 않고 여기서만 따로 외워요.</p>';
+    html += '<div class="star-chips">';
+    keys.slice(0, 8).forEach(function (k) {
+      html += '<span class="star-chip">' + esc(BY_WORD[k].w) + '</span>';
+    });
+    if (n > 8) html += '<span class="star-chip more">+' + (n - 8) + '개</span>';
+    html += '</div>';
+    html += '<div class="star-box-btns">'
+      + '<button class="cta" type="button" data-act="star-review"' + (studyN ? '' : ' disabled') + '>★ 이 단어만 복습 (' + studyN + '개)</button>'
+      + '<button class="btn-secondary" type="button" data-act="star-list">칸 열기 · 목록 보기</button>'
+      + '</div>';
+  } else {
+    html += '<p class="sc-sub">아직 비어 있어요. 단어 풀다 안 외워지면 <b>안 외워짐 담기</b> 버튼(또는 <kbd>0</kbd>키)을 누르세요. 여기 모아서 따로 복습할 수 있어요.</p>';
+    html += '<div class="star-box-btns">'
+      + '<button class="btn-secondary" type="button" data-act="star-list">칸 열기</button>'
+      + '</div>';
+  }
+  html += '</section>';
+  return html;
+}
+
 function renderHome() {
   UI.screen = 'home'; UI.answered = false; UI.nextFn = null;
   clearActionBar();
@@ -2656,6 +2688,9 @@ function renderHome() {
   html += '</div>';
   html += '</section>';
 
+  /* ★ 안 외워짐 칸 — 홈에서 바로 보이게 상단에 */
+  html += starBoxCardHtml();
+
   /* 상태 배너 */
   if (doneToday >= 100) html += bannerHtml('🔥', 'info', '오늘만 벌써 <b>' + doneToday + '단어</b> 클리어! 🏆 이 페이스면 시험장 가서 단어 다 보여요.');
   else if (doneToday >= 30) html += bannerHtml('🔥', 'info', '오늘 <b>' + doneToday + '단어</b>째 달리는 중! 꾸준히 쌓이고 있어요.');
@@ -2701,15 +2736,6 @@ function renderHome() {
       ? '‘모른다’로 담아둔 ' + fmt(unkHomeN) + '개예요. 일반 복습·퀴즈에 섞이지 않고 여기서만 공부해요.'
       : '먼저 외우기에서 <kbd>0</kbd> 모른다를 누르면 여기 담겨요.') + '</span>'
     + '<span class="sc-go">모르는 단어 공부하기 ›</span></button>';
-
-  var starN = starCount();
-  html += '<button class="star-card" type="button" data-act="star-list">'
-    + '<span class="sc-top"><span class="sc-k">★ 안 외워지는 단어</span>'
-    + '<span class="sc-n"><span id="star-count">' + starN + '</span><small>개</small></span></span>'
-    + '<span class="sc-sub">' + (starN
-      ? '담아둔 ' + starN + '개만 모아서 집중 공부·빠른 퀴즈로 돌릴 수 있어요.'
-      : '문제 풀다 <kbd>0</kbd>을 누르면 여기 담겨요. 나중에 이 단어들만 모아 공부해요.') + '</span>'
-    + '<span class="sc-go">보관함 열기 ›</span></button>';
 
   var knownHomeN = knownList().length;
   html += '<button class="known-card" type="button" data-act="known-list">'
@@ -2875,6 +2901,7 @@ function bindHome() {
       else if (act === 'wrong-list') renderWrongList();
       else if (act === 'known-list') renderKnownList();
       else if (act === 'star-list') renderStarList();
+      else if (act === 'star-review') startStarSession();
       else if (act === 'unknown-list') renderUnknownBox();
       else if (act === 'expl-list') renderExplList();
       else if (act === 'leeches') renderWrongList('focus');
@@ -5969,7 +5996,7 @@ function renderStarList() {
   var qn = Math.min(avail, 10);
   var html = '';
   html += '<section class="card">';
-  html += '<p class="card-k">★ 안 외워지는 단어 <span class="cnt">' + keys.length + '개</span></p>';
+  html += '<p class="card-k">★ 안 외워짐 칸 <span class="cnt">' + keys.length + '개</span></p>';
   html += '<p class="muted">공부하다 <b>안다</b>를 누르면 ✅ 아는 단어 칸으로 옮겨져요.</p>';
   html += '<p class="h2">' + (keys.length ? keys.length + '개를 따로 모았어요' : '아직 담아둔 단어가 없어요') + '</p>';
   html += '<p class="muted">문제 풀다 <kbd>0</kbd>을 누르면 그 단어가 여기 담겨요. <b>✅ 아는 단어</b>·<b>📕 모르는 단어</b>와는 따로 모여요. 담아둔 단어는 <b>일반 복습·새 단어에 섞이지 않고</b> 여기서만 외워요.</p>';

@@ -339,6 +339,13 @@
   .sc-go { font-size: 12.5px; font-weight: 700; color: var(--star); margin-top: 2px; }
   .star-mini { color: var(--star); background: var(--star-weak); }
   .star-mini[aria-pressed="true"] { background: var(--star); color: #fff; }
+  .star-box { background: var(--star-weak); border: 1px solid var(--star-line); }
+  .star-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .star-chip { font-size: 13px; font-weight: 600; color: var(--star);
+    background: var(--surface, #fff); border: 1px solid var(--star-line);
+    border-radius: 999px; padding: 3px 10px; }
+  .star-chip.more { color: var(--text-2); }
+  .star-box-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
   .star-note { font-size: 12.5px; line-height: 1.55; color: var(--text-3); letter-spacing: -0.01em; }
 
   /* 해설 속 '다른 뜻' (다의어·추가 뜻) — 대표 뜻 바로 아래에 눈에 띄게 */
@@ -1217,6 +1224,6 @@ window.addEventListener('error', function (ev) {
   } catch (e) {}
 });
 </script>
-<script src="app.js?v=284"></script>
+<script src="app.js?v=285"></script>
 </body>
 </html>
