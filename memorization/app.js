@@ -3147,7 +3147,12 @@ function renderHome() {
   html += menuRow('wrong-list', ICON.alert, '틀린 단어 (' + fmt(wrongN) + '개)');
   if (CONFUSABLES.length) html += menuRow('confusables', ICON.swap, '헷갈리는 단어 (' + fmt(CONFUSABLES.length) + '묶음)');
   html += menuRow('diag', ICON.check, '실력 진단 (아는 단어 · 모르는 단어 가리기)');
-  html += menuRow('school-words', ICON.list, '🏫 학교별 기출 단어 (건국 · 숭실 · 홍익 5개년)');
+  html += '</div>';
+  html += '<div class="menu">';
+  html += '<p class="menu-k">학교 기출 어휘</p>';
+  ['건국대','숭실대','홍익대','인하대','경희대','국민대','중앙대'].forEach(function (name) {
+    html += menuRow('school-words-' + name, '🏫', name + ' 기출 어휘');
+  });
   html += '</div>';
 
   /* ================= 4단계: 단어 보관함 (모른다 · 안 외워짐 · 아는 단어) ================= */
@@ -3330,6 +3335,7 @@ function bindHome() {
       else if (act === 'expl-list') renderExplList();
       else if (act === 'leeches') renderWrongList('focus');
       else if (act === 'confusables') renderConfList();
+      else if (act.indexOf('school-words-') === 0) { schoolUi.school = act.slice(13); schoolUi.cat = 'vocab'; schoolUi.show = 100; renderSchoolWords(); }
       else if (act === 'school-words') renderSchoolWords();
       else if (act === 'idioms') renderIdiomHome();
       else if (act === 'pre-start') startPreFromToday();
@@ -5699,7 +5705,7 @@ function buildSessionCards(opts) {
   /* 고른 범위(난이도·배경지식 28) 안의 단어만 냅니다.
    * 목록(복습·틀린 단어·★보관함·진단 다시 풀기)에서 받아온 키도 여기서 걸러요.
    * (예전에는 목록으로 받은 키는 안 걸러서, 난이도를 바꿔도 범위 밖 단어가 나왔어요.) */
-  keys = keys.filter(inRangeKey);
+  if (!opts.keepKeys) keys = keys.filter(inRangeKey);
   /* 복습 카드와 새 단어 카드를 따로 모아 두었다가, '새 단어부터'일 때만 순서를 바꿔요 */
   var reviewCards = [];
   keys.forEach(function (k) {
@@ -5910,7 +5916,7 @@ function startNextSet() {
 /* 목록·결과 화면에서 특정 단어만 풀기 */
 function startKeySession(keys, opts) {
   opts = opts || {};
-  launchSession(buildSessionCards({ keys: keys, retry: !!opts.retry, fullKinds: !!opts.fullKinds, reviewOnly: true }),
+  launchSession(buildSessionCards({ keys: keys, retry: !!opts.retry, fullKinds: !!opts.fullKinds, keepKeys: !!opts.keepKeys, answerMode: opts.answerMode, reviewOnly: true }),
     { retry: !!opts.retry, keys: true, label: opts.label || (opts.retry ? '다시 풀기' : '틀린 단어 연습') });
 }
 
@@ -6915,7 +6921,7 @@ function renderSchoolWords() {
   setDday();
   if (!SCHOOL_WORDS) {
     el('app').innerHTML = '<section class="card"><p class="muted center">학교별 기출 단어를 불러오는 중이에요…</p></section>';
-    fetch('school-words.json?v=289').then(function (r) {
+    fetch('school-words.json?v=290').then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (data) {
@@ -6937,13 +6943,22 @@ function renderSchoolWords() {
   var catItems = (SCHOOL_WORDS.meta && SCHOOL_WORDS.meta.cat_items
     && SCHOOL_WORDS.meta.cat_items[schoolUi.school]) || {};
   var shown = list.slice(0, schoolUi.show);
-  var studyKeys = list.filter(function (r) { return r.inVocab && BY_WORD[r.w] && !isKnown(r.w) && !isPerfect(r.w); })
-    .slice(0, 50).map(function (r) { return r.w; });
+  /* 단어장 미수록 단어도 학교 공부에서는 그대로 공부할 수 있게 임시 항목을 만들어요.
+   * (가치 있는 미수록어는 단어장에도 추가했지만, 순위 하위 단어도 공부는 돼야 해요) */
+  list.forEach(function (r) {
+    if (!BY_WORD[r.w] && r.mean) {
+      var tmp = { w: r.w, pos: '', mean: r.mean, ms: [], tip: '', assoc: '', der: '', ex: '', ko: '', syn: [], ant: [], src: ['school'], rank: 9999, z: 0, num: 0 };
+      BY_WORD[r.w] = tmp; WORDS.push(tmp);
+    }
+  });
+  var studyRows = list.filter(function (r) { return BY_WORD[r.w] && BY_WORD[r.w].mean && !isKnown(r.w) && !isPerfect(r.w); }).slice(0, 50);
+  var studyKeys = studyRows.map(function (r) { return r.w; });
 
   var html = '<section class="card">';
   html += '<p class="card-k">🏫 학교별 기출 단어</p>';
   html += '<p class="h2">' + esc(schoolUi.school) + ' ' + esc(SCHOOL_CAT_KO[schoolUi.cat] || '전체') + ' 기출 단어</p>';
-  html += '<p class="note">실제 기출 기준 · 2022~2026학년도 5개년 · 동형 모의고사 제외. '
+  html += '<p class="note">실제 기출 기준 · 2022~2026학년도 5개년 · 동형 모의고사 제외'
+    + (schoolUi.school === '국민대' ? ' · 국민대는 실제 기출 원문이 공개되지 않아 아직 데이터가 없어요.' : '') + '. '
     + '어휘=동의어, 논리=빈칸 완성·문맥, 독해=지문 기반, 문법=어법이에요. '
     + '어휘·논리 순위는 출제 단어(밑줄·보기) 횟수 우선, 나머지는 등장 횟수 순이에요.</p>';
   html += '<div class="seg" role="group" aria-label="학교 선택">';
@@ -6961,7 +6976,15 @@ function renderSchoolWords() {
   html += '</div>';
   if (studyKeys.length) {
     html += '<button class="cta" type="button" data-act="school-study" style="margin-top:12px">'
-      + '이 순위 단어장으로 공부하기 (상위 ' + studyKeys.length + '개)</button>';
+      + '✍️ 뜻 직접 쓰기로 공부하기 (상위 ' + studyKeys.length + '개)</button>';
+    html += '<div class="btn-row2">'
+      + '<button class="btn-secondary" type="button" data-act="school-spell">⌨️ 글쓰기 · 단어 적기</button>'
+      + '<button class="btn-secondary" type="button" data-act="school-mc">👆 4지선다로 풀기</button></div>';
+    html += '<p class="note">처음에는 영어 단어만 나와요. 틀리면 암기팁과 함께 다시 나오고, 맞출 때까지 반복해요.'
+      + (isTqTouch() ? ' 지금 👆 손쉬운 사용이 켜져 있어 뜻 직접 쓰기도 4지선다로 나와요.' : '') + '</p>';
+  } else if (!list.length) {
+    html += '<p class="note warn">' + (school.note ? esc(school.note) : '이 부분은 실제 기출 문항이 없어요.')
+      + ' 다른 부분이나 다른 학교를 골라 주세요.</p>';
   }
   html += '</section>';
 
@@ -6980,7 +7003,7 @@ function renderSchoolWords() {
       + '<div class="wrow-top"><span class="cnt">' + (i + 1) + '</span> <span class="ww">' + esc(r.w) + '</span>'
       + speakBtn(r.w)
       + '<span class="stars">' + (status ? esc(status) + ' ' : '')
-      + (r.inVocab ? '단어장 수록' : '단어장 미수록') + '</span></div>'
+      + (r.secondary ? '다른 뜻 주의 · ' : '') + (r.inVocab ? '단어장 수록' : '단어장 미수록') + '</span></div>'
       + '<div class="wm">' + esc(r.mean || (entry && entry.mean) || '뜻 정보 없음') + '</div>'
       + '<div class="we">이 학교 전체 ' + fmt(r.total) + '회 · ' + fmt(r.exams) + '개 시험 등장'
       + (r.vocabExam ? ' · ⭐ 어휘 출제(밑줄·보기) ' + fmt(r.vocabExam) + '회' : '')
@@ -7017,7 +7040,16 @@ function renderSchoolWords() {
   if (more) more.addEventListener('click', function () { schoolUi.show += 100; renderSchoolWords(); });
   var study = el('app').querySelector('[data-act="school-study"]');
   if (study) study.addEventListener('click', function () {
-    startKeySession(studyKeys, { label: schoolUi.school + ' 기출 단어' });
+    startKeySession(studyKeys, { label: schoolUi.school + ' 기출 단어', keepKeys: true, fullKinds: true });
+  });
+  var mcBtn = el('app').querySelector('[data-act="school-mc"]');
+  if (mcBtn) mcBtn.addEventListener('click', function () {
+    startKeySession(studyKeys, { label: schoolUi.school + ' 기출 단어', keepKeys: true, fullKinds: true, answerMode: 'mc' });
+  });
+  var spellBtn = el('app').querySelector('[data-act="school-spell"]');
+  if (spellBtn) spellBtn.addEventListener('click', function () {
+    startPreTest('spell', studyRows.map(function (r) { return BY_WORD[r.w]; }),
+      schoolUi.school + ' 기출 단어 · 단어 적기', true);
   });
 }
 
@@ -8589,6 +8621,7 @@ function startPreTest(mode, entries, label, retryWrong) {
     var q;
     if (kind === 'blank') q = buildIdiomBlankQuestion(e, IDIOMS);
     else if (kind === 'write') q = buildWriteQuestion(e);
+    else if (kind === 'spell') q = buildSpellQuestion(e);
     else q = buildMeanQuestion(e);
     if (q) queue.push(q);
   });
@@ -11169,7 +11202,7 @@ function boot() {
       });
     });
   }
-  var wordsP = Promise.all([fetchRetry('words.json?v=284', 3), fetchRetry('words2.json?v=284', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
+  var wordsP = Promise.all([fetchRetry('words.json?v=290', 3), fetchRetry('words2.json?v=284', 3)]).then(function (parts) { return parts[0].concat(parts[1]); });
   /* 헷갈리는 단어 비교: 못 불러와도 본 공부는 그대로 돌아가요 */
   var confP = fetch('confusables.json?v=284').then(function (r) { return r.json(); }).catch(function () { return []; });
   /* 접두사·어근 정복: 못 불러와도 나머지는 그대로 돌아가요 */
