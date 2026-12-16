@@ -125,22 +125,25 @@
  * v287은 클라우드 첫 동기화 때 진도가 적은 서버 데이터로 덮어쓰이던 사고를 막고 되살려요 —
  *   덮어쓰기 전 백업(memapp.v1.cloudbackup.*)에서 가장 큰 진도를 자동 복구하고 바로 서버로 올리며,
  *   서버 진도가 이 기기보다 현저히 적으면 자동 덮어쓰기 대신 확인을 받아요.
+ * v288은 클라우드 동기화 백엔드를 api.restful-api.dev(일일 50회·용량 제한)에서
+ *   LaterNote의 Supabase(서울 리전) memo_sync 테이블(id='dh')로 옮겼어요 — GET·POST upsert 그대로예요.
+ *   + 암기팁 빈칸 4지선다 채점 결과(✓ 정답 박스)가 하단 고정 바에 가리지 않게 자동 스크롤해요.
  * 오프라인 폴백은 화면 이동(navigate)에만 index.html을 주고, JSON·스크립트 요청에는
  * HTML을 주지 않아요. tips.json(4.47MB)은 precache하지 않고 첫 사용 때 런타임 캐시해요.
  * mp3는 캐시에 쌓지 않고 브라우저가 직접 받아요(용량·Range 요청 문제 방지).
  */
-var CACHE = 'tm-memo-v287-memorization';
+var CACHE = 'tm-memo-v288-memorization';
 /* 이 앱 캐시만 골라 지우기 위한 접두사 패턴 (다른 앱 캐시 보존) */
 var CACHE_OWN = /^tm-memo-v\d+-memorization$/;
 /* 앱 셸: 설치 때 반드시 캐시 (새 버전이 빨리 켜지도록 작은 파일만 기다려요) */
 /* precache 키는 실제 요청 URL과 똑같이 맞춰요 (쿼리까지 포함) */
 var CORE = [
-  'index.html', 'app.js?v=287', 'sw.js', 'manifest.webmanifest',
+  'index.html', 'app.js?v=288', 'sw.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png'
 ];
 /* 단어 데이터: 설치 때 CORE와 함께(같은 Promise.all 안에서) 캐시해요.
  * 한 파일이 실패해도 설치는 그대로 진행되고, 다음 접속의 fetch에서 다시 받아 갱신돼요. */
-var DATA = ['words.json?v=287', 'words2.json?v=287', 'confusables.json?v=287', 'prefixes.json?v=287', 'idioms.json?v=287', 'clusters.json?v=287'];
+var DATA = ['words.json?v=288', 'words2.json?v=288', 'confusables.json?v=288', 'prefixes.json?v=288', 'idioms.json?v=288', 'clusters.json?v=288'];
 /* tips.json은 4.47MB라 설치 때 받지 않아요 — 처음 열 때 network-first로 받아 런타임 캐시해요 */
 
 function precache(cache, file) {

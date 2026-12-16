@@ -984,12 +984,16 @@ function saveState(s) {
   try { goalMilestoneTick(); } catch (e) {}
 }
 /* ================= 무료 클라우드 자동 진도 동기화 (아이패드 <-> 갤럭시) =================
- * · 첫 pull이 끝나기 전(_cloudPullDone=false)에는 PUT하지 않아 기존 서버 진도를 지켜요.
+ * · 첫 pull이 끝나기 전(_cloudPullDone=false)에는 올리지 않아 기존 서버 진도를 지켜요.
  * · 서버 ts가 이 기기 ts보다 새로우면 서버 진도를 받아오고(덮어쓰기 전 옛 진도는 백업 키에 보관),
  *   이 기기 ts가 더 새롭고 진도가 있으면 서버를 최신으로 올려요.
  * · 빈 데이터로 서버를 덮어쓰지 않아요.
  */
-var CLOUD_SYNC_URL = 'https://api.restful-api.dev/objects/ff808181a2289a8e01a26fbd408e1adc';
+/* v288: 무료 api.restful-api.dev(일일 50회·용량 제한) 대신 LaterNote의 Supabase(서울 리전) memo_sync 테이블을 써요.
+ * 행 하나(id='dh')에 ts·state·tipq·fc를 통째로 넣고, GET(select)으로 읽고 POST(?on_conflict=id, merge-duplicates)로 upsert해요. */
+var SUPABASE_SYNC_URL = 'https://oikzqlundprgbuylzgfd.supabase.co/rest/v1/memo_sync';
+var SUPABASE_SYNC_ID = 'dh';
+var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pa3pxbHVuZHByZ2J1eWx6Z2ZkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMTE0ODgsImV4cCI6MjExMTU4NzQ4OH0.33sFo811JoIgs8a2viOB1HJkMLMYtPZ6bEGqg6ZMw8U';
 var CLOUD_TS_LS = 'memapp.cloud_ts.v1';
 var CLOUD_PULL_COOLDOWN = 30000;
 var _cloudTimer = 0;
@@ -997,6 +1001,7 @@ var _cloudPullDone = false;   /* 앱 시작 직후 첫 pull이 끝났는지 */
 var _cloudPending = false;    /* pull 전에 생긴 저장 요청 */
 var _cloudSyncing = false;
 var _cloudLastErr = false;
+var _cloudLastErrMsg = '';   /* 마지막 동기화 실패 사유(HTTP 4xx 등) — syncNow 토스트에 간단히 보여 줘요 */
 var _cloudLastPullAt = 0;
 var _cloudRestoreForced = false;  /* 덮어쓰기 전 백업에서 막 복구함 — 첫 pull 때 서버를 이 기기 진도로 덮어써요 */
 var CLOUD_RESTORE_NOTICE = '';    /* 홈이 처음 그려질 때 한 번만 띄울 복구 알림 */
@@ -1142,7 +1147,7 @@ function cloudUpdateBadge() {
 }
 
 function pushCloudSync(immediate) {
-  if (!CLOUD_SYNC_URL) return;
+  if (!SUPABASE_SYNC_URL) return;
   if (!_cloudPullDone) { _cloudPending = true; return; }   /* 첫 pull 전에는 서버 진도를 덮어쓰지 않아요 */
   clearTimeout(_cloudTimer);
   var run = function () {
@@ -1155,23 +1160,34 @@ function pushCloudSync(immediate) {
     setCloudTs(now);
     _cloudLastErr = false;
     var payload = {
-      name: 'memo_sync_dh',
-      data: { ts: now, state: raw.state, tipq: raw.tipq, fc: raw.fc }
+      id: SUPABASE_SYNC_ID,
+      ts: now,
+      state: raw.state,
+      tipq: raw.tipq,
+      fc: raw.fc,
+      updated_at: new Date().toISOString()
     };
     cloudUpdateBadge();
-    fetch(CLOUD_SYNC_URL, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+    fetch(SUPABASE_SYNC_URL + '?on_conflict=id', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
       body: JSON.stringify(payload)
     }).then(function (r) {
       if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
-      return r.json().catch(function () { return null; });
+      return null;
     }).then(function () {
       _cloudLastErr = false;
+      _cloudLastErrMsg = '';
       cloudUpdateBadge();
-    }).catch(function () {
+    }).catch(function (err) {
       /* 실패해도 ts는 남아 있어요 — 다음 pull 때 이 기기 ts가 더 새롭고 진도가 있으면 다시 올려요 */
       _cloudLastErr = true;
+      _cloudLastErrMsg = (err && err.message) ? err.message : 'network';
       cloudUpdateBadge();
     });
   };
@@ -1230,17 +1246,25 @@ function cloudApplyServer(d, forcedOverwrite) {
 }
 
 function pullCloudSync(cb) {
-  if (!CLOUD_SYNC_URL) { _cloudPullDone = true; if (cb) cb(false); return; }
+  if (!SUPABASE_SYNC_URL) { _cloudPullDone = true; if (cb) cb(false); return; }
   _cloudSyncing = true;
   cloudUpdateBadge();
-  fetch(CLOUD_SYNC_URL + '?t=' + Date.now(), { cache: 'no-store' })
+  fetch(SUPABASE_SYNC_URL + '?id=eq.' + SUPABASE_SYNC_ID + '&select=id,ts,state,tipq,fc&t=' + Date.now(), {
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
+    },
+    cache: 'no-store'
+  })
     .then(function (r) {
       if (!r || !r.ok) throw new Error('HTTP ' + (r ? r.status : '?'));
       return r.json();
     })
     .then(function (res) {
-      var d = res && res.data;
+      /* PostgREST는 배열 [row]로 돌려줘요 (옛 형식 {data:{...}}도 받아 둬요) */
+      var d = Array.isArray(res) ? res[0] : (res && res.data);
       _cloudLastErr = false;
+      _cloudLastErrMsg = '';
       if (!d || !d.ts) {
         /* 서버가 비어 있으면 이 기기 진도(있을 때만)로 채워요 */
         _cloudPullDone = true;
@@ -1317,10 +1341,11 @@ function pullCloudSync(cb) {
         if (cb) cb(false);
       }
     })
-    .catch(function () {
-      /* 네트워크 오류: pull이 끝나지 않았으므로 이번에는 서버로 PUT하지 않아요 */
+    .catch(function (err) {
+      /* 네트워크 오류: pull이 끝나지 않았으므로 이번에는 서버로 올리지 않아요 */
       _cloudSyncing = false;
       _cloudLastErr = true;
+      _cloudLastErrMsg = (err && err.message) ? err.message : 'network';
       cloudUpdateBadge();
       if (cb) cb(false, 'error');
     });
@@ -1329,11 +1354,11 @@ function pullCloudSync(cb) {
 /* 홈 배지 탭 — 지금 바로 서버와 맞춰요 */
 function syncNow() {
   if (_cloudSyncing) return;
-  if (!CLOUD_SYNC_URL) { toast('클라우드 동기화를 쓸 수 없어요'); return; }
+  if (!SUPABASE_SYNC_URL) { toast('클라우드 동기화를 쓸 수 없어요'); return; }
   toast('☁️ 클라우드와 맞추는 중…');
   _cloudLastPullAt = Date.now();
   pullCloudSync(function (updated, status) {
-    if (status === 'error') { toast('⚠️ 동기화 실패 — 인터넷 연결을 확인해 주세요'); return; }
+    if (status === 'error') { toast('⚠️ 동기화 실패' + (_cloudLastErrMsg ? ' (' + _cloudLastErrMsg + ')' : '') + ' — 인터넷 연결을 확인해 주세요'); return; }
     if (updated) {
       toast('☁️ 다른 기기의 최신 진도를 불러왔어요');
       if (UI.screen === 'home') renderHomeKeepScroll();
@@ -10386,12 +10411,56 @@ function tqFillBlank(kind, text) {
     spy.classList.add('tq-blank-fill', kind);
   }
 }
+/* v288: 채점 결과(✓ 정답 · ✕ 아쉬워요 · 초성 힌트 등 #tq-fb)가 하단 고정 바(actionbar)에
+ * 반쯤 가려지는 문제 — 그려진 다음 프레임에 정답 박스와 하단 바의 실제 높이를 재서,
+ * 박스가 온전히 보이도록 아래로 부드럽게 스크롤해요. (아이패드 Safari·갤럭시 WebView 공통)
+ * · 박스 전체가 보일 높이가 되면: 가려진 꼬리만큼만 올리고, 위가 잘리면 그만큼 되돌려요.
+ * · 박스가 화면보다 길면: ✓ 정답 머리(박스 위)가 보이도록 위를 맞춰요. */
+function tqScrollFeedbackIntoView() {
+  var run = function () {
+    try {
+      var fb = el('tq-fb');
+      if (!fb || fb.hidden) return;
+      var rect = fb.getBoundingClientRect();
+      if (!rect || !rect.height) return;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+      if (!vh) return;
+      var bar = el('actionbar');
+      var barH = bar ? (bar.offsetHeight || 0) : 0;
+      var topPad = 12, bottomPad = 12;
+      var visTop = topPad;
+      var visBottom = vh - barH - bottomPad;
+      var avail = visBottom - visTop;
+      var dy = 0;
+      if (rect.height <= avail) {
+        if (rect.bottom > visBottom) dy = rect.bottom - visBottom;
+        if (rect.top - dy < visTop) dy = rect.top - visTop;
+      } else {
+        dy = rect.top - visTop;
+      }
+      if (Math.abs(dy) < 1) return;
+      var doc = document.documentElement || {};
+      var maxY = Math.max(0, ((doc.scrollHeight || (document.body && document.body.scrollHeight) || 0) - vh));
+      var curY = window.pageYOffset || doc.scrollTop || (document.body && document.body.scrollTop) || 0;
+      var target = Math.max(0, Math.min(maxY, curY + dy));
+      var real = target - curY;
+      if (Math.abs(real) < 1) return;
+      try { window.scrollBy({ top: real, left: 0, behavior: 'smooth' }); }
+      catch (e) { window.scrollBy(0, real); }
+    } catch (e) {}
+  };
+  try {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 30);
+  } catch (e) {}
+}
 function tqFeedback(kind, html) {
   var fb = el('tq-fb');
   if (!fb) return;
   fb.className = 'tq-fb' + (kind ? ' ' + kind : '');
   fb.innerHTML = html;
   fb.hidden = false;
+  tqScrollFeedbackIntoView();
 }
 function tqSubmit() {
   if (!TIPQ || !TIPQ.cur || TIPQ.phase !== 'ask') return;
