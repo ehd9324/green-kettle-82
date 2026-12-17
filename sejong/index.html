@@ -782,6 +782,34 @@ html[data-theme="dark"] .whylist li.isok .b{color:#0f1712}
 .wchip b{font-family:var(--serif); font-size:13.5px; font-weight:700; color:var(--ink); letter-spacing:-.01em; word-break:break-word}
 .wchip span{color:var(--muted)}
 
+
+/* ===== 2026-12-17 레이아웃: 흰 배경 + 지문 크게 + 좌우 분할 + 상단 최소화 ===== */
+:root{--bg:#ffffff;--card:#ffffff;--tint:#ffffff;--tint3:#fcfcfc;--chip-bg:#f4f6f8;--f-passage:19.5px;--bar:rgba(255,255,255,.96)}
+.wrap{max-width:1600px}
+.topbar .in{max-width:1600px;padding:4px 16px;gap:8px}
+.logo .badge{width:28px;height:28px;border-radius:8px;font-size:14px}
+.logo .t2{display:none}
+.tabs{max-width:1600px;padding:0 12px 5px}
+.tab{padding:6px 12px;font-size:13.5px}
+main{padding-top:8px}
+body.focus main{padding-top:4px}
+.examhead{padding:5px 12px;gap:6px}
+.examhead .clock b{font-size:20px}
+.examhead .btn.sm{padding:5px 9px;font-size:12px}
+.examhead .chip{padding:3px 8px;font-size:11.5px}
+.qstrip{padding:5px 0 5px}
+.qstrip .qb{width:31px;height:27px;font-size:11.5px}
+.inkbar{margin-bottom:6px}
+.inktools{padding:4px 8px;gap:4px}
+.pp{background:#ffffff}
+.pp .ph{padding:6px 12px}
+.pp .pb{max-height:52dvh;padding:18px 20px}
+@media(min-width:700px){
+  .exambody.two{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:14px;align-items:start}
+  .exambody.two .pp.sticky{position:sticky;top:92px;align-self:start}
+  .exambody.two .pp .pb{max-height:calc(100dvh - 150px)}
+}
+
 </style>
 </head>
 <body>
