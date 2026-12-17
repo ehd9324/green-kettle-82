@@ -92,8 +92,159 @@ function fmt(s){ // {{word}} -> underline, **bold**
   h = h.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
   return h;
 }
-function lsGet(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+/* ---- 기록 저장 보호 (2026-12-17 기록 소실 재발 방지, 세종 앱과 같은 방식) ----
+   · draft/result는 저장 후 read-back 확인, 실패 시 경고 배너 + 백업 파일 버튼.
+   · 빈 draft가 기존 답안을 덮지 못하게 차단(다시 풀기만 allowEmptySave로 허용).
+   · 덮어쓰기 전 가장 풍부한 이전 기록을 키+'.bak'에 보관, 본 기록이 없거나 깨지면 복구.
+   · 저장 공간이 부족하면 필기(ky2.ink.*)부터 비우고 기록 저장을 우선합니다.
+   · 필기는 백업 키를 만들지 않습니다(용량 2배 방지). 대신 좌표 축소 + 오래된 획 정리 + 실패 경고. */
+var saveFailed=false, allowEmptySave=false;
+function richnessOf(k,o){
+  if(!o||typeof o!=="object")return -1;
+  if(k.indexOf(LS.result)===0)return 100+Object.keys(o.answers||{}).length;
+  if(k.indexOf(LS.draft)===0)return Object.keys(o).length;
+  if(k.indexOf(LS.ink)===0){var n=0;for(var q in o)n+=(o[q]||[]).length;return n;}
+  return 0;
+}
+function exportBackup(){
+  var data={app:"kimyoung-mock",savedAt:new Date().toISOString(),drafts:{},results:{}};
+  DATA.exams.forEach(function(ex){
+    var dr=lsGet(LS.draft+ex.no,null), rr=lsGet(LS.result+ex.no,null);
+    if(dr&&Object.keys(dr).length)data.drafts[ex.no]=dr;
+    if(rr)data.results[ex.no]=rr;
+  });
+  if(state.examNo&&Object.keys(state.answers).length)data.drafts[state.examNo]=state.answers;
+  var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="김영모의고사_기록백업_"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1200);
+}
+function saveWarn(msg){
+  saveFailed=true;
+  try{
+    var b=document.getElementById("saveWarnBanner");
+    if(!b){
+      b=document.createElement("div");
+      b.id="saveWarnBanner";
+      b.setAttribute("style","position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)");
+      document.body.appendChild(b);
+    }
+    b.innerHTML="";
+    var span=document.createElement("span");span.textContent="⚠️ "+msg+" ";
+    var btn=document.createElement("button");
+    btn.textContent="백업 파일 내려받기";
+    btn.setAttribute("style","margin-left:8px;padding:6px 12px;border:0;border-radius:8px;background:#fff;color:#b00020;font-weight:800;cursor:pointer");
+    btn.onclick=function(){try{exportBackup();}catch(e){}};
+    b.appendChild(span);b.appendChild(btn);
+    b.style.display="block";
+  }catch(e){}
+}
+function saveRecovered(){
+  if(!saveFailed)return;
+  saveFailed=false;
+  try{var b=document.getElementById("saveWarnBanner");if(b)b.style.display="none";}catch(e){}
+}
+function lsGet(k,d){
+  var raw=null;
+  try{raw=localStorage.getItem(k);}catch(e){}
+  if(raw){
+    try{return JSON.parse(raw);}catch(e){}
+  }
+  /* 본 기록이 없거나 깨졌으면 백업에서 복구하고 본 기록을 다시 쓴다 */
+  if(k.indexOf(LS.ink)!==0){
+    try{
+      var bak=localStorage.getItem(k+".bak");
+      if(bak){
+        var o=JSON.parse(bak);
+        if(richnessOf(k,o)>0){
+          try{localStorage.setItem(k,bak);}catch(e){}
+          return o;
+        }
+      }
+    }catch(e){}
+  }
+  return d;
+}
+function lsSet(k,v){
+  var isInk=k.indexOf(LS.ink)===0;
+  var str;
+  if(isInk){
+    str=JSON.stringify(v,function(key,val){return typeof val==="number"?Math.round(val*10)/10:val;});
+  }else{
+    str=JSON.stringify(v);
+  }
+  var prev=null;
+  try{prev=localStorage.getItem(k);}catch(e){}
+  var prevRich=-1;
+  if(prev){try{prevRich=richnessOf(k,JSON.parse(prev));}catch(e){prevRich=-1;}}
+  if(!isInk&&!allowEmptySave&&prevRich>0&&richnessOf(k,v)===0){
+    saveWarn("빈 기록이 기존 기록을 덮지 않도록 저장을 막았어요. 기존 기록은 그대로 남아 있어요.");
+    return false;
+  }
+  if(!isInk&&prev&&prev!==str&&prevRich>0){
+    try{
+      var bak=localStorage.getItem(k+".bak"), bakRich=-1;
+      if(bak){try{bakRich=richnessOf(k,JSON.parse(bak));}catch(e){}}
+      if(prevRich>=bakRich)localStorage.setItem(k+".bak",prev);
+    }catch(e){}
+  }
+  try{
+    localStorage.setItem(k,str);
+  }catch(e){
+    if(isInk){
+      /* 오래된 획부터 정리해 다시 시도 (화면 획은 호출 쪽 메모리에 그대로 있음) */
+      var pruned={},keys=Object.keys(v);
+      keys.forEach(function(q){pruned[q]=(v[q]||[]).slice();});
+      var dropped=0, payload=str;
+      while(payload.length>400000){
+        var big=null;
+        keys.forEach(function(q){if(pruned[q].length&&(!big||pruned[q].length>pruned[big].length))big=q;});
+        if(!big)break;
+        pruned[big].shift();dropped++;
+        payload=JSON.stringify(pruned,function(key,val){return typeof val==="number"?Math.round(val*10)/10:val;});
+      }
+      try{
+        localStorage.setItem(k,payload);
+        if(dropped)saveWarn("저장 공간이 부족해 오래된 필기 일부를 정리했어요. 답안 기록은 따로 저장돼요.");
+        return true;
+      }catch(e2){}
+      saveWarn("필기를 저장할 공간이 부족해요. 답안 기록은 따로 저장돼요.");
+      return false;
+    }
+    /* 기록 우선: 큰 필기부터 비우고 다시 시도 */
+    var inkKeys=[];
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var kk=localStorage.key(i);
+        if(kk&&kk.indexOf(LS.ink)===0)inkKeys.push([kk,(localStorage.getItem(kk)||"").length]);
+      }
+    }catch(e2){}
+    inkKeys.sort(function(a,b){return b[1]-a[1];});
+    for(var j=0;j<inkKeys.length;j++){
+      try{
+        localStorage.removeItem(inkKeys[j][0]);
+        localStorage.setItem(k,str);
+        if(localStorage.getItem(k)===str){
+          saveWarn("저장 공간이 부족해 필기 일부를 지우고 기록을 저장했어요.");
+          saveFailed=false;
+          return true;
+        }
+      }catch(e3){}
+    }
+    saveWarn("기록 저장에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.");
+    return false;
+  }
+  var back=null;
+  try{back=localStorage.getItem(k);}catch(e){}
+  if(back!==str){
+    saveWarn(isInk?"필기 저장 확인에 실패했어요. 답안 기록은 따로 저장돼요.":"기록 저장 확인에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.");
+    return false;
+  }
+  if(!isInk)saveRecovered();
+  return true;
+}
 var state = { view:"home", examNo:null, answers:{}, submitted:false, remain:3600, timerId:null, showExplain:{} };
 function examByNo(no){for(var i=0;i<DATA.exams.length;i++)if(DATA.exams[i].no===no)return DATA.exams[i];return null;}
 function flatItems(ex){var out=[];ex.blocks.forEach(function(b){b.items.forEach(function(it){out.push({block:b,item:it});});});return out;}
@@ -240,8 +391,9 @@ function submitExam(){
     else wrong.push(it.no);
   });
   var score=Math.round(correct*2.5*10)/10;
-  lsSet(LS.result+state.examNo,{score:score,correct:correct,wrong:wrong,answers:state.answers,at:Date.now()});
-  var html='<div class="card"><div class="score">'+score+'점</div><div class="muted">'+esc(ex.name)+' · '+correct+'/40 정답</div><table>';
+  var savedDraftOk=lsSet(LS.draft+state.examNo,state.answers);
+  var savedOk=lsSet(LS.result+state.examNo,{score:score,correct:correct,wrong:wrong,answers:state.answers,at:Date.now()});
+  var html='<div class="card"><div class="score">'+score+'점</div><div class="muted">'+esc(ex.name)+' · '+correct+'/40 정답'+((savedOk&&savedDraftOk)?'':' · ⚠️ 기록 저장 실패')+'</div><table>';
   Object.keys(byPart).forEach(function(p){html+='<tr><td>'+esc(p)+'</td><td>'+byPart[p].c+' / '+byPart[p].t+'</td></tr>';});
   html+='</table>'+(wrong.length?'<p>틀린 문항: '+wrong.join(", ")+'</p>':'<p>전부 맞혔어요.</p>')
     +'<button type="button" id="btnReview">문항별 해설 보기</button> <button type="button" id="btnRetry">다시 풀기</button></div>';
@@ -253,7 +405,7 @@ function submitExam(){
   $("#app").innerHTML=html;
   $("#btnReview").addEventListener("click",function(){renderExam();window.scrollTo(0,0);});
   $("#btnRetry").addEventListener("click",function(){
-    if(confirm("답안과 필기를 지우고 다시 풀까요?")){lsSet(LS.draft+state.examNo,{});lsSet(LS.ink+state.examNo,{});openExam(state.examNo);}
+    if(confirm("답안과 필기를 지우고 다시 풀까요?")){allowEmptySave=true;lsSet(LS.draft+state.examNo,{});lsSet(LS.ink+state.examNo,{});allowEmptySave=false;openExam(state.examNo);}
   });
   window.scrollTo(0,0);
 }
@@ -481,6 +633,16 @@ window.addEventListener("resize",function(){
   resizeT=setTimeout(function(){if(state.view==="exam")inkMountAll();},200);
 });
 
+var flushOnLeave=function(){
+  try{
+    if(state.view==="exam"&&state.examNo&&!state.submitted&&Object.keys(state.answers).length){
+      lsSet(LS.draft+state.examNo,state.answers);
+    }
+  }catch(e){}
+};
+window.addEventListener("beforeunload",flushOnLeave);
+window.addEventListener("pagehide",flushOnLeave);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushOnLeave();});
 $("#btnHome").addEventListener("click",renderHome);
 $("#btnWrong").addEventListener("click",renderWrong);
 renderHome();
