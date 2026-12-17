@@ -1102,8 +1102,94 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
     var t = $('#toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, ms || 1900);
   }
-  function store(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } }
+  /* ---- 기록 저장 보호 (2026-12-17 기록 소실 재발 방지, 세종 앱과 같은 방식) ----
+     · 저장 후 다시 읽어 같은 값인지 확인(read-back)하고, 실패하면 화면에 경고 배너를 띄웁니다.
+     · 빈/초기 상태가 기존 기록을 덮지 못하게 막습니다(초기화·복원·처음부터 다시 풀기만 allowEmptySave로 허용).
+     · 덮어쓰기 전 가장 풍부한 이전 기록을 백업 키(KEY+'.bak')에 보관해, 본 기록이 깨지면 복구합니다.
+     · 저장 공간이 부족하면 필기(ink)부터 비우고 기록 저장을 우선합니다. */
+  var BAK_KEY = KEY + '.bak';
+  var saveFailed = false, allowEmptySave = false, recoveredBackup = false;
+  function richnessOf(raw) {
+    try {
+      var o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!o || typeof o !== 'object') return -1;
+      var n = 0, ex = o.exams || {};
+      for (var k in ex) {
+        var e = ex[k] || {};
+        n += Object.keys(e.answers || {}).length;
+        if (e.status === 'done') n += 100;
+        if (e.result) n += 100;
+      }
+      if (o.vocab && o.vocab.status) n += Object.keys(o.vocab.status).length;
+      if (o.grammar && o.grammar.res) n += Object.keys(o.grammar.res).length;
+      if (o.nb && o.nb.res) n += Object.keys(o.nb.res).length;
+      if (o.drill && o.drill.stats) n += Object.keys(o.drill.stats).length;
+      return n;
+    } catch (e) { return -1; }
+  }
+  function saveWarn(msg) {
+    saveFailed = true;
+    try {
+      var b = document.getElementById('saveWarnBanner');
+      if (!b) {
+        b = document.createElement('div');
+        b.id = 'saveWarnBanner';
+        b.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)');
+        document.body.appendChild(b);
+      }
+      b.innerHTML = '';
+      var span = document.createElement('span'); span.textContent = '⚠️ ' + msg + ' ';
+      var btn = document.createElement('button');
+      btn.textContent = '백업 파일 내려받기';
+      btn.setAttribute('style', 'margin-left:8px;padding:6px 12px;border:0;border-radius:8px;background:#fff;color:#b00020;font-weight:800;cursor:pointer');
+      btn.onclick = function () { try { exportJSON(); } catch (e) { } };
+      b.appendChild(span); b.appendChild(btn);
+      b.style.display = 'block';
+    } catch (e) { }
+    try { toast('⚠️ ' + msg, 6000); } catch (e) { }
+  }
+  function saveRecovered() {
+    if (!saveFailed) return;
+    saveFailed = false;
+    try { var b = document.getElementById('saveWarnBanner'); if (b) b.style.display = 'none'; } catch (e) { }
+    try { toast('기록 저장이 복구됐어요', 2600); } catch (e) { }
+  }
   function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function store(v) {
+    var prev = read();
+    var newRich = richnessOf(v);
+    var prevRich = prev ? richnessOf(prev) : -1;
+    if (!allowEmptySave && prevRich > 0 && newRich === 0) {
+      saveWarn('빈 기록이 기존 기록을 덮지 않도록 저장을 막았어요. 기존 기록은 그대로 남아 있어요.');
+      return false;
+    }
+    if (prev && prev !== v && prevRich > 0) {
+      try {
+        var bak = localStorage.getItem(BAK_KEY);
+        if (prevRich >= richnessOf(bak)) localStorage.setItem(BAK_KEY, prev);
+      } catch (e) { }
+    }
+    try {
+      localStorage.setItem(KEY, v);
+    } catch (e) {
+      /* 공간 부족 등 — 필기를 비우고 기록 저장을 한 번 더 시도합니다. */
+      try {
+        localStorage.removeItem('ink.' + CFG.id);
+        localStorage.setItem(KEY, v);
+        if (read() === v) { saveWarn('저장 공간이 부족해 필기를 지우고 기록을 저장했어요.'); saveFailed = false; return true; }
+        throw e;
+      } catch (e2) {
+        saveWarn('기록 저장에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.');
+        return false;
+      }
+    }
+    if (read() !== v) {
+      saveWarn('기록 저장 확인에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.');
+      return false;
+    }
+    saveRecovered();
+    return true;
+  }
 
   /* ---------------- data prep ---------------- */
   var UNITS = [], QMAP = {}, TOTAL = 0, EXAM = EXAMS[0];
@@ -1169,8 +1255,20 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
   }
   function loadState() {
     var raw = read();
-    if (!raw) return adoptState({});
-    try { return adoptState(JSON.parse(raw)); } catch (e) { return adoptState({}); }
+    var bak = null;
+    try { bak = localStorage.getItem(BAK_KEY); } catch (e) { }
+    if (raw) {
+      try { return adoptState(JSON.parse(raw)); } catch (e) {
+        if (bak && richnessOf(bak) > 0) {
+          try { var st = adoptState(JSON.parse(bak)); recoveredBackup = true; return st; } catch (e2) { }
+        }
+        return adoptState({});
+      }
+    }
+    if (bak && richnessOf(bak) > 0) {
+      try { var st2 = adoptState(JSON.parse(bak)); recoveredBackup = true; return st2; } catch (e) { }
+    }
+    return adoptState({});
   }
   prepare(S.examNo);
   S.exam = S.exams[String(S.examNo)];
@@ -1180,9 +1278,10 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
     return { v: 2, examNo: S.examNo, exams: S.exams, vocab: S.vocab, grammar: S.grammar, nb: S.nb, drill: S.drill, ui: S.ui };
   }
   var saveT = null;
+  function saveNow() { clearTimeout(saveT); return store(JSON.stringify(snapObj())); }
   function save() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () { store(JSON.stringify(snapObj())); }, 100);
+    saveT = setTimeout(function () { saveNow(); }, 100);
   }
   function pickExam(no, goExam) {
     no = Number(no);
@@ -1949,7 +2048,8 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
     S.exam.startedAt = Date.now();
     S.exam.endAt = Date.now() + S.exam.remaining;
     warn5 = warn1 = warnOver = false;
-    save(); showTab('exam');
+    allowEmptySave = true; saveNow(); allowEmptySave = false;
+    showTab('exam');
     startTick(); unitEnter = Date.now();
   }
   function resumeExam() {
@@ -2374,9 +2474,9 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
     stopTick();
     var res = grade();
     S.exam.result = res; S.exam.status = 'done'; S.exam.submittedAt = Date.now(); S.exam.endAt = null;
-    save();
+    var savedOk = saveNow();
     renderExam();
-    toast(auto ? '시간이 종료되어 자동 제출했습니다' : '채점 완료 · ' + (Math.round(res.score * 10) / 10) + '점', 2600);
+    toast((auto ? '시간이 종료되어 자동 제출했습니다' : '채점 완료 · ' + (Math.round(res.score * 10) / 10) + '점') + (savedOk ? '' : ' · ⚠️ 기록 저장 실패'), savedOk ? 2600 : 6000);
   }
   function confirmSubmit() {
     var blank = TOTAL - answeredN();
@@ -3525,7 +3625,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
       if (o.app && o.app !== CFG.id) { toast('다른 앱의 기록입니다', 2600); return; }
       if (!confirm('이 기기의 진도를 코드 내용으로 바꿉니다. 계속할까요?')) return;
       S = adoptState(o.state); prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
-      save(); showTab('home'); toast('복원했습니다');
+      allowEmptySave = true; saveNow(); allowEmptySave = false; showTab('home'); toast('복원했습니다');
     } catch (e) { toast('코드를 읽을 수 없습니다', 2600); }
   }
   function importJSON(file) {
@@ -3538,7 +3638,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
         if (!confirm('이 기기의 진도를 백업 파일 내용으로 바꿉니다. 계속할까요?')) return;
         S = adoptState(o.state);
         prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
-        save(); showTab('home'); toast('복원했습니다');
+        allowEmptySave = true; saveNow(); allowEmptySave = false; showTab('home'); toast('복원했습니다');
       } catch (e) { toast('파일을 읽을 수 없습니다 (JSON 확인)', 2600); }
     };
     fr.readAsText(file);
@@ -3664,7 +3764,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
       case 'reset':
         if (confirm('모든 진도(6회분 답안·어휘 상태·O/X 기록)를 지웁니다. 되돌릴 수 없습니다.')) {
           S = adoptState({}); prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
-          save(); showTab('home'); toast('초기화했습니다');
+          allowEmptySave = true; saveNow(); allowEmptySave = false; showTab('home'); toast('초기화했습니다');
         }
         break;
     }
@@ -3739,16 +3839,40 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
   var inkSaveT = null;
   function inkSave() {
     var meta = { on: INK.on, tool: INK.tool, touch: INK.touch, size: INK.size };
-    try { localStorage.setItem(INK_LS, JSON.stringify(meta)); } catch (e) { return; }
     clearTimeout(inkSaveT);
     inkSaveT = setTimeout(function () { inkSaveStrokes(meta); }, 400);
   }
-  /* 획 저장 — 용량을 넘기면 획만 포기하고 설정은 남깁니다(필기가 앱을 멈추게 하지 않음). */
-  function inkSaveStrokes(meta) {
-    try { localStorage.setItem(INK_LS, JSON.stringify(Object.assign({}, meta, { strokes: INK.strokes }))); }
-    catch (e) {
-      try { INK.strokes = {}; localStorage.setItem(INK_LS, JSON.stringify(meta)); } catch (e2) { }
+  /* 획 저장 — 설정만 먼저 써서 저장된 획을 지우는 일이 없게, 항상 획과 함께 씁니다.
+     좌표는 소수 1자리로 줄여 용량을 아끼고, 너무 커지면 다른 회차의 오래된 필기부터 정리합니다.
+     용량을 넘겨도 화면의 획은 지우지 않고 경고만 띄웁니다(기록 저장이 필기보다 우선). */
+  function inkSerialize(meta) {
+    return JSON.stringify(Object.assign({}, meta, { strokes: INK.strokes }), function (k, v) {
+      return typeof v === 'number' ? Math.round(v * 10) / 10 : v;
+    });
+  }
+  function inkPrune(meta, cap) {
+    var keys = Object.keys(INK.strokes).filter(function (k) { return (INK.strokes[k] || []).length; });
+    var curMark = '-' + ((typeof S !== 'undefined' && S) ? S.examNo : '') + '-';
+    keys.sort(function (a, b) {
+      var ac = a.indexOf(curMark) >= 0 ? 1 : 0, bc = b.indexOf(curMark) >= 0 ? 1 : 0;
+      return ac - bc;
+    });
+    var payload = inkSerialize(meta), dropped = 0;
+    while (payload.length > cap && keys.length) {
+      delete INK.strokes[keys.shift()];
+      dropped++;
+      payload = inkSerialize(meta);
     }
+    return { payload: payload, dropped: dropped };
+  }
+  function inkSaveStrokes(meta) {
+    var r = inkPrune(meta, 1200000);
+    if (r.dropped) { try { toast('필기가 많아 오래된 필기 일부를 정리했어요', 3200); } catch (e) { } }
+    try { localStorage.setItem(INK_LS, r.payload); return; } catch (e) { }
+    var r2 = inkPrune(meta, 400000);
+    try { localStorage.setItem(INK_LS, r2.payload); try { toast('저장 공간이 부족해 오래된 필기 일부를 정리했어요', 3600); } catch (e) { } return; } catch (e) { }
+    try { localStorage.setItem(INK_LS, JSON.stringify(meta)); } catch (e) { }
+    try { toast('⚠️ 필기를 저장할 공간이 부족해요. 답안 기록은 따로 저장돼요.', 5000); } catch (e) { }
   }
   var INK_SIZE = { s: { k: 0.62, label: '얇게' }, m: { k: 1, label: '보통' }, l: { k: 2.08, label: '굵게' } };
   function inkW(t) { var k = (INK_SIZE[INK.size] || INK_SIZE.m).k; return Math.max(1, Math.round(t.w * k * 10) / 10); }
@@ -3947,7 +4071,7 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
 
   /* ---------------- 새 서비스워커 제어권 획득 시 최신 화면 ---------------- */
   window.__flushSave = function () {
-    try { clearTimeout(saveT); store(JSON.stringify(snapObj())); } catch (e) { }
+    try { saveNow(); } catch (e) { }
   };
   if ('serviceWorker' in navigator) {
     var swHadCtrl = !!navigator.serviceWorker.controller, swReloaded = false;
@@ -3973,14 +4097,22 @@ window.__DATA__ = {"exams": [{"no": 1, "name": "2026학년도 기출", "kind": "
     });
     showTab(S.ui && S.ui.tab ? S.ui.tab : 'home');
     if (S.exam.status === 'running') startTick();
-    window.addEventListener('beforeunload', function () {
-      if (S.exam.status === 'running') {
-        flushUnit();
-        S.exam.remaining = (S.exam.endAt ? S.exam.endAt - Date.now() : S.exam.remaining);
-        store(JSON.stringify(snapObj()));
-      }
-    });
-    if (!read()) toast('답안·진도가 이 브라우저에 자동 저장됩니다', 2400);
+    var flushOnLeave = function () {
+      try {
+        if (S.exam.status === 'running') {
+          flushUnit();
+          S.exam.remaining = (S.exam.endAt ? S.exam.endAt - Date.now() : S.exam.remaining);
+        }
+        saveNow();
+      } catch (e) { }
+    };
+    window.addEventListener('beforeunload', flushOnLeave);
+    window.addEventListener('pagehide', flushOnLeave);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flushOnLeave(); });
+    if (recoveredBackup) {
+      saveNow();
+      toast('백업 기록에서 복구했어요', 4000);
+    } else if (!read()) toast('답안·진도가 이 브라우저에 자동 저장됩니다', 2400);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
