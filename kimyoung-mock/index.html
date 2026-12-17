@@ -69,6 +69,32 @@ table.tbl td,table.tbl th{padding:6px 5px;border-bottom:1px solid var(--line)}
 table.tbl th.c,table.tbl td.c{text-align:center}
 table.tbl td.num{text-align:right;font-variant-numeric:tabular-nums}
 .card.pad{padding:16px}
+
+/* ===== 2026-12-17 레이아웃: 흰 배경 + 지문 크게 + 좌(지문)/우(문제) 분할 + 상단 최소화 ===== */
+:root{--bg:#ffffff;--card:#ffffff;--line:#e2e6ea;--line2:#e9edf1;--bar:rgba(255,255,255,.96)}
+header{padding:5px 12px;gap:8px;flex-wrap:nowrap}
+header h1{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{padding:5px 10px;font-size:13.5px;white-space:nowrap}
+main{max-width:1600px;padding:8px 12px 90px}
+.examtop{padding:8px 14px;margin-bottom:8px}
+.examtop .progress{margin:5px 0 3px}
+.inktools{top:43px;padding:5px 8px;margin-bottom:8px;gap:5px}
+.inktools button{padding:5px 10px;font-size:13.5px}
+.inktools .sw{width:26px;height:26px}
+.qcard{padding:16px 18px;background:#ffffff}
+.qtext{font-size:17.5px;line-height:1.8}
+.opt{font-size:16.5px;line-height:1.65}
+.passage{background:#ffffff;border:0;padding:2px;margin:0;font-size:19px;line-height:1.85}
+.pcard .instr{margin-bottom:6px}
+.split{margin-bottom:14px}
+.split>.pcard{margin-bottom:10px}
+.qcol>.qcard:last-child{margin-bottom:0}
+@media(min-width:700px){
+  .split{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:14px;align-items:start}
+  .split>.pcard{position:sticky;top:92px;max-height:calc(100dvh - 104px);overflow:auto;margin-bottom:0;-webkit-overflow-scrolling:touch}
+  .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start}
+}
+
 </style>
 </head>
 <body>
@@ -338,19 +364,24 @@ function paintTimer(){
 function answeredCount(){return Object.keys(state.answers).length;}
 function renderExam(){
   var ex=examByNo(state.examNo);
-  var html = '<div class="card"><b>'+esc(ex.name)+'</b> <span class="muted">40문항 · 60분</span>'
+  var html = '<div class="card examtop"><b>'+esc(ex.name)+'</b> <span class="muted">40문항 · 60분</span>'
     + '<div class="progress"><i id="progBar" style="width:'+(answeredCount()/40*100)+'%"></i></div>'
     + '<span class="muted" id="progTxt">응답 '+answeredCount()+'/40</span> '
     + '<button type="button" id="btnSubmit" style="float:right">채점하기</button></div>'
     + inkToolbarHtml();
   ex.blocks.forEach(function(b){
     if(b.passage){
-      html += '<div class="qcard" data-ink-key="p'+b.label+'"><div class="instr">'+esc(b.instr||"")+'</div>'
+      html += '<div class="split"><div class="qcard pcard" data-ink-key="p'+b.label+'"><div class="instr">'+esc(b.instr||"")+'</div>'
         + '<div class="passage">'+fmt(b.passage)+'</div>'
         + (state.submitted?passageExplainHtml(b):"")
-        + '</div>';
+        + '</div><div class="qcol">';
+      b.items.forEach(function(it){ html += questionHtml(b,it); });
+      html += '</div></div>';
+    } else {
+      html += '<div class="qgrid">';
+      b.items.forEach(function(it){ html += questionHtml(b,it); });
+      html += '</div>';
     }
-    b.items.forEach(function(it){ html += questionHtml(b,it); });
   });
   html += '<div class="card" style="text-align:center"><button type="button" id="btnSubmit2">채점하기</button></div>';
   $("#app").innerHTML=html;
@@ -542,7 +573,7 @@ function inkMountAll(){
   });
 }
 function inkFit(card,cv){
-  var w=card.clientWidth,h=card.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=card.clientWidth,h=Math.max(card.clientHeight,card.scrollHeight),dpr=Math.min(window.devicePixelRatio||1,2);
   cv.style.width=w+"px";cv.style.height=h+"px";
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   cv._dpr=dpr;cv._w=w;cv._h=h;
@@ -585,7 +616,7 @@ function cardUnder(x,y){
 }
 function inkPoint(card,e){
   var r=card.getBoundingClientRect();
-  return [e.clientX-r.left,e.clientY-r.top,e.pressure&&e.pressure>0?e.pressure:0.5];
+  return [e.clientX-r.left+(card.scrollLeft||0),e.clientY-r.top+(card.scrollTop||0),e.pressure&&e.pressure>0?e.pressure:0.5];
 }
 function inkBegin(e){
   if(!INK.on||state.view!=="exam")return;
