@@ -900,6 +900,50 @@ html{scroll-padding-top:78px}
   .tr-row .tr-lab{min-width:46px; font-size:11px; padding:4px 5px}
   .tr-en{font-size:17px}
 }
+
+/* ===== 2026-12-17 레이아웃: 지문 크게 · 왼쪽 지문/오른쪽 문제 분할(태블릿+) · 상단 최소화 · 흰 배경 =====
+   CSS 오버라이드만 추가. 문제 데이터·채점·저장 로직 무변경. 기본 테마만 흰색(미색/다크 선택은 유지). */
+:root{
+  --bg:#ffffff; --card:#ffffff; --bar:rgba(255,255,255,.95);
+  --tint:#ffffff; --tint3:#fbfbfc; --chip-bg:#f4f5f7; --seg-bg:#f0f1f4;
+  --f-passage:19.5px; --f-qtext:20px; --f-opt:17.5px; --f-stem:16px; --lh-passage:1.9;
+}
+html.fs-2{--f-passage:21.5px; --f-qtext:22px; --f-opt:19px; --f-stem:17.5px; --lh-passage:1.95}
+html.fs-3{--f-passage:23.5px; --f-qtext:24px; --f-opt:20.5px; --f-stem:19px; --lh-passage:2}
+body{background:#ffffff}
+html[data-theme="sepia"] body{background:var(--bg)}
+html[data-theme="dark"] body{background:var(--bg)}
+/* 넓은 화면에서 폭을 다 써서 지문이 실제로 커지게 */
+.wrap,.topbar .in,.tabs{max-width:1440px}
+main{padding:8px 0 80px}
+/* 상단 최소화: 로고·부제·탭·버튼 압축 */
+.topbar .in{padding:4px 14px; gap:8px}
+.logo{gap:7px}
+.logo .badge{width:27px; height:27px; border-radius:8px; font-size:14px}
+.logo .t1{font-size:13px}
+.logo .t2{display:none}
+.themebtn,.fsbtn{padding:4px 9px}
+.tabs{padding:0 10px 5px; gap:3px}
+.tab{padding:5px 10px; font-size:13px; border-radius:8px}
+.examhead{padding:6px 12px; margin:-8px -16px 0; gap:7px}
+.qstrip{padding:6px 0 5px}
+.qb{width:32px; height:28px}
+/* 지문 패널: 더 큰 글자·넓은 여백, 좁은 화면에서도 더 높은 영역 */
+.pp .ph{padding:6px 12px}
+.pp .pb{padding:18px 20px; max-height:48vh}
+.qcard{padding:17px 18px; scroll-margin-top:76px}
+.opt{padding:12px 13px}
+/* 태블릿(세로 820 포함)/넓은 화면: 왼쪽 지문 고정 + 오른쪽 문제·선택지 */
+@media(min-width:760px){
+  .exambody.two{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-items:start; gap:14px}
+  .exambody.two .pp.sticky{position:sticky; top:64px}
+  .exambody.two .pp .pb{max-height:calc(100dvh - 150px); padding:20px 22px}
+  .exambody:not(.two) .qcol{display:grid; grid-template-columns:1fr 1fr; gap:11px; align-items:start}
+  .exambody:not(.two) .qcol > .card{grid-column:1 / -1}
+}
+@media(min-width:1200px){
+  .exambody.two{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+}
 </style>
 </head>
 <body>
