@@ -10,7 +10,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <script>/* 캐시 무효화: 빌드 버전 쿼리가 없으면 붙여서 다시 연다(구버전 HTTP 캐시 회피).
    세션당 1회만 시도해 리다이렉트 루프를 막는다. */
-(function(){var V='20261216-ink3';window.KOOKMIN_BUILD=V;
+(function(){var V='20261217-layout1';window.KOOKMIN_BUILD=V;
 try{if(location.search.indexOf('v='+V)<0&&!sessionStorage.getItem('km-bust-'+V)){
 sessionStorage.setItem('km-bust-'+V,'1');
 var u=new URL(location.href);u.searchParams.set('v',V);location.replace(u.toString());}}catch(e){}})();
@@ -557,6 +557,19 @@ html[data-theme="dark"] .optrow.strike .opt{color:var(--faint)}
 .veilbox .veilbtns{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
 .veilbox .veilbtns .btn{flex:1 1 116px; min-height:44px}
 .veilbox table.tbl td{vertical-align:middle}
+
+/* ===== 2026-12-17 레이아웃: 흰 배경 + 지문 크게 + 좌우 분할 확대 =====
+   상단바·시험 헤더 압축(slim)은 적용하지 않음 — 지문 분할만 확대. */
+:root{--bg:#ffffff;--card:#ffffff;--tint:#ffffff;--tint3:#fcfcfc;--chip-bg:#f4f6f8;--f-passage:19.5px}
+.wrap{max-width:1600px}
+.pp{background:#ffffff}
+.pp .pb{max-height:52dvh;padding:18px 20px}
+@media(min-width:700px){
+  .exambody.two{grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:14px;align-items:start}
+  .exambody.two .pp.sticky{position:sticky;top:calc(var(--tb) + 66px);align-self:start}
+  .exambody.two .pp .pb{max-height:calc(100dvh - 215px)}
+}
+
 </style>
 </head>
 <body>
