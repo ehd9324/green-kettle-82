@@ -846,11 +846,15 @@ function loadState() {
   S = defaultState();
   recoveredBackup = false;
   try {
-    var raw = read(), bak = readKey(KEY + '.bak'), src = null;
-    if (raw) {
-      try { JSON.parse(raw); src = raw; }
-      catch (e) { if (bak && richnessOf(bak) > 0) { src = bak; recoveredBackup = true; } }
-    } else if (bak && richnessOf(bak) > 0) { src = bak; recoveredBackup = true; }
+    var raw = read(), bak = readKey(KEY + '.bak'), arc = readKey(KEY + '.archive'), src = null;
+    var cands = [raw, bak, arc].filter(function (x) { return x && richnessOf(x) >= 0; });
+    cands.sort(function (a, b) { return richnessOf(b) - richnessOf(a); });
+    src = cands[0] || null;
+    /* 본 기록이 빈/초기 상태로 덮였어도 백업·아카이브의 완료 기록이 더 풍부하면 그쪽을 복구한다.
+       단, 사용자가 확인 후 다시 풀기를 시작한 상태(redoAt)면 새 응시를 존중한다. */
+    var rawO = null; try { rawO = raw ? JSON.parse(raw) : null; } catch (e) {}
+    if (rawO && rawO.redoAt && richnessOf(raw) >= 0) src = raw;
+    if (src && src !== raw) recoveredBackup = true;
     if (src) {
       var o = migrateState(JSON.parse(src), MOCK_NO);
       if (o && typeof o === 'object') {
@@ -881,10 +885,12 @@ function selectMock(n) {
 function readMockState(n) {
   try {
     var raw = localStorage.getItem(MOCK_KEYS[n]);
-    if (raw) { try { JSON.parse(raw); } catch (e) { raw = null; } }
-    if (!raw) {
-      var bak = localStorage.getItem(MOCK_KEYS[n] + '.bak');
-      if (bak && richnessOf(bak) > 0) raw = bak;
+    var rawO = null; try { rawO = raw ? JSON.parse(raw) : null; } catch (e) { raw = null; }
+    if (!(rawO && rawO.redoAt)) {
+      var cands = [raw, localStorage.getItem(MOCK_KEYS[n] + '.bak'), localStorage.getItem(MOCK_KEYS[n] + '.archive')]
+        .filter(function (x) { return x && richnessOf(x) >= 0; });
+      cands.sort(function (a, b) { return richnessOf(b) - richnessOf(a); });
+      raw = cands[0] || null;
     }
     if (!raw) return defaultState();
     var o = migrateState(JSON.parse(raw), n);
@@ -1020,6 +1026,37 @@ function histSeed() {
   histSave(a);
   try { localStorage.setItem(HIST_SEED, '1'); } catch (e) {}
 }
+/* 2026-12-17 국민 동형 4회 기록 소실 복구 시드.
+   결과 화면 사진으로 확인된 값만 심는다: 74.5점·30/40·61분·오답 9,11,12,13,16,18,23,29,37,40.
+   틀린 문항에서 실제로 고른 선지는 알 수 없어 정답이 아닌 선지로 표시하고 restoredSeed로 남긴다.
+   본 기록/백업/아카이브에 더 풍부한 기록이 있으면 심지 않으며, 한 번만 적용된다. */
+var SEED4_KEY = 'kookmin.mock4.seed20261217.v1';
+function seedRecover4() {
+  try {
+    if (localStorage.getItem(SEED4_KEY)) return;
+    var key = MOCK_KEYS[4];
+    var best = [readKey(key), readKey(key + '.bak'), readKey(key + '.archive')]
+      .reduce(function (m, x) { return Math.max(m, richnessOf(x)); }, -1);
+    if (best >= 100) { localStorage.setItem(SEED4_KEY, 'kept'); return; }
+    var wrong = {9:1,11:1,12:1,13:1,16:1,18:1,23:1,29:1,37:1,40:1};
+    var st = defaultState();
+    st.status = 'done';
+    MOCK_DATA[4].forEach(function (q) { st.answers[q.q] = wrong[q.q] ? (q.answer % 4) + 1 : q.answer; });
+    st.startedAt = Date.UTC(2026, 11, 17, 10, 55, 0);
+    st.submittedAt = st.startedAt + 61 * 60000;
+    st.remaining = -60000;
+    st.restoredSeed = '2026-12-17 결과 화면 사진 기준 복구 · 틀린 문항의 실제 선택 선지는 미상';
+    var saveMock = MOCK_NO, saveKey = KEY, saveSecs = SECTIONS;
+    MOCK_NO = 4; KEY = key; SECTIONS = SECTIONS_BY[4];
+    st.result = (function () { var t = S; S = st; var r = grade(); S = t; return r; })();
+    MOCK_NO = saveMock; KEY = saveKey; SECTIONS = saveSecs;
+    if (storeTo(key, JSON.stringify(st), true)) {
+      try { localStorage.setItem(key + '.archive', JSON.stringify(st)); } catch (e) {}
+      localStorage.setItem(SEED4_KEY, 'applied');
+      if (MOCK_NO === 4) loadState();
+    }
+  } catch (e) {}
+}
 function fmtDate(ms) {
   if (!ms) return '기록 없음';
   var d = new Date(ms);
@@ -1082,8 +1119,11 @@ function mockCard(n) {
   for (var k in st.answers) if (st.answers[k] != null) ans++;
   var graded = statsFor(st, n);
   var last = ans > 0 ? { score: graded.score, correct: graded.correct } : null;
-  var pausedNote = (st.status === 'paused')
-    ? '<div class="note warn" style="margin-bottom:10px">⏸ 일시정지 중 · ' + (st.remaining < 0 ? '초과 시간 <b>' + mmssOver(st.remaining) + '</b> · 계속 풀 수 있습니다' : '남은 시간 <b>' + mmss(st.remaining) + '</b>') + '</div>' : '';
+  var arcRaw = null; try { arcRaw = localStorage.getItem(MOCK_KEYS[n] + '.archive'); } catch (e) {}
+  var arcNote = (arcRaw && richnessOf(arcRaw) > richnessOf(JSON.stringify(st)))
+    ? '<div class="note" style="margin-bottom:10px">보관된 이전 기록이 있어요. <button class="btn sm" data-act="restore-archive" data-mock="' + n + '">이전 기록 복원</button></div>' : '';
+  var pausedNote = arcNote + ((st.status === 'paused')
+    ? '<div class="note warn" style="margin-bottom:10px">⏸ 일시정지 중 · ' + (st.remaining < 0 ? '초과 시간 <b>' + mmssOver(st.remaining) + '</b> · 계속 풀 수 있습니다' : '남은 시간 <b>' + mmss(st.remaining) + '</b>') + '</div>' : '');
   var isDone = (st.status === 'done' && ans > 0);
   var btns;
   if (st.status === 'paused' && ans > 0) {
@@ -1164,7 +1204,15 @@ function paintTimer() {
 }
 function startExam(fresh) {
   if (fresh) {
+    try {
+      var prev = read();
+      if (prev && richnessOf(prev) > 0) {
+        localStorage.setItem(KEY + '.archive', prev);
+        localStorage.setItem(KEY + '.bak', prev);
+      }
+    } catch (e) {}
     S = defaultState();
+    S.redoAt = Date.now();
     warn5 = false; warn1 = false; warnOver = false;
   }
   if (!fresh && answeredN() === 0) {
@@ -2025,8 +2073,17 @@ function handleAct(act, el) {
   var mk = el.dataset ? (+el.dataset.mock || 0) : 0;
   if (mk >= 1 && mk <= MOCK_COUNT && mk !== MOCK_NO) { selectMock(mk); }
   if (act === 'start') { startExam(false); return; }
-  if (act === 'start-fresh') { if (S.status === 'running' || S.status === 'paused') { if (!confirm('지금까지의 답안이 지워집니다. 처음부터 다시 시작할까요?')) return; } startExam(true); return; }
+  if (act === 'start-fresh') { if (answeredN() > 0 || S.status === 'done') { if (!confirm('기존 답안과 결과가 지워지고 처음부터 다시 시작합니다. 이전 기록은 아카이브에 보관됩니다. 계속할까요?')) return; } startExam(true); return; }
   if (act === 'resume') { startExam(false); return; }
+  if (act === 'restore-archive') {
+    try {
+      var arc = readKey(KEY + '.archive') || readKey(KEY + '.bak');
+      if (arc && richnessOf(arc) > 0 && confirm('보관된 이전 기록으로 복원할까요?')) {
+        storeTo(KEY, arc, true); loadState(); renderHome(); toast('이전 기록을 복원했어요', 3000);
+      }
+    } catch (e) {}
+    return;
+  }
   if (act === 'pause') { pauseExam(); return; }
   if (act === 'go-home') { stopTick(); renderHome(); return; }
   if (act === 'to-result') { renderResult(); return; }
@@ -2806,6 +2863,7 @@ document.addEventListener('click', function (e){
 
 /* ---------------- init ---------------- */
 try { inkBindTouchGuard(); } catch (e) {}
+try { seedRecover4(); } catch (e) {}
 try { histSeed(); } catch (e) {}
 applyTheme(themeIdx());
 applyFs(fsIdx());
