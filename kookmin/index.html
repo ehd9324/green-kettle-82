@@ -717,8 +717,98 @@ function toast(msg, ms) {
   var t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('on'); }, ms || 1900);
 }
-function store(v) { try { localStorage.setItem(KEY, v); return true; } catch (e) { return false; } }
-function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+/* ---- 기록 저장 보호 (2026-12-17 기록 소실 재발 방지, 세종 앱과 같은 방식) ----
+   · 회차별 키(kookmin.mockN.v1)마다 저장 후 read-back 확인, 실패 시 경고 배너 + 백업 파일 버튼.
+   · 빈/초기 상태가 기존 기록을 덮지 못하게 차단(처음부터 다시 풀기·불러오기 덮어쓰기만 허용).
+   · 덮어쓰기 전 가장 풍부한 이전 기록을 키+'.bak'에 보관, 본 기록이 없거나 깨지면 복구.
+   · 저장 공간이 부족하면 필기(kookmin.ink.*)부터 비우고 기록 저장을 우선합니다. */
+var saveFailed = false, allowEmptySave = false, recoveredBackup = false;
+function richnessOf(raw) {
+  try {
+    var o = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!o || typeof o !== 'object') return -1;
+    var n = 0;
+    if (o.answers) for (var k in o.answers) if (o.answers[k] != null) n++;
+    if (o.status === 'done') n += 100;
+    if (o.result) n += 100;
+    if (o.flags) n += Object.keys(o.flags).length;
+    if (o.elim) n += Object.keys(o.elim).length;
+    return n;
+  } catch (e) { return -1; }
+}
+function saveWarn(msg) {
+  saveFailed = true;
+  try {
+    var b = document.getElementById('saveWarnBanner');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'saveWarnBanner';
+      b.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#b00020;color:#fff;padding:12px 16px;font-size:15px;font-weight:700;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.35)');
+      document.body.appendChild(b);
+    }
+    b.innerHTML = '';
+    var span = document.createElement('span'); span.textContent = '⚠️ ' + msg + ' ';
+    var btn = document.createElement('button');
+    btn.textContent = '백업 파일 내려받기';
+    btn.setAttribute('style', 'margin-left:8px;padding:6px 12px;border:0;border-radius:8px;background:#fff;color:#b00020;font-weight:800;cursor:pointer');
+    btn.onclick = function () { try { exportFile(); } catch (e) { } };
+    b.appendChild(span); b.appendChild(btn);
+    b.style.display = 'block';
+  } catch (e) { }
+  try { toast('⚠️ ' + msg, 6000); } catch (e) { }
+}
+function saveRecovered() {
+  if (!saveFailed) return;
+  saveFailed = false;
+  try { var b = document.getElementById('saveWarnBanner'); if (b) b.style.display = 'none'; } catch (e) { }
+  try { toast('기록 저장이 복구됐어요', 2600); } catch (e) { }
+}
+function readKey(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function read() { return readKey(KEY); }
+function storeTo(key, v, allowEmpty) {
+  var prev = readKey(key);
+  var newRich = richnessOf(v);
+  var prevRich = prev ? richnessOf(prev) : -1;
+  if (!allowEmpty && !allowEmptySave && prevRich > 0 && newRich === 0) {
+    saveWarn('빈 기록이 기존 기록을 덮지 않도록 저장을 막았어요. 기존 기록은 그대로 남아 있어요.');
+    return false;
+  }
+  if (prev && prev !== v && prevRich > 0) {
+    try {
+      var bak = localStorage.getItem(key + '.bak');
+      if (prevRich >= richnessOf(bak)) localStorage.setItem(key + '.bak', prev);
+    } catch (e) { }
+  }
+  try {
+    localStorage.setItem(key, v);
+  } catch (e) {
+    /* 공간 부족 등 — 큰 필기부터 비우고 기록 저장을 다시 시도합니다(기록 우선). */
+    var inkKeys = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var kk = localStorage.key(i);
+        if (kk && kk.indexOf('kookmin.ink.') === 0) inkKeys.push([kk, (localStorage.getItem(kk) || '').length]);
+      }
+    } catch (e2) { }
+    inkKeys.sort(function (a, b) { return b[1] - a[1]; });
+    for (var j = 0; j < inkKeys.length; j++) {
+      try {
+        localStorage.removeItem(inkKeys[j][0]);
+        localStorage.setItem(key, v);
+        if (readKey(key) === v) { saveWarn('저장 공간이 부족해 필기 일부를 지우고 기록을 저장했어요.'); saveFailed = false; return true; }
+      } catch (e3) { }
+    }
+    saveWarn('기록 저장에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.');
+    return false;
+  }
+  if (readKey(key) !== v) {
+    saveWarn('기록 저장 확인에 실패했어요. 이 화면을 닫지 말고 백업 파일을 내려받아 주세요.');
+    return false;
+  }
+  saveRecovered();
+  return true;
+}
+function store(v) { return storeTo(KEY, v, false); }
 
 /* 해설 문자열을 4블록으로 나눈다.
    Q1–13: "(1) 핵심 단서: … (2) 선지 소거: … (3) 출제 함정: … (4) 한국어 전체 해석: …"
@@ -754,10 +844,15 @@ function defaultState() {
 var S = defaultState();
 function loadState() {
   S = defaultState();
+  recoveredBackup = false;
   try {
-    var raw = read();
+    var raw = read(), bak = readKey(KEY + '.bak'), src = null;
     if (raw) {
-      var o = migrateState(JSON.parse(raw), MOCK_NO);
+      try { JSON.parse(raw); src = raw; }
+      catch (e) { if (bak && richnessOf(bak) > 0) { src = bak; recoveredBackup = true; } }
+    } else if (bak && richnessOf(bak) > 0) { src = bak; recoveredBackup = true; }
+    if (src) {
+      var o = migrateState(JSON.parse(src), MOCK_NO);
       if (o && typeof o === 'object') {
         var d = defaultState();
         for (var k in d) S[k] = (o[k] === undefined ? d[k] : o[k]);
@@ -765,6 +860,10 @@ function loadState() {
     }
   } catch (e) { S = defaultState(); }
   if (S.status === 'running') { S.status = 'paused'; S.endAt = null; }
+  if (recoveredBackup) {
+    store(JSON.stringify(S));
+    try { toast('백업 기록에서 복구했어요', 4000); } catch (e) { }
+  }
 }
 loadState();
 function selectMock(n) {
@@ -782,6 +881,11 @@ function selectMock(n) {
 function readMockState(n) {
   try {
     var raw = localStorage.getItem(MOCK_KEYS[n]);
+    if (raw) { try { JSON.parse(raw); } catch (e) { raw = null; } }
+    if (!raw) {
+      var bak = localStorage.getItem(MOCK_KEYS[n] + '.bak');
+      if (bak && richnessOf(bak) > 0) raw = bak;
+    }
     if (!raw) return defaultState();
     var o = migrateState(JSON.parse(raw), n);
     if (!o || typeof o !== 'object') return defaultState();
@@ -801,7 +905,7 @@ function ptsNote(qs) {
   });
   return '합계 40문항 · 100점 만점 · 독해 2.5점 ' + a.length + '문항(Q' + a.join(' · ') + ') / 3점 ' + b.length + '문항';
 }
-function save() { store(JSON.stringify(S)); }
+function save() { return store(JSON.stringify(S)); }
 function answeredN() {
   var n = 0;
   for (var k in S.answers) if (S.answers[k] != null) n++;
@@ -877,9 +981,31 @@ function lvChip(q) {
 /* 점수 이력 — 회차별 추이 */
 var HIST_KEY = 'kookmin.history.v1', HIST_SEED = 'kookmin.history.seed.v1';
 function histLoad() {
-  try { var a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  try {
+    var raw = localStorage.getItem(HIST_KEY), a = null;
+    if (raw) { try { a = JSON.parse(raw); } catch (e) { a = null; } }
+    if (!Array.isArray(a) || !a.length) {
+      var bak = localStorage.getItem(HIST_KEY + '.bak');
+      if (bak) { try { var b = JSON.parse(bak); if (Array.isArray(b) && b.length) a = b; } catch (e) { } }
+    }
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
 }
-function histSave(a) { try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(-40))); } catch (e) {} }
+function histSave(a) {
+  var v = JSON.stringify(a.slice(-40)), prev = readKey(HIST_KEY);
+  try {
+    var prevA = prev ? JSON.parse(prev) : null;
+    if (Array.isArray(prevA) && prevA.length && !a.length) return false;
+    if (prev && prev !== v && Array.isArray(prevA) && prevA.length) {
+      var bak = localStorage.getItem(HIST_KEY + '.bak');
+      var bakA = null;
+      try { bakA = bak ? JSON.parse(bak) : null; } catch (e) { }
+      if (!Array.isArray(bakA) || prevA.length >= bakA.length) localStorage.setItem(HIST_KEY + '.bak', prev);
+    }
+  } catch (e) { }
+  try { localStorage.setItem(HIST_KEY, v); } catch (e) { return false; }
+  return readKey(HIST_KEY) === v;
+}
 function histPush(rec) { var a = histLoad(); a.push(rec); histSave(a); }
 function histSeed() {
   try { if (localStorage.getItem(HIST_SEED)) return; } catch (e) { return; }
@@ -1050,7 +1176,7 @@ function startExam(fresh) {
   if (!S.startedAt) S.startedAt = Date.now();
   S.endAt = Date.now() + S.remaining;
   unitEnter = Date.now();
-  save();
+  allowEmptySave = !!fresh; save(); allowEmptySave = false;
   renderExam();
 }
 function pauseExam() {
@@ -1077,8 +1203,9 @@ function submitExam(auto) {
   S.endAt = null;
   S.result = grade();
   try { var hs = statsFor(S, MOCK_NO); histPush({ m: MOCK_NO, s: hs.score, c: hs.correct, at: Date.now(), el: examElapsed() }); } catch (e) {}
-  save();
-  if (auto) toast('시간이 종료되어 자동 제출되었습니다', 2600);
+  var savedOk = save();
+  if (auto) toast('시간이 종료되어 자동 제출되었습니다' + (savedOk ? '' : ' · ⚠️ 기록 저장 실패'), savedOk ? 2600 : 6000);
+  else if (!savedOk) toast('⚠️ 기록 저장 실패 — 이 화면을 닫지 말고 백업 파일을 내려받아 주세요', 6000);
   renderResult();
 }
 
@@ -1797,8 +1924,9 @@ function doImport(rec, mode) {
     }
     use.importedAt = Date.now();
     if (mode === 'over' && sameState(use, cur)) { kept.push(n); continue; }
-    try { localStorage.setItem(MOCK_KEYS[n], JSON.stringify(use)); }
-    catch (e) { toast('저장 공간이 부족해 ' + mockLabel(n) + '를 저장하지 못했습니다', 3200); continue; }
+    if (!storeTo(MOCK_KEYS[n], JSON.stringify(use), mode === 'over')) {
+      toast('저장 공간이 부족해 ' + mockLabel(n) + '를 저장하지 못했습니다', 3200); continue;
+    }
     var sc = statsFor(use, n);
     if (answeredIn(use) && use.status === 'done') histPushOnce(n, use.submittedAt || use.startedAt || use.importedAt, sc.score, sc.correct);
     wrote.push(n);
@@ -2029,11 +2157,29 @@ function inkSaveNow(key){
   var rec = INK.strokesByKey[key];
   if (!rec) return;
   if (!rec.passage.length && !rec.card.length && !rec.opts.length) { try { localStorage.removeItem(key); } catch (e) {} return; }
+  /* 획 객체의 캐시(_path 등)는 저장하지 않고, 좌표는 소수 1자리로 줄여 용량을 아낀다 */
+  var drop = function (k, v) {
+    if (k.charAt(0) === '_') return undefined;
+    return typeof v === 'number' ? Math.round(v * 10) / 10 : v;
+  };
+  var payload = JSON.stringify({v:2, passage:rec.passage, card:rec.card, opts:rec.opts, savedAt:Date.now()}, drop);
+  try { localStorage.setItem(key, payload); return; } catch (e) { }
+  /* 용량 초과 — 이 문항의 오래된 획부터 정리해 다시 시도한다(화면 획은 지우지 않음) */
+  var pruned = { passage: rec.passage.slice(), card: rec.card.slice(), opts: rec.opts.slice() };
+  var dropped = 0;
+  while (payload.length > 200000 && (pruned.passage.length + pruned.card.length + pruned.opts.length) > 1) {
+    var big = 'passage';
+    if (pruned.card.length > pruned[big].length) big = 'card';
+    if (pruned.opts.length > pruned[big].length) big = 'opts';
+    pruned[big].shift(); dropped++;
+    payload = JSON.stringify({v:2, passage:pruned.passage, card:pruned.card, opts:pruned.opts, savedAt:Date.now()}, drop);
+  }
   try {
-    /* 획 객체의 캐시(_path 등)는 저장하지 않는다 */
-    var drop = function (k, v) { return (k.charAt(0) === '_') ? undefined : v; };
-    localStorage.setItem(key, JSON.stringify({v:2, passage:rec.passage, card:rec.card, opts:rec.opts, savedAt:Date.now()}, drop));
-  } catch (e) { toast('필기 저장에 실패했어요 — 저장 공간을 확인해주세요', 2600); }
+    localStorage.setItem(key, payload);
+    if (dropped) toast('저장 공간이 부족해 오래된 필기 일부를 정리했어요', 3600);
+    return;
+  } catch (e) { }
+  toast('⚠️ 필기를 저장할 공간이 부족해요. 답안 기록은 따로 저장돼요.', 5000);
 }
 /* 입력이 멈춘 뒤에 저장한다(포인터 이벤트마다 JSON.stringify 하는 비용 제거) */
 function inkSaveSoon(key){
@@ -2498,9 +2644,17 @@ function inkBindTouchGuard() {
   }, true);
   document.addEventListener('touchend', inkTouchEnd, {capture:true, passive:true});
   document.addEventListener('touchcancel', inkTouchEnd, {capture:true, passive:true});
-  window.addEventListener('pagehide', inkSaveFlush);
+  var flushOnLeave = function () {
+    try { inkSaveFlush(); } catch (e) { }
+    try {
+      if (S.status === 'running') S.remaining = S.endAt ? S.endAt - Date.now() : S.remaining;
+      save();
+    } catch (e) { }
+  };
+  window.addEventListener('pagehide', flushOnLeave);
+  window.addEventListener('beforeunload', flushOnLeave);
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') inkSaveFlush();
+    if (document.visibilityState === 'hidden') flushOnLeave();
   });
 }
 
@@ -2651,6 +2805,7 @@ document.addEventListener('click', function (e){
 })();
 
 /* ---------------- init ---------------- */
+try { inkBindTouchGuard(); } catch (e) {}
 try { histSeed(); } catch (e) {}
 applyTheme(themeIdx());
 applyFs(fsIdx());
