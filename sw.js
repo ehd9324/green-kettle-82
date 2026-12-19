@@ -49,6 +49,8 @@ self.addEventListener('fetch', (e) => {
   // /kookmin/ 도 자체 페이지다. 루트 SW가 탐색을 가로채 kookmin 화면을 루트 index.html 캐시에
   // 넣으면 오프라인 때 엉뚱한 앱이 열리므로 건드리지 않는다.
   if (reqPath.startsWith(BASE + 'kookmin/')) return;
+  // /kookmin-d1/ 은 국민대 D-1 전용 독립 앱이다. 루트 SW가 탐색·캐시를 가로채지 않는다.
+  if (reqPath.startsWith(BASE + 'kookmin-d1/')) return;
   // /exams/ 는 9개 학교를 iframe 으로 묶은 통합 시험 앱이다. 루트 SW 가 탐색을 가로채면
   // exams 화면이 루트 index.html 캐시를 덮어쓰므로 건드리지 않는다.
   if (reqPath.startsWith(BASE + 'exams/')) return;
