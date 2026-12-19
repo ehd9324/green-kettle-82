@@ -212,8 +212,8 @@
     html += '<div class="wc-head"><span class="wc-count"><b>' + (wordState.pos + 1) + '</b> / ' + list.length + '</span>'
       + '<span class="wc-meta"><i class="dot ok"></i>알겠어요 ' + okCount + '<i class="dot no"></i>모르겠어요 ' + noCount + '</span></div>'
       + '<div class="fc-wrap"><div class="fc' + (wordState.flipped ? ' flipped' : '') + '" id="flashcard" role="button" tabindex="0" aria-pressed="' + (wordState.flipped ? 'true' : 'false') + '" aria-label="' + esc(w.w) + ' 카드 — 눌러서 뜻 보기">'
-      + '<div class="fc-face fc-front"><span class="fc-pos">' + esc(w.pos) + '</span><div class="fc-word">' + esc(w.w) + '</div><div class="fc-ipa">' + esc(w.ipa) + '</div></div>'
-      + '<div class="fc-face fc-back"><div class="fc-backlabel">' + esc(w.w) + '<span>' + esc(w.pos) + ' ' + esc(w.ipa) + '</span></div>'
+      + '<div class="fc-face fc-front"' + (wordState.flipped ? ' aria-hidden="true"' : '') + '><span class="fc-pos">' + esc(w.pos) + '</span><div class="fc-word">' + esc(w.w) + '</div><div class="fc-ipa">' + esc(w.ipa) + '</div></div>'
+      + '<div class="fc-face fc-back"' + (wordState.flipped ? '' : ' aria-hidden="true"') + '><div class="fc-backlabel">' + esc(w.w) + '<span>' + esc(w.pos) + ' ' + esc(w.ipa) + '</span></div>'
       + '<div class="fc-mean">' + esc(w.mean) + '</div>'
       + '<div class="fc-syn"><span>동의어</span>' + esc(w.syn) + '</div>'
       + '<div class="fc-tip">💡 ' + esc(w.tip) + '</div></div></div></div>'
@@ -228,6 +228,9 @@
     if (fc) {
       fc.classList.toggle('flipped', wordState.flipped);
       fc.setAttribute('aria-pressed', wordState.flipped ? 'true' : 'false');
+      var fr = fc.querySelector('.fc-front'), bk = fc.querySelector('.fc-back');
+      if (fr) fr.setAttribute('aria-hidden', wordState.flipped ? 'true' : 'false');
+      if (bk) bk.setAttribute('aria-hidden', wordState.flipped ? 'false' : 'true');
     }
   }
   function markWord(val) {
@@ -406,6 +409,7 @@
     s.revealed = true;
     recordAnswer('ox', q.id, correct);
     renderOx();
+    revealFeedback($('#oxQuiz'));
   }
 
   /* ── 퀴즈: 논리·독해 4지선다 ────────────────────────── */
@@ -451,6 +455,14 @@
     s.revealed = true;
     recordAnswer(kind, q.id, correct);
     renderChoice(kind);
+    revealFeedback($('#' + kind + 'Quiz'));
+  }
+  function revealFeedback(container) {
+    setTimeout(function () {
+      if (!container) return;
+      var foot = container.querySelector('.qfoot');
+      if (foot && foot.scrollIntoView) foot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 30);
   }
 
   /* ── 퀴즈 공통: 기록·이동·완료 ──────────────────────── */

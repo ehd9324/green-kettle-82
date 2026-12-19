@@ -27,7 +27,7 @@ window.addEventListener('error', function(e){ window.__kd1Errors.push(String((e 
 window.addEventListener('unhandledrejection', function(e){ window.__kd1Errors.push('rejection: ' + String(e.reason)); });
 (function(){ var orig = console.error; console.error = function(){ window.__kd1Errors.push(Array.prototype.map.call(arguments, String).join(' ')); return orig.apply(console, arguments); }; })();
 </script>
-<link rel="stylesheet" href="style.css?v=20261219a">
+<link rel="stylesheet" href="style.css?v=20261219b">
 </head>
 <body>
 
@@ -72,7 +72,7 @@ window.addEventListener('unhandledrejection', function(e){ window.__kd1Errors.pu
   </div>
 </nav>
 
-<script src="data.js?v=20261219a"></script>
-<script src="app.js?v=20261219a"></script>
+<script src="data.js?v=20261219b"></script>
+<script src="app.js?v=20261219b"></script>
 </body>
 </html>
